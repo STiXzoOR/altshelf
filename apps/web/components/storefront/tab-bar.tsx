@@ -3,6 +3,7 @@ import { Search01Icon } from '@hugeicons/core-free-icons'
 import type { IconSvgElement } from '@hugeicons/react'
 import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
+import { TabSelection } from '@/components/storefront/tab-selection'
 import { Link } from '@/i18n/navigation'
 
 /**
@@ -52,6 +53,7 @@ const PLACEMENT = {
   top: 'pointer-events-none inset-x-0 top-[max(var(--spacing)*5,env(safe-area-inset-top))] justify-center gap-3 *:pointer-events-auto'
 }
 
+// The tabs are as wide as each other, but none is narrower than its word: "Aujourd’hui" on the narrowest phone.
 const CAPSULE = { bottom: 'h-15.5 min-w-0 flex-1', top: 'h-12 gap-0.5' }
 
 const TAB = {
@@ -61,7 +63,7 @@ const TAB = {
   top: "h-10 px-4.5 text-body after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-['']"
 }
 
-const FOCUS = 'outline-none focus-visible:ring-3 focus-visible:ring-ring/30'
+const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 export function TabBar(props: TabBarProps) {
   const isBottom = props.placement === 'bottom'
@@ -71,7 +73,7 @@ export function TabBar(props: TabBarProps) {
       data-slot='tab-bar'
       data-placement={props.placement}
       aria-label={props.label}
-      className={cn('fixed z-40 flex items-center', PLACEMENT[props.placement], props.className)}
+      className={cn('fixed z-40 flex items-center print:hidden!', PLACEMENT[props.placement], props.className)}
     >
       {props.sidebarToggle === undefined ? null : (
         <div data-slot='tab-bar-toggle' className='absolute start-6'>
@@ -84,7 +86,7 @@ export function TabBar(props: TabBarProps) {
         className={cn('flex items-center rounded-full px-1 material-bar', CAPSULE[props.placement])}
       >
         {props.tabs.map((tab) => (
-          <li key={tab.href} className={cn(isBottom && 'min-w-0 flex-1')}>
+          <li key={tab.href} className={cn(isBottom && 'min-w-fit flex-1')}>
             <Link
               href={tab.href}
               aria-current={tab.current ? 'page' : undefined}
@@ -96,13 +98,7 @@ export function TabBar(props: TabBarProps) {
                 FOCUS
               )}
             >
-              {tab.current ? (
-                <span
-                  data-slot='tab-bar-selection'
-                  aria-hidden='true'
-                  className='absolute inset-0 -z-10 rounded-full bg-foreground/10'
-                />
-              ) : null}
+              {tab.current ? <TabSelection placement={props.placement} tab={tab.href} /> : null}
               {isBottom ? (
                 <Icon
                   icon={tab.icon}
@@ -123,7 +119,8 @@ export function TabBar(props: TabBarProps) {
         aria-current={props.search.current ? 'page' : undefined}
         data-slot='tab-bar-search'
         className={cn(
-          'flex shrink-0 items-center justify-center rounded-full material-bar',
+          // Its ring is inside, on its own glass: any page may scroll behind it.
+          'flex shrink-0 items-center justify-center rounded-full material-bar focus-visible:ring-inset',
           isBottom ? 'size-15.5' : 'size-12',
           props.search.current ? 'text-primary' : 'text-foreground',
           FOCUS

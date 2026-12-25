@@ -17,10 +17,23 @@ import { cn } from '@altshelf/ui/lib/utils'
  * a `grid-auto-flow: column` grid whose columns are the column's width less the gaps, divided by how many fit, and
  * `rows` deep. At every width the strip runs to the edges of the screen, a desktop's sidebar being one, and rests in line
  * with the content, so the next card shows in the gutter (`bleed`): a shelf stands in a page's gutter, and in nothing that
- * clips. From `lg` two paddles — 28 × 64, rounded at 6, 6px in from the column, on glass — page it by the content's width
+ * clips. Where there is a mouse two paddles — 28 × 64, rounded at 6, 6px in from the column, on glass — page it by the content's width
  * and go away when there is nowhere to go. A caller that names no columns — the screenshot
  * strip, whose images have their own widths — keeps the plain flex strip.
  */
+export interface ShelfWords {
+  /** What the paddles are called: "Scroll back" and "Scroll forward". */
+  previous: string
+  next: string
+}
+
+export interface ShelfDots {
+  /** What the dots are called as a group: "Pages". */
+  label: string
+  /** What each is called, by its place: "Page 2". Words, because a function cannot be handed over by the server. */
+  pages: readonly string[]
+}
+
 interface ShelfProps {
   children: React.ReactNode
   /**
@@ -37,17 +50,13 @@ interface ShelfProps {
   gap?: string | undefined
   /** How many rows deep the grid is: a lockup shelf is three. */
   rows?: 1 | 2 | 3 | undefined
-  /** English defaults because they name a control this component owns, per `docs/patterns/localisation.md`. */
-  previousLabel?: string
-  nextLabel?: string
+  /** Asked of every caller, so that no page can leave them in English. */
+  words: ShelfWords
   /**
    * One dot per child on a pill of glass under the strip. The current dot follows the scroll, and pressing one scrolls
    * to that card. Drawn only for more than one child, and seen only where the strip scrolls.
    */
-  dots?: boolean | undefined
-  /** What the dots are called as a group, and what each is called: "Pages", "Page 2". English defaults. */
-  pagesLabel?: string
-  pageLabel?: (page: number) => string
+  dots?: ShelfDots | undefined
   /**
    * Told which card the strip has come to rest on, so something outside it can follow. Not told of the cards it passes:
    * what follows may be a blur, and one for each would be painted while the strip moves.
@@ -66,7 +75,7 @@ const STRIP =
  * is never animated on glass: the frost goes out while it fades.
  */
 const PADDLE =
-  'absolute top-1/2 z-10 hidden h-16 w-7 -translate-y-1/2 scale-0 items-center justify-center rounded-sm text-muted-foreground material-glass transition-[scale,filter,color] duration-250 ease-linear outline-none group-hover/shelf:not-disabled:scale-100 group-focus-within/shelf:not-disabled:scale-100 hover:brightness-95 focus-visible:scale-100 focus-visible:ring-2 focus-visible:ring-ring active:brightness-90 active:text-foreground disabled:cursor-default disabled:scale-0 motion-reduce:transition-none lg:flex'
+  'absolute top-1/2 z-10 hidden h-16 w-7 -translate-y-1/2 scale-0 items-center justify-center rounded-sm text-muted-foreground material-glass transition-[scale,filter,color] duration-250 ease-linear outline-none group-hover/shelf:not-disabled:scale-100 group-focus-within/shelf:not-disabled:scale-100 hover:brightness-95 focus-visible:scale-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:brightness-90 active:text-foreground disabled:cursor-default disabled:scale-0 motion-reduce:transition-none desktop:flex'
 
 const ROWS = { 1: 'shelf-rows-1', 2: 'shelf-rows-2', 3: 'shelf-rows-3' } as const
 
@@ -79,8 +88,6 @@ const DOT = 24
 
 /** How long without a scroll is a rest. `scrollend` is not in every Safari we support. */
 const REST = 100
-
-const defaultPageLabel = (page: number): string => `Page ${page}`
 
 /** How far one card is from the next, or the strip's own width where nothing has been laid out. */
 function stepOf(list: HTMLElement): number {
@@ -102,7 +109,7 @@ export function Shelf(props: ShelfProps) {
   const [edges, setEdges] = React.useState({ start: true, end: true })
   const count = React.Children.count(props.children)
   const [scrolls, setScrolls] = React.useState(true)
-  const dots = props.dots === true && count > 1
+  const dots = count > 1 ? props.dots : undefined
   const dotsRef = React.useRef<HTMLDivElement>(null)
   // Which dot the window starts on: the current dot kept in the middle where it can be, as the App Store's list
   // scrolls, so the dots at the window's edges are the ones that shrink.
@@ -191,7 +198,7 @@ export function Shelf(props: ShelfProps) {
         data-slot='shelf-arrow'
         data-direction='previous'
         tabIndex={-1}
-        aria-label={props.previousLabel ?? 'Scroll back'}
+        aria-label={props.words.previous}
         disabled={edges.start}
         onClick={() => page(-1)}
         className={cn(PADDLE, 'left-1.5')}
@@ -215,11 +222,11 @@ export function Shelf(props: ShelfProps) {
       >
         {props.children}
       </div>
-      {dots ? (
+      {dots === undefined ? null : (
         <div
           data-slot='shelf-dots'
           role='group'
-          aria-label={props.pagesLabel ?? 'Pages'}
+          aria-label={dots.label}
           // With every card in view there is nothing to page to. Its row stays, or what is under it would jump.
           className={cn(
             'mx-auto mt-3 flex h-7 w-fit items-center rounded-full px-1.5 material-glass',
@@ -237,7 +244,7 @@ export function Shelf(props: ShelfProps) {
                 key={index}
                 type='button'
                 data-slot='shelf-dot'
-                aria-label={(props.pageLabel ?? defaultPageLabel)(index + 1)}
+                aria-label={dots.pages[index]}
                 aria-current={index === current ? 'true' : undefined}
                 onClick={() => pageTo(index)}
                 className='group/dot relative grid h-6 min-w-6 shrink-0 place-items-center rounded-full px-1 outline-none after:absolute after:inset-x-0 after:-inset-y-2.5 focus-visible:ring-2 focus-visible:ring-ring'
@@ -257,13 +264,13 @@ export function Shelf(props: ShelfProps) {
             ))}
           </div>
         </div>
-      ) : null}
+      )}
       <button
         type='button'
         data-slot='shelf-arrow'
         data-direction='next'
         tabIndex={-1}
-        aria-label={props.nextLabel ?? 'Scroll forward'}
+        aria-label={props.words.next}
         disabled={edges.end}
         onClick={() => page(1)}
         className={cn(PADDLE, 'right-1.5')}

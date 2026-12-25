@@ -1,5 +1,5 @@
 /** The QR code of an app's or a source's page here, for the desktop's Get. */
-import { apiError, apiRateLimited, withinRateLimit } from '@/lib/api/respond'
+import { apiError } from '@/lib/api/respond'
 import { withCache } from '@/lib/cache-headers'
 import { qrSvg } from '@/lib/qr'
 import { siteUrl } from '@/lib/site'
@@ -24,10 +24,6 @@ function addressOf(path: string | null): string | null {
 }
 
 export async function GET(request: Request): Promise<Response> {
-  if (!(await withinRateLimit(request))) {
-    return apiRateLimited()
-  }
-
   const address = addressOf(new URL(request.url).searchParams.get('path'))
   if (address === null) {
     return apiError('invalid_query', 'path has to be the path of an app or a source on AltShelf.', 400)

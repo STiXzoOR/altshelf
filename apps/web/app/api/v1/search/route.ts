@@ -7,7 +7,7 @@
 import type { z } from 'zod'
 import { hub } from '@/data/hub'
 import type { SearchQuery } from '@/data/hub-types'
-import { apiError, apiJson, apiRateLimited, withinRateLimit } from '@/lib/api/respond'
+import { apiError, apiJson } from '@/lib/api/respond'
 import { searchQueryFrom, type searchQuerySchema, searchResponseSchema } from '@/lib/api/search-schema'
 import { toSearchResponse } from '@/lib/api/views'
 
@@ -33,10 +33,6 @@ function asSearchQuery(parsed: z.infer<typeof searchQuerySchema>): SearchQuery {
 }
 
 export async function GET(request: Request): Promise<Response> {
-  if (!(await withinRateLimit(request))) {
-    return apiRateLimited()
-  }
-
   const query = searchQueryFrom(new URL(request.url).searchParams)
   if (!query.success) {
     return apiError('invalid_query', query.error.issues[0]?.message ?? 'The query is not valid.', 400)

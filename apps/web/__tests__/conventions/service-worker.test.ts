@@ -16,16 +16,15 @@ vi.mock('@/data/hub', async () => {
 /**
  * What the service worker is told, read from what it hands Serwist. What it then does is `pwa.spec.ts`'s, in a browser.
  */
-interface Fallback {
-  url: string
-  matcher: (param: { request: { destination: string; url: string } }) => boolean
+interface Plugin {
+  handlerDidError?: (param: { request: { destination: string; url: string } }) => Promise<string | undefined>
 }
 
 interface Options {
   skipWaiting: boolean
   clientsClaim: boolean
   navigationPreload: boolean
-  fallbacks: { entries: Fallback[] }
+  runtimeCaching: { handler: { plugins?: Plugin[] } }[]
 }
 
 const given: Options[] = []
@@ -37,6 +36,9 @@ vi.mock('serwist', async (importOriginal) => ({
       given.push(options)
     }
     addEventListeners() {}
+    async matchPrecache(url: string) {
+      return url
+    }
   }
 }))
 
@@ -50,6 +52,7 @@ const worker = async (): Promise<Options> => {
 }
 
 afterEach(() => {
+  vi.unstubAllGlobals()
   resetHub()
 })
 
@@ -60,19 +63,42 @@ describe('the offline page', () => {
     )
   })
 
-  it('stands in for a document that cannot be had, in the language of its address', async () => {
-    const entries = (await worker()).fallbacks.entries
-    const standIn = (path: string, destination = 'document') =>
-      entries.find((entry) => entry.matcher({ request: { destination, url: `https://altshelf.app${path}` } }))?.url
+  /** From every strategy that has one to give: the pages that are kept, and the documents that never are. */
+  const standIn = async (path: string, destination = 'document') => {
+    const plugins = (await worker()).runtimeCaching.flatMap((route) => route.handler.plugins ?? [])
+    const given = plugins.flatMap((plugin) => plugin.handlerDidError ?? [])
+    expect(given).toHaveLength(2)
+    const pages = await Promise.all(
+      given.map((give) => give({ request: { destination, url: `https://altshelf.app${path}` } }))
+    )
+    expect(new Set(pages).size).toBe(1)
+    return pages[0]
+  }
 
-    expect(standIn('/sources/stix/news')).toBe('/offline')
-    expect(standIn('/')).toBe('/offline')
-    expect(standIn('/de/sources/stix/news')).toBe('/de/offline')
-    expect(standIn('/de')).toBe('/de/offline')
+  it('stands in for a document that cannot be had, in the language of its address', async () => {
+    vi.stubGlobal('caches', { match: async () => undefined })
+    expect(await standIn('/sources/stix/news')).toBe('/offline')
+    expect(await standIn('/')).toBe('/offline')
+    expect(await standIn('/de/sources/stix/news')).toBe('/de/offline')
+    expect(await standIn('/de')).toBe('/de/offline')
     // An app may be called something that begins like a language.
-    expect(standIn('/demo')).toBe('/offline')
-    expect(standIn('/apps', 'image')).toBeUndefined()
-    expect(standIn('/apps', '')).toBeUndefined()
+    expect(await standIn('/demo')).toBe('/offline')
+    expect(await standIn('/apps', 'image')).toBeUndefined()
+    expect(await standIn('/apps', '')).toBeUndefined()
+  })
+
+  it('is in the reader’s language at an address that names none', async () => {
+    const put = vi.fn()
+    vi.stubGlobal('caches', { match: async () => new Response('de'), open: async () => ({ put }) })
+    expect(await standIn('/')).toBe('/de/offline')
+    expect(put).not.toHaveBeenCalled()
+    // Where the link to English leads: they have just chosen it.
+    expect(await standIn('/en-GB/apps')).toBe('/offline')
+    expect(put).toHaveBeenCalled()
+
+    vi.stubGlobal('caches', { match: async () => new Response('en-GB') })
+    expect(await standIn('/')).toBe('/offline')
+    expect(await standIn('/de')).toBe('/de/offline')
   })
 
   it('is no page to find: the sitemap leaves it out', async () => {

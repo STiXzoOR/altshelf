@@ -15,9 +15,9 @@ import {
 } from '@altshelf/ui/components/responsive-dialog'
 import { cn } from '@altshelf/ui/lib/utils'
 import { IntentLink } from '@/components/storefront/intent-link'
+import { LocaleLink } from '@/components/storefront/locale-link'
 import { Segmented } from '@/components/storefront/segmented'
 import { usePreference } from '@/hooks/use-preference'
-import { Link } from '@/i18n/navigation'
 import type { SegmentedOption } from '@/modules/shell/options'
 import type { SensitiveMode } from '@/modules/shell/preferences'
 
@@ -72,7 +72,7 @@ interface SettingsSheetProps {
   links: readonly SettingsLink[]
 }
 
-const FOCUS = 'outline-none focus-visible:ring-3 focus-visible:ring-ring/30'
+const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 /** A row inside a group: a language, a link, the reset. */
 const ROW = cn(
@@ -138,9 +138,14 @@ function SensitiveControl(props: Pick<SettingsSheetProps, 'words'>) {
 
 function NoticesControl(props: Pick<SettingsSheetProps, 'words'>) {
   const [, , clear] = useLocalStorage<string[]>('notices', [], { initializeWithValue: false })
+  const reset = () => {
+    clear()
+    // What the next page is drawn by, before it has read the store (`notice-gate.tsx`).
+    delete document.documentElement.dataset['dismissed']
+  }
 
   return (
-    <button type='button' data-slot='settings-notices-reset' className={ROW} onClick={() => clear()}>
+    <button type='button' data-slot='settings-notices-reset' className={ROW} onClick={reset}>
       {props.words.noticesReset}
     </button>
   )
@@ -167,18 +172,17 @@ export function SettingsSheet(props: SettingsSheetProps) {
             <ul data-slot='settings-locales' aria-label={props.words.language} className='-mx-3 flex flex-col'>
               {props.locales.map((locale) => (
                 <li key={locale.locale}>
-                  <Link
+                  <LocaleLink
                     href={locale.href}
                     locale={locale.locale}
                     lang={locale.locale}
-                    prefetch={false}
                     aria-current={locale.current ? 'true' : undefined}
                     className={ROW}
                     onClick={close}
                   >
                     {locale.label}
                     {locale.current ? <Icon icon={Tick02Icon} strokeWidth={2} className='text-primary' /> : null}
-                  </Link>
+                  </LocaleLink>
                 </li>
               ))}
             </ul>

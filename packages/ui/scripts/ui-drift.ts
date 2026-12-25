@@ -15,7 +15,7 @@
 import { execFile } from 'node:child_process'
 import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { promisify } from 'node:util'
+import { promisify, stripVTControlCharacters } from 'node:util'
 
 const run = promisify(execFile)
 
@@ -27,15 +27,14 @@ const repoRoot = new URL('../../../', import.meta.url).pathname
  * `vendored-components.test.ts` holds the same list and asserts the two agree.
  */
 const HAND_WRITTEN = new Set([
+  'autocomplete',
+  'close-mark',
   'icon',
   'responsive-alert-dialog',
   'responsive-dialog',
   'responsive-popover-content',
-  'responsive-popover',
-  'view-transition'
+  'responsive-popover'
 ])
-
-const ANSI = /\[[0-9;]*m/g
 
 /**
  * Recovers `path → content` from `shadcn add <name> --view`, which prints each file inside box drawing.
@@ -48,7 +47,7 @@ export function parseView(stdout: string): Map<string, string> {
   let path: string | null = null
   let lines: string[] = []
 
-  for (const raw of stdout.replaceAll(ANSI, '').split('\n')) {
+  for (const raw of stripVTControlCharacters(stdout).split('\n')) {
     const header = /^├ (\S+\.tsx?) \(/.exec(raw)
     if (header?.[1]) {
       path = header[1]
@@ -114,7 +113,7 @@ export function recordedComponents(): Set<string> {
  * oxfmt. The sort matters as much as the formatting — the registry ships its imports in authoring order and
  * `pnpm lint:fix` reorders ours, which on its own makes nearly every component look changed.
  *
- * The scratch directory lives inside the repository because oxlint resolves `.oxlintrc.json` from the file's own
+ * The scratch directory lives inside the repository because oxlint resolves `oxlint.config.ts` from the file's own
  * path, and a file in the system temp directory would be linted with default rules.
  */
 async function normalise(source: string, name: string, scratch: string): Promise<string> {

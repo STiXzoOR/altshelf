@@ -124,7 +124,7 @@ test.describe('on a 320px phone', () => {
     expect(labels).toEqual(['Heute', 'Apps', 'Spiele', 'Quellen'].map((word) => ({ word, isInside: true, lines: 1 })))
 
     // The title keeps its line, and the pill is the one to give way.
-    const pill = page.getByRole('main').getByRole('button', { name: 'Store: Jeder Store' })
+    const pill = page.getByRole('main').getByRole('button', { name: 'Store: Alle Stores' })
     const title = page.getByRole('heading', { level: 1, name: 'Heute' })
     expect(
       await title.evaluate((h1) =>
@@ -138,6 +138,69 @@ test.describe('on a 320px phone', () => {
       expect(box!.x + box!.width).toBeLessThanOrEqual(320)
     }
   })
+})
+
+/** The words of the other languages, each on one line of its tab, and the title beside the store's pill. */
+test.describe('in the other languages, on a 320px phone', () => {
+  test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })
+
+  for (const language of ['el', 'es', 'fr', 'pt-BR']) {
+    test(`the tab bar and the title fit in ${language}`, async ({ page }) => {
+      await page.goto(`/${language}`)
+      const words = await page.locator(`${PHONE_BAR} [data-slot="tab-bar-label"], main h1`).evaluateAll((elements) =>
+        elements.map((element) => {
+          const range = document.createRange()
+          range.selectNodeContents(element)
+          return {
+            word: element.textContent,
+            // Not `clientWidth`, which is whole pixels, and a title is as wide as its words.
+            isInside:
+              range.getBoundingClientRect().width <= (element.closest('a') ?? element).getBoundingClientRect().width,
+            lines: Math.round(element.clientHeight / Number.parseFloat(getComputedStyle(element).lineHeight))
+          }
+        })
+      )
+
+      expect(words).toHaveLength(5)
+      expect(words.filter((word) => !word.isInside || word.lines !== 1)).toEqual([])
+    })
+  }
+})
+
+/** "Dienstprogramme" is wider than the room the pill leaves it on a narrow phone, even once the pill has no name. */
+test.describe("a page's title and the store pill", () => {
+  test.use({ hasTouch: true, isMobile: true })
+
+  for (const language of ['', '/de', '/el', '/es', '/fr', '/pt-BR']) {
+    test(`stand side by side on a phone, at ${language}/`, async ({ page }) => {
+      const under: string[] = []
+      for (const path of [
+        '',
+        '/apps',
+        '/sources',
+        '/catalogue',
+        '/games',
+        '/games/emulators',
+        '/categories/utilities'
+      ]) {
+        await page.goto(`${language}${path}` || '/')
+        for (const width of [320, 375, 390]) {
+          await page.setViewportSize({ width, height: 700 })
+          const gap = await page.locator('[data-slot="page-title-row"]').evaluate((row) => {
+            const words = document.createRange()
+            words.selectNodeContents(row.querySelector('h1') as HTMLElement)
+            const pill = row.querySelector('[data-slot="store-picker-button"]') as HTMLElement
+            return pill.getBoundingClientRect().left - words.getBoundingClientRect().right
+          })
+          if (gap < 8) {
+            under.push(`${path} at ${width}: ${Math.round(gap)}px`)
+          }
+        }
+      }
+
+      expect(under).toEqual([])
+    })
+  }
 })
 
 /** An iPhone's first accessibility size, in German on the narrowest phone: the bar has to be the one iOS would draw. */
@@ -182,7 +245,7 @@ test('nothing the tab bar paints is cut by the foot of the screen', async ({ pag
           .boxShadow.split(/,(?![^(]*\))/)
           .filter((shadow) => !shadow.includes('inset'))
           .map((shadow) => {
-            const lengths = [...shadow.replace(/\([^)]*\)/g, '').matchAll(/-?[\d.]+(?=px)/g)].map(Number)
+            const lengths = [...shadow.replaceAll(/\([^)]*\)/g, '').matchAll(/-?[\d.]+(?=px)/g)].map(Number)
             return (lengths[1] ?? 0) + (lengths[2] ?? 0) + (lengths[3] ?? 0)
           })
       )
@@ -280,6 +343,13 @@ for (const width of [1180, 1440, 1920, 2560]) {
   test(`every shelf reaches both edges of the page at ${String(width)}, and nothing on the way clips it`, async ({
     page
   }) => {
+    // The seed's pictures are at no address that answers, and an app's preview goes when all of its are broken.
+    await page.route(/_next\/image|\.(png|jpe?g|webp)$/, (route) =>
+      route.fulfill({
+        contentType: 'image/svg+xml',
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>'
+      })
+    )
     await settle(page, width)
 
     for (const route of ['/', '/apps', '/games', '/sources/stix', '/sources/stix/apps/com.rileytestut.Delta']) {

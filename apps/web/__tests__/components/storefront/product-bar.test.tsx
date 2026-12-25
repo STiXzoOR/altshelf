@@ -46,6 +46,10 @@ describe('product-bar', () => {
     expect(within(shown.bar).getByRole('link', { name: 'Back' })).not.toHaveClass('transition-all')
   })
 
+  it('is not printed, where it would lie over the page', () => {
+    expect(renderBar().bar).toHaveClass('print:hidden!')
+  })
+
   it('puts no glass inside its glass', () => {
     const shown = renderBar()
 

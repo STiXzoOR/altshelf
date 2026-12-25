@@ -136,7 +136,7 @@ export function StorePicker(props: StorePickerProps) {
               <IntentLink
                 href={props.help.href}
                 onClick={() => onOpenChange(false)}
-                className='inline-flex min-h-11 items-center rounded-xs font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/30'
+                className='inline-flex min-h-11 items-center rounded-xs font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
               >
                 {props.help.label}
               </IntentLink>
@@ -158,9 +158,9 @@ interface StorePickerButtonProps extends Omit<React.ComponentProps<'button'>, 'c
 }
 
 const TONES = {
-  // 36px drawn, 44 to the finger.
+  // 36px drawn, 44 to the finger. Its ring is inside, on its own glass: a page's wash may be any colour.
   glass:
-    "relative h-9 shrink-0 gap-1.5 ps-1.5 pe-2.5 text-sm font-medium material-glass after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
+    "relative focus-visible:ring-inset h-9 shrink-0 gap-1.5 ps-1.5 pe-2.5 text-sm font-medium material-glass after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
   plain: 'min-h-11 w-full gap-3 bg-muted ps-2.5 pe-4 text-body font-medium'
 }
 
@@ -177,7 +177,7 @@ export function StorePickerButton({ label, option, tone = 'glass', className, ..
       type='button'
       aria-label={`${label}: ${option.label}`}
       className={cn(
-        'inline-flex items-center rounded-full whitespace-nowrap text-foreground outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
+        'inline-flex items-center rounded-full whitespace-nowrap text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring',
         TONES[tone],
         className
       )}

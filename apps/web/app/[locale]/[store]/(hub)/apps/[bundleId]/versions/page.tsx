@@ -7,11 +7,12 @@ import { GetButton } from '@/components/storefront/get-flow'
 import { Lockup } from '@/components/storefront/lockup'
 import { PAGE_TITLE_INSET, PageTitle } from '@/components/storefront/page-title'
 import { hub } from '@/data/hub'
+import { canonicalTarget } from '@/modules/hub/canonical-target'
 import { HubChrome } from '@/modules/hub/chrome'
 import { breadcrumbs } from '@/modules/seo/structured-data'
 import { appTrail } from '@/modules/seo/trails'
 import { labelWordsOf } from '@/modules/shell/labels'
-import { appTarget } from '@/modules/storefront/get-links'
+import { appTab } from '@/modules/shell/tabs'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { VersionList } from '@/modules/storefront/version-list'
 
@@ -32,10 +33,12 @@ export async function generateMetadata(
     return {}
   }
   const t = await getTranslations('source')
+  // Whose versions these are, as the page itself has it.
+  const source = (app.carriers.find((carrier) => carrier.canonical) ?? app.carriers[0])?.source
 
   return pageMetadata({
     title: t('metaVersionsTitle', { app: app.listing.app.name }),
-    description: t('metaVersions', { app: app.listing.app.name, name: app.carriers[0]?.source.name ?? '' }),
+    description: t('metaVersions', { app: app.listing.app.name, name: source?.name ?? '' }),
     canonical: `/apps/${encodeURIComponent(app.listing.app.bundleId)}/versions`,
     isMature: app.listing.app.sensitive
   })
@@ -61,19 +64,20 @@ export default async function VersionsPage(props: PageProps<'/[locale]/[store]/a
 
   const t = await getTranslations('source')
   const labels = await getTranslations('labels')
+  const back = await getTranslations('app')
   const notices = await getTranslations('notices')
   const href = `/apps/${params.bundleId}`
 
   return (
     <HubChrome
-      section='apps'
+      section={appTab(app)}
       hero={
         <div className={cn('mx-auto flex max-w-(--measure) flex-col gap-4', PAGE_TITLE_INSET)}>
-          <PageTitle title={t('versionHistory')} />
+          <PageTitle title={t('versionHistory')} back={{ href, label: back('back') }} />
           <Lockup
             size={64}
             listing={app.listing}
-            action={<GetButton target={appTarget(app.listing)} label={t('get')} />}
+            action={<GetButton target={canonicalTarget(app)} label={t('get')} />}
             labelWords={labelWordsOf(labels)}
             href={href}
             revealLabel={notices('reveal')}
@@ -86,7 +90,12 @@ export default async function VersionsPage(props: PageProps<'/[locale]/[store]/a
         <VersionList versions={versions} />
       </div>
       <JsonLd
-        data={[breadcrumbs([...(await appTrail(app, href)), { name: t('versionHistory'), path: `${href}/versions` }])]}
+        data={[
+          breadcrumbs(params.locale, [
+            ...(await appTrail(app, href)),
+            { name: t('versionHistory'), path: `${href}/versions` }
+          ])
+        ]}
       />
     </HubChrome>
   )

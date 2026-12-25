@@ -2,18 +2,27 @@ import { createServer, type IncomingMessage, request, type ServerResponse } from
 import type { AddressInfo } from 'node:net'
 import { text } from 'node:stream/consumers'
 
+interface DeployOptions {
+  /** A script that the pages of this deployment name, and none before did. */
+  script?: string
+}
+
 export interface StallingServer {
   url: string
   /** From here on, no request for the page is answered, and none is refused. */
   stall: (pathname: string) => void
   /** Answers an address with an error from here on. */
   refuse: (pathname: string) => void
+  /** Breaks off every request for an address from here on, as a network does that has only just come back. */
+  hangUp: (pathname: string) => void
+  /** Answers an address from here on with the beginning of what it has, and no more. */
+  breakOff: (pathname: string) => void
   /** The documents a browser asked for, each once for every time a reader's page was loaded. */
   documents: string[]
-  /** Answers what was left waiting, and everything after it. */
+  /** Answers what was left waiting, and everything after it, and breaks off and refuses nothing any more. */
   resume: () => void
   /** From here on the site is another deployment, of another version of itself. */
-  deploy: (name: string) => void
+  deploy: (name: string, options?: DeployOptions) => void
   /** Every address that was asked for, in order. */
   asked: readonly string[]
   close: () => Promise<void>
@@ -42,6 +51,9 @@ export async function stallingServer(site: string): Promise<StallingServer> {
   const asked: string[] = []
   const documents: string[] = []
   const refused = new Set<string>()
+  const broken = new Set<string>()
+  const cut = new Set<string>()
+  let script: string | undefined
   let waiting: (() => void)[] = []
   let deployment: string | undefined
   const revision = await revisionOf(target)
@@ -55,11 +67,20 @@ export async function stallingServer(site: string): Promise<StallingServer> {
         /^(<!DOCTYPE html>)?<html([^>]*?)(?: data-dpl-id="[^"]*")?(?=[ >])/,
         `$1<html$2 data-dpl-id="${name}" data-deployed="${name}"`
       )
+      .replace('</head>', script === undefined ? '</head>' : `<script async src="${script}"></script></head>`)
 
   const server = createServer((incoming, outgoing) => {
     asked.push(incoming.url ?? '/')
     if (incoming.headers['sec-fetch-dest'] === 'document') {
       documents.push(incoming.url ?? '/')
+    }
+    if (broken.has(new URL(incoming.url ?? '/', site).pathname)) {
+      incoming.socket.destroy()
+      return
+    }
+    if (new URL(incoming.url ?? '/', site).pathname === script) {
+      outgoing.writeHead(200, { 'content-type': 'text/javascript' }).end()
+      return
     }
     if (refused.has(new URL(incoming.url ?? '/', site).pathname)) {
       outgoing.writeHead(503).end()
@@ -73,6 +94,7 @@ export async function stallingServer(site: string): Promise<StallingServer> {
   })
 
   function pass(incoming: IncomingMessage, outgoing: ServerResponse): void {
+    const isCut = cut.has(new URL(incoming.url ?? '/', site).pathname)
     const { 'if-none-match': _, 'if-modified-since': _since, ...unconditional } = incoming.headers
     const onward = request(
       {
@@ -96,7 +118,12 @@ export async function stallingServer(site: string): Promise<StallingServer> {
         void text(answer).then((body) => {
           const { 'content-length': _length, etag: _tag, ...headers } = answer.headers
           outgoing.writeHead(answer.statusCode ?? 502, headers)
-          outgoing.end(asDeployed(body, name))
+          const written = asDeployed(body, name)
+          if (isCut) {
+            outgoing.write(written.slice(0, written.length / 2), () => outgoing.destroy())
+            return
+          }
+          outgoing.end(written)
         })
       }
     )
@@ -115,8 +142,17 @@ export async function stallingServer(site: string): Promise<StallingServer> {
     refuse: (pathname) => {
       refused.add(pathname)
     },
+    hangUp: (pathname) => {
+      broken.add(pathname)
+    },
+    breakOff: (pathname) => {
+      cut.add(pathname)
+    },
     documents,
     resume: () => {
+      broken.clear()
+      cut.clear()
+      refused.clear()
       silent.clear()
       const answers = waiting
       waiting = []
@@ -124,8 +160,9 @@ export async function stallingServer(site: string): Promise<StallingServer> {
         answer()
       }
     },
-    deploy: (name) => {
+    deploy: (name, options) => {
       deployment = name
+      script = options?.script
     },
     asked,
     close: () =>

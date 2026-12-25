@@ -28,7 +28,7 @@ export function collectUrls(node: unknown, path = ''): FoundUrl[] {
     return []
   }
 
-  return Object.entries(node).flatMap(([key, value]) => {
+  return Object.entries(node).flatMap(([key, value]: [string, unknown]) => {
     const at = `${path}/${key}`
     if (URL_KEYS.has(key) && typeof value === 'string') {
       return [{ url: value, path: at }]

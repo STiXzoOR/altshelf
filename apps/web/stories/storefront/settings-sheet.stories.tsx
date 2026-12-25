@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { expect, screen, userEvent, waitFor, within } from 'storybook/test'
 import { SettingsRow, SettingsSheet } from '@/components/storefront/settings-sheet'
+import { LANGUAGES } from '@/i18n/routing'
 
 /**
  * Everything a reader can set: a sheet from the foot of a phone, a dialog elsewhere. Its row is
@@ -30,10 +31,12 @@ const meta: Meta<typeof SettingsSheet> = {
       { value: 'light', label: 'Light' },
       { value: 'dark', label: 'Dark' }
     ],
-    locales: [
-      { label: 'English (UK)', href: '/', locale: 'en-GB', current: true },
-      { label: 'Deutsch', href: '/', locale: 'de', current: false }
-    ],
+    locales: LANGUAGES.map((language) => ({
+      label: language.name,
+      href: '/',
+      locale: language.locale,
+      current: language.locale === 'en-GB'
+    })),
     store: <span className='text-body'>Every store</span>,
     links: [
       { label: 'About AltShelf', href: '/about' },

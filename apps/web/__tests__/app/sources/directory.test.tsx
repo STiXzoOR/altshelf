@@ -1,139 +1,152 @@
-import { screen, within } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { OnUrlUpdateFunction } from 'nuqs/adapters/testing'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
-import { STIX } from '@altshelf/constants/test-support/catalog'
+import { FRINGE, STIX } from '@altshelf/constants/test-support/catalog'
 import Directory from '@/app/[locale]/[store]/(hub)/sources/page'
 import type { HubRepository } from '@/data/hub-types'
-import { EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
+import german from '@/messages/de.json'
+import { DirectoryFilter } from '@/modules/hub/directory-filter'
+import { currentHub, EMPTY, resetHub, stubHub } from '../../helpers/hub.ts'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
-import { renderPage } from '../../helpers/render'
+import { render, renderPage } from '../../helpers/render'
 
 vi.mock('@/data/hub', async () => {
   const helpers = await import('../../helpers/hub.ts')
   return { hub: helpers.currentHub }
 })
 
-const at = (store: string) => ({
+const at = (query: Record<string, string> = {}, store = 'all') => ({
   params: Promise.resolve({ locale: 'en-GB', store }),
-  searchParams: Promise.resolve({})
-})
-const params = at('all')
-
-beforeEach(() => {
-  stubMatchMediaAtWidth(1280)
+  searchParams: Promise.resolve(query)
 })
 
-afterEach(() => {
-  resetHub()
-})
+/** The page at an address, with the same address for what reads it in the browser. */
+async function show(query: Record<string, string> = {}, store = 'all') {
+  return await renderPage(await Directory(at(query, store)), {
+    searchParams: new URLSearchParams(query).toString(),
+    pathname: '/sources'
+  })
+}
+
+const OFFICIAL = { ...STIX, slug: 'altstore', name: 'AltStore', trust: 'official', appCount: 6 } as const
+
+const answers = (sources: Awaited<ReturnType<HubRepository['directory']>>['sources'], total = sources.length) =>
+  vi.fn<HubRepository['directory']>(() => Promise.resolve({ sources, total }))
+
+const headings = () => screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent)
+
+beforeEach(() => stubMatchMediaAtWidth(1280))
+afterEach(() => resetHub())
 
 describe('the sources directory', () => {
-  it('lists a card per source, linking to its storefront', async () => {
-    await renderPage(await Directory(params))
+  it('opens with how many sources there are, and what to do with one', async () => {
+    await show()
 
-    // Awaited: the cards stream in under `Suspense` so the page can be a static shell.
-    expect(await screen.findByRole('link', { name: /STiX Apps/ })).toHaveAttribute('href', '/sources/stix')
+    expect(screen.getByRole('heading', { level: 1, name: 'Sources' })).toBeInTheDocument()
+    expect(screen.getByText(/^2 public sources, read every day\. Browse one here/)).toBeInTheDocument()
   })
 
-  it('says what a reviewer decided, and what the last run found only when it found something wrong', async () => {
-    await renderPage(await Directory(params))
-    const card = await screen.findByRole('link', { name: /STiX Apps/ })
+  it('lists each source with who runs it, how much it carries, and an Add of its own beside the link', async () => {
+    await show()
+    const row = screen.getByRole('link', { name: 'STiX Apps' }).closest<HTMLElement>('[data-slot="source-row"]')!
 
-    expect(within(card).getByText('Developer')).toBeInTheDocument()
-    // A healthy feed is marked with nothing, as the App Store marks nothing that is fine.
-    expect(within(card).queryByText('Online')).toBeNull()
-    expect(card.querySelector('[data-slot="health-dot"]')).toBeNull()
+    expect(within(row).getByRole('link')).toHaveAttribute('href', '/sources/stix')
+    expect(row).toHaveTextContent('Developer · 42 apps')
+    const add = within(row).getByRole('button', { name: 'Add STiX Apps' })
+    expect(add).toHaveAttribute('data-slot', 'get-button')
+    expect(add.closest('a')).toBeNull()
   })
 
-  it('words the app count rather than printing a bare number', async () => {
-    await renderPage(await Directory(params))
+  it('says what is wrong with a source, and nothing about one with nothing wrong', async () => {
+    stubHub({ directory: answers([STIX, FRINGE, { ...STIX, slug: 'quiet', name: 'Quiet Repo', health: 'degraded' }]) })
+    await show()
+    const rowOf = (name: string) => screen.getByRole('link', { name }).closest<HTMLElement>('[data-slot="source-row"]')!
 
-    expect(within(await screen.findByRole('link', { name: /STiX Apps/ })).getByText('42 apps')).toBeInTheDocument()
+    expect(rowOf('STiX Apps').querySelector('[data-slot="health-dot"]')).toBeNull()
+    expect(rowOf('STiX Apps').querySelector('[data-slot="lockup-labels"]')).toBeNull()
+    expect(rowOf('Quiet Repo')).toHaveTextContent('Couldn’t be read')
+    expect(rowOf('Fringe Repo')).toHaveTextContent('Couldn’t be read')
+    expect(within(rowOf('Fringe Repo')).getByText('Mature')).toBeInTheDocument()
+    expect(within(rowOf('Fringe Repo')).getByText('Tweaked build')).toBeInTheDocument()
+  })
+
+  it('puts the official ones first, in a group of their own', async () => {
+    const directory = answers([OFFICIAL, STIX])
+    stubHub({ directory })
+    await show()
+
+    expect(directory).toHaveBeenCalledWith({ page: 1, isTiered: true }, 'all')
+    expect(headings()).toEqual(['Official', 'More sources'])
+    expect(within(screen.getByRole('list', { name: 'Official' })).getAllByRole('link')).toHaveLength(1)
+    expect(document.querySelectorAll('[data-slot="official-mark"]')).toHaveLength(1)
+  })
+
+  it('has no groups under a filter or a search', async () => {
+    const directory = answers([OFFICIAL, STIX])
+    stubHub({ directory })
+    const first = await show({ trust: 'official' })
+    expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0)
+    expect(directory).toHaveBeenLastCalledWith({ trust: 'official', page: 1 }, 'all')
+    first.unmount()
+
+    await show({ q: 'store' })
+    expect(screen.queryAllByRole('heading', { level: 2 })).toHaveLength(0)
+    expect(directory).toHaveBeenLastCalledWith({ query: 'store', page: 1 }, 'all')
+  })
+
+  it('says how many a filter or a search found, to a reader who cannot see them come', async () => {
+    stubHub({ directory: answers([STIX], 1) })
+    const view = await show({ q: 'stix' })
+    const count = view.container.querySelector('[data-slot="directory-count"]')
+
+    expect(count).toHaveAttribute('role', 'status')
+    expect(count).toHaveTextContent('1 source')
+  })
+
+  it('reads the directory for the reader’s store, from the path (ADR 0048)', async () => {
+    const directory = answers([STIX])
+    stubHub({ directory })
+    await show({}, 'classic')
+
+    expect(directory).toHaveBeenCalledWith(expect.objectContaining({ page: 1 }), 'classic')
+  })
+
+  it('has a list on a phone and cards elsewhere, with the publisher’s line on a card alone', async () => {
+    stubHub({ directory: answers([{ ...STIX, subtitle: 'Apps by STiX' }]) })
+    const view = await show()
+
+    expect(view.container.querySelector('[data-slot="source-row"]')).toHaveClass(
+      'rounded-3xl',
+      'bg-card',
+      'phone:bg-transparent',
+      'phone:rounded-none'
+    )
+    expect(screen.getByText('Apps by STiX')).toHaveClass('phone:hidden')
   })
 
   it('says that AltShelf lists what other people publish', async () => {
-    await renderPage(await Directory(params))
-
-    await screen.findByRole('link', { name: /STiX Apps/ })
+    await show()
 
     expect(screen.getAllByText(/lists what third-party sources publish/).length).toBeGreaterThan(0)
   })
 
-  it('shows the empty state when nothing is indexed', async () => {
-    stubHub(EMPTY)
-    await renderPage(await Directory(params))
-
-    expect(await screen.findByText('No sources yet')).toBeInTheDocument()
-  })
-
   it('has no axe violations', async () => {
-    const view = await renderPage(await Directory(params))
-    await screen.findByRole('link', { name: /STiX Apps/ })
-    const results = await axe(view.container)
+    stubHub({ directory: answers([OFFICIAL, STIX, FRINGE]) })
+    const view = await show()
 
-    expect(results.violations.map((violation) => violation.id)).toEqual([])
+    expect((await axe(view.container)).violations.map((violation) => violation.id)).toEqual([])
   })
 })
 
-const TWO_PAGES = {
-  sources: [
-    { ...STIX, slug: 'stix', name: 'STiX Apps' },
-    { ...STIX, slug: 'fringe', name: 'Fringe' }
-  ],
-  total: 30
-}
+describe('finding a source', () => {
+  it('offers the five trust levels as a segmented control, with All first', async () => {
+    await show()
+    const filter = screen.getByRole('group', { name: 'Trust' })
 
-describe('the sources directory as Top Charts', () => {
-  it('opens with the title and the way to submit a source, and no lede, as Top Charts does', async () => {
-    await renderPage(await Directory(params))
-
-    expect(screen.getByRole('heading', { level: 1, name: 'Sources' })).toBeInTheDocument()
-    expect(screen.queryByText(/what a reviewer decided/)).toBeNull()
-    expect(screen.getByRole('link', { name: 'Submit a source' })).toHaveAttribute('href', '/sources?submit=true')
-  })
-
-  it('mounts the submit dialog, closed until the address opens it (2026-09-07)', async () => {
-    await renderPage(await Directory(params))
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  it('opens the submit dialog on the page when the address says submit=true', async () => {
-    await renderPage(await Directory({ ...params, searchParams: Promise.resolve({ submit: 'true' }) }), {
-      searchParams: 'submit=true',
-      pathname: '/sources'
-    })
-
-    const dialog = await screen.findByRole('dialog', { name: 'Submit a source' })
-    expect(within(dialog).getByLabelText('Source URL')).toBeInTheDocument()
-    // The directory is still behind it — hidden from assistive technology while the dialog is modal, as it should be.
-    expect(screen.getByRole('heading', { level: 1, name: 'Sources', hidden: true })).toBeInTheDocument()
-  })
-
-  it('offers a second way to submit a source at the foot of the directory, where a reader who found nothing lands', async () => {
-    await renderPage(await Directory(params))
-    const results = await screen.findByRole('group', { name: 'Trust' })
-    const links = screen.getAllByRole('link', { name: /Submit a source/ })
-
-    expect(links).toHaveLength(2)
-    expect(links[1]).toHaveAttribute('href', '/sources?submit=true')
-    expect(links[1]?.closest('[data-slot="submit-source"]')).not.toBeNull()
-    expect(results.compareDocumentPosition(links[1]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-  })
-
-  it('centres the trust filter over the grid and keeps the count at the end, as Top Charts lays its controls out', async () => {
-    const view = await renderPage(await Directory(params))
-    await screen.findByRole('group', { name: 'Trust' })
-
-    const toolbar = view.container.querySelector('[data-slot="directory-toolbar"]')
-    expect(toolbar).toHaveClass('sm:grid-cols-[1fr_auto_1fr]')
-    expect(view.container.querySelector('[data-slot="directory-filter"]')).toHaveClass('sm:col-start-2')
-    expect(view.container.querySelector('[data-slot="directory-count"]')).toHaveClass('sm:justify-self-end')
-  })
-
-  it('offers a trust filter with All first', async () => {
-    await renderPage(await Directory(params))
-    const filter = await screen.findByRole('group', { name: 'Trust' })
-
+    expect(filter).toHaveAttribute('data-slot', 'segmented')
     expect(
       within(filter)
         .getAllByRole('button')
@@ -142,80 +155,151 @@ describe('the sources directory as Top Charts', () => {
     expect(within(filter).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('reads the directory for the reader’s store, from the path (ADR 0048)', async () => {
-    const directory = vi.fn<HubRepository['directory']>(() => Promise.resolve(TWO_PAGES))
-    stubHub({ directory })
-    await renderPage(await Directory(at('classic')))
-    await screen.findByRole('group', { name: 'Trust' })
+  it('reads the filter and the words from the address', async () => {
+    await show({ trust: 'developer', q: 'stix' })
 
-    expect(directory).toHaveBeenCalledWith(expect.objectContaining({ page: 1 }), 'classic')
+    expect(screen.getByRole('button', { name: 'Developer' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('searchbox', { name: 'Search sources' })).toHaveValue('stix')
   })
 
-  it('reads the trust filter from the address', async () => {
-    const directory = vi.fn<HubRepository['directory']>(() => Promise.resolve(TWO_PAGES))
-    stubHub({ directory })
-    await renderPage(await Directory({ ...params, searchParams: Promise.resolve({ trust: 'developer' }) }), {
-      searchParams: '?trust=developer'
+  it('writes the words to the address as they are typed, from the first page, and keeps the filter', async () => {
+    const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
+    await renderPage(await Directory(at({ trust: 'developer', page: '2' })), {
+      searchParams: 'trust=developer&page=2',
+      pathname: '/sources',
+      onUrlUpdate
     })
-    const filter = await screen.findByRole('group', { name: 'Trust' })
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search sources' }), 'stix')
 
-    expect(within(filter).getByRole('button', { name: 'Developer' })).toHaveAttribute('aria-pressed', 'true')
-    expect(directory).toHaveBeenCalledWith(expect.objectContaining({ trust: 'developer', page: 1 }), 'all')
+    await waitFor(() => expect(onUrlUpdate.mock.lastCall?.[0].queryString).toBe('?trust=developer&q=stix'))
   })
 
-  it('lays the cards out as Top Charts does: two across at 20 below lg, five across at 24 from xl', async () => {
-    // The charts dump: 160px columns at 20 on the phone, 252 at 20 on the tablet, five 200.8 columns at 24 at 1440.
-    const view = await renderPage(await Directory(params))
-    await screen.findByRole('link', { name: /STiX Apps/ })
-    const grid = view.container.querySelector('[data-slot="directory-grid"]')
+  it('works before the page is ready, as a form that asks for the same address', async () => {
+    await show({ trust: 'developer' })
+    const form = screen.getByRole('search', { name: 'Search sources' })
 
-    expect(grid).toHaveClass('mt-5.25', 'grid-cols-2', 'gap-5', 'lg:grid-cols-4', 'lg:gap-6', 'xl:grid-cols-5')
-    expect(grid).not.toHaveClass('gap-3', 'sm:grid-cols-3', 'sm:gap-4', 'lg:gap-6.25')
+    expect(form).toHaveAttribute('action', '/sources')
+    expect(form.querySelector('input[type="hidden"][name="trust"]')).toHaveValue('developer')
   })
 
-  it('counts the sources and ranks the cards in the directory order', async () => {
-    stubHub({ directory: () => Promise.resolve(TWO_PAGES) })
-    const view = await renderPage(await Directory(params))
-    await screen.findByRole('link', { name: /Fringe/ })
+  it('says how many there are to search, for the reader’s store', async () => {
+    const directory = answers([STIX])
+    const directoryTotal = vi.fn<HubRepository['directoryTotal']>(() => Promise.resolve(57))
+    stubHub({ directory, directoryTotal })
+    await show({ q: 'stix' }, 'pal')
 
-    expect(screen.getByText('30 sources')).toBeInTheDocument()
-    const cards = [...view.container.querySelectorAll('[data-slot="source-card"]')]
-    expect(cards.map((card) => card.querySelector('[data-slot="chart-card-rank"]')?.textContent)).toEqual(['1', '2'])
-    expect(cards.map((card) => card.querySelector('[data-slot="chart-card-name"]')?.textContent)).toEqual([
-      'STiX Apps',
-      'Fringe'
-    ])
+    expect(screen.getByPlaceholderText('Search 57 sources')).toBeInTheDocument()
+    // The same number over it, with the store it is for.
+    expect(screen.getByText(/^57 public sources with apps for AltStore PAL, read every day\./)).toBeInTheDocument()
+    expect(directoryTotal).toHaveBeenCalledExactlyOnceWith('pal')
+    // A count is no reason to read a page of sources.
+    expect(directory).toHaveBeenCalledTimes(1)
   })
 
-  it('pages the directory, keeping the trust filter in every step', async () => {
-    stubHub({ directory: () => Promise.resolve(TWO_PAGES) })
-    await renderPage(await Directory({ ...params, searchParams: Promise.resolve({ trust: 'developer' }) }), {
-      searchParams: '?trust=developer'
-    })
-    const pages = await screen.findByRole('navigation', { name: 'Pages' })
+  it('adds no step to the history for a search already in the address, and lets the keyboard go', async () => {
+    const onUrlUpdate = vi.fn<OnUrlUpdateFunction>()
+    await renderPage(await Directory(at({ q: 'stix' })), { searchParams: 'q=stix', pathname: '/sources', onUrlUpdate })
+    const field = screen.getByRole('searchbox', { name: 'Search sources' })
+    await userEvent.type(field, '{Enter}')
 
-    expect(within(pages).getByText('Page 1 of 2')).toBeInTheDocument()
-    expect(within(pages).getByRole('link', { name: 'Next' })).toHaveAttribute('href', '/sources?trust=developer&page=2')
-    expect(within(pages).queryByRole('link', { name: 'Previous' })).not.toBeInTheDocument()
+    await waitFor(() => expect(onUrlUpdate).toHaveBeenCalled())
+    expect(onUrlUpdate.mock.lastCall?.[0].options.history).toBe('replace')
+    expect(field).not.toHaveFocus()
   })
 
-  it('reads the second page from the address', async () => {
-    const directory = vi.fn<HubRepository['directory']>(() => Promise.resolve(TWO_PAGES))
-    stubHub({ directory })
-    await renderPage(await Directory({ ...params, searchParams: Promise.resolve({ page: '2' }) }), {
-      searchParams: '?page=2'
-    })
-    const pages = await screen.findByRole('navigation', { name: 'Pages' })
+  it('stays in the reader’s language before the page is ready', () => {
+    render(
+      <NextIntlClientProvider locale='de' messages={german}>
+        <DirectoryFilter count={2} />
+      </NextIntlClientProvider>
+    )
 
-    expect(directory).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }), 'all')
-    expect(within(pages).getByRole('link', { name: 'Previous' })).toHaveAttribute('href', '/sources')
-    // The second page's ranks continue from the first.
-    expect(screen.getAllByText(/^2[56]$/).length).toBeGreaterThan(0)
+    expect(screen.getByRole('search')).toHaveAttribute('action', '/de/sources')
+  })
+
+  it('offers to submit a source that nobody has by that name', async () => {
+    stubHub({ directory: answers([]) })
+    await show({ q: 'nothing like it' })
+
+    expect(screen.getByText('No source by that name')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Submit a source' })).toHaveAttribute('href', '/sources?submit=true')
+  })
+
+  it('leads back to every source from a filter with none, and from a page past the end', async () => {
+    stubHub({ directory: answers([]) })
+    const first = await show({ trust: 'official' })
+    expect(screen.getByRole('link', { name: 'See every source' })).toHaveAttribute('href', '/sources')
+    first.unmount()
+
+    stubHub({ directory: answers([], 30) })
+    await show({ page: '9' })
+    expect(screen.getByRole('link', { name: 'See every source' })).toHaveAttribute('href', '/sources')
+    // "Page 9 of 2" over nothing, with a way back to a page as empty.
+    expect(screen.queryByRole('navigation', { name: 'Pages' })).toBeNull()
+  })
+
+  it('says that nothing is indexed when nothing is', async () => {
+    stubHub(EMPTY)
+    await show()
+
+    expect(screen.getByText('No sources yet')).toBeInTheDocument()
+  })
+})
+
+describe('the end of the directory', () => {
+  it('leads to submitting a source, and to the health of them all with the real counts', async () => {
+    const report = await currentHub().health()
+    const health = vi.fn<HubRepository['health']>(() => Promise.resolve(report))
+    stubHub({ health })
+    await show()
+    const submit = screen.getByRole('link', { name: /Know a source we don’t list\?/ })
+    const link = screen.getByRole('link', { name: /Source health/ })
+
+    expect(submit).toHaveAttribute('href', '/sources?submit=true')
+    expect(link).toHaveAttribute('href', '/status')
+    expect(health).toHaveBeenCalledTimes(1)
+    expect(link).toHaveTextContent('1 could be read, 1 couldn’t be read')
+    // The card every other page ends with, whose arrow turns with the direction of the words.
+    expect(link).toHaveClass('rounded-4xl')
+    expect(link.querySelector(':scope > svg')).toHaveClass('rtl:rotate-180')
+    expect(
+      screen.getByRole('link', { name: 'STiX Apps' }).compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy()
+  })
+
+  it('opens the submit dialog on the page when the address says submit=true', async () => {
+    await show({ submit: 'true' })
+
+    const dialog = await screen.findByRole('dialog', { name: 'Submit a source' })
+    expect(within(dialog).getByLabelText('Source URL')).toBeInTheDocument()
+    // The directory is still behind it — hidden from assistive technology while the dialog is modal, as it should be.
+    expect(screen.getByRole('heading', { level: 1, name: 'Sources', hidden: true })).toBeInTheDocument()
+  })
+
+  it('mounts the submit dialog closed', async () => {
+    await show()
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('pages the directory, keeping the filter and the words in every step', async () => {
+    stubHub({ directory: answers([STIX, FRINGE], 60) })
+    await show({ trust: 'developer', q: 'a b', page: '2' })
+    const pages = screen.getByRole('navigation', { name: 'Pages' })
+
+    expect(within(pages).getByText('Page 2 of 3')).toBeInTheDocument()
+    expect(within(pages).getByRole('link', { name: 'Next' })).toHaveAttribute(
+      'href',
+      '/sources?trust=developer&q=a+b&page=3'
+    )
+    expect(within(pages).getByRole('link', { name: 'Previous' })).toHaveAttribute(
+      'href',
+      '/sources?trust=developer&q=a+b'
+    )
   })
 
   it('shows no pagination for a directory that fits on one page', async () => {
-    await renderPage(await Directory(params))
-    await screen.findByRole('link', { name: /STiX Apps/ })
+    await show()
 
     expect(screen.queryByRole('navigation', { name: 'Pages' })).not.toBeInTheDocument()
   })

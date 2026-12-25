@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import type { LabelledNews } from '@altshelf/db/repository/news'
 import type { AppRow } from '@altshelf/db/schema/apps'
-import { toListing, toNewsItem } from '@/data/types'
+import type { NewsRow } from '@altshelf/db/schema/news'
+import type { VersionRow } from '@altshelf/db/schema/versions'
+import { asScreenshots, toAppDetail, toListing, toNewsItem, toVersionView } from '@/data/types'
 
 /**
  * A row becomes a view here and nowhere else, so this is where a column that a page needs is proved to arrive.
@@ -50,6 +52,23 @@ const NEWS: LabelledNews = {
   isMature: false
 }
 
+const VERSION: VersionRow = {
+  sourceId: 'stix.example',
+  bundleId: 'com.rileytestut.Delta.Beta',
+  version: '1.7.1',
+  build: '',
+  position: 0,
+  date: null,
+  notes: null,
+  downloadUrl: null,
+  assetUrls: null,
+  sha256: null,
+  size: null,
+  minOs: null,
+  maxOs: null,
+  kind: 'ipa'
+}
+
 describe('toListing', () => {
   it('carries the beta flag, so a row can say what tells two same-named apps apart', () => {
     expect(toListing(APP, SOURCE).app.beta).toBe(true)
@@ -71,6 +90,33 @@ describe('toListing', () => {
     const app = toListing(APP, { flags: ['tweaked'], feedNsfw: false }).app
     expect(app.labels).toEqual(['tweaked', 'beta'])
     expect(app).not.toHaveProperty('sensitive')
+  })
+})
+
+describe('what a feed left empty', () => {
+  it('leaves out a screenshot without an address, which would be an empty box', () => {
+    const real = { url: 'https://cdn.example/1.png' }
+
+    expect(asScreenshots([{ url: '' }, real, { url: ' ' }, {}, null, 'text'])).toEqual([real])
+  })
+
+  it('takes a size of nothing for no size', () => {
+    const version = { ...VERSION, size: 0 }
+
+    expect(toVersionView(version)).not.toHaveProperty('size')
+    expect(toVersionView({ ...version, size: 21_000 }).size).toBe(21_000)
+  })
+
+  it('keeps what an app asks its reader for, and no other key of its property list', () => {
+    const privacy = {
+      NSCameraUsageDescription: 'To scan.',
+      'NSMainNibFile~ipad': 'MainWindow',
+      NavigationPreciseLocation: 'yes'
+    }
+
+    expect(toAppDetail({ ...APP, permissions: { privacy } }, SOURCE, []).privacy).toEqual({
+      NSCameraUsageDescription: 'To scan.'
+    })
   })
 })
 

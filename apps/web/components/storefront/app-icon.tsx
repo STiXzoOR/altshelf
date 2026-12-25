@@ -67,8 +67,6 @@ const SIZES = {
 
 interface AppIconProps extends VariantProps<typeof appIconVariants> {
   app: AppView
-  /** Name the icon for the cross-page view transition. One row per page may. */
-  morph?: boolean
   /**
    * What the control that lifts the blur is called, for an app from a flagged source.
    *
@@ -77,11 +75,6 @@ interface AppIconProps extends VariantProps<typeof appIconVariants> {
    */
   revealLabel?: string
   className?: string | undefined
-}
-
-/** A view-transition name has to be a CSS identifier, and a bundle identifier is full of dots. */
-function transitionName(bundleId: string): string {
-  return `icon-${bundleId.replaceAll(/[^a-zA-Z0-9-]/g, '-')}`
 }
 
 /** The default the reveal control carries when a caller has not given it words. */
@@ -101,14 +94,13 @@ export function AppIcon(props: AppIconProps) {
     <span
       data-slot='app-icon'
       data-size={size}
-      style={props.morph === true ? { viewTransitionName: transitionName(app.bundleId) } : undefined}
       className={cn('group/icon', appIconVariants({ size }), props.className)}
     >
       {/* The name is beside it, so a reader told "D Delta" has been told the same thing twice. */}
       <span
         aria-hidden='true'
         data-slot='app-icon-fallback'
-        className='text-xl font-semibold text-muted-foreground group-data-[size=hero]/icon:text-4xl group-data-[size=hero]/icon:text-tint-foreground'
+        className='text-xl font-semibold text-muted-foreground group-has-[img[data-loaded]:not([data-broken])]/icon:invisible group-data-[size=hero]/icon:text-4xl group-data-[size=hero]/icon:text-tint-foreground'
       >
         {initial}
       </span>

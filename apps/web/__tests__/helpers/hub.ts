@@ -63,6 +63,9 @@ export const CANONICAL: CanonicalApp = {
   latest: { version: '1.7.1', date: '2026-09-01T00:00:00.000Z', size: 41_943_040, minOs: '15.0' },
   localized: {},
   screenshots: [],
+  versionCount: 2,
+  privacy: {},
+  isEmulator: true,
   carriers: [
     {
       source: STIX,
@@ -72,6 +75,8 @@ export const CANONICAL: CanonicalApp = {
       kinds: ['ipa'],
       installHref: `/sources/${STIX.slug}/apps/${DELTA.app.bundleId}`,
       feedUrl: 'https://stix.example/apps.json',
+      hasPalApp: false,
+      hasOtherApp: true,
       downloadUrl: 'https://cdn.example/delta-1.7.1.ipa',
       size: 41_943_040
     }
@@ -174,6 +179,7 @@ const FULL: HubRepository = {
     Promise.resolve(category === 'games' ? GAMES_FRONT : category === 'utilities' ? UTILITIES_FRONT : null),
   categories: () => Promise.resolve(CATEGORIES),
   directory: () => Promise.resolve(DIRECTORY),
+  directoryTotal: () => Promise.resolve(HEALTH.total),
   canonicalApp: (bundleId) => Promise.resolve(bundleId === DELTA.app.bundleId ? CANONICAL : null),
   versions: (bundleId) => Promise.resolve(bundleId === DELTA.app.bundleId ? VERSIONS : []),
   news: () => Promise.resolve(NEWS),
@@ -216,6 +222,7 @@ export const EMPTY: Partial<HubRepository> = {
   categoryFront: () => Promise.resolve(null),
   categories: () => Promise.resolve([]),
   directory: () => Promise.resolve({ sources: [], total: 0 }),
+  directoryTotal: () => Promise.resolve(0),
   canonicalApp: () => Promise.resolve(null),
   versions: () => Promise.resolve([]),
   news: () => Promise.resolve([]),

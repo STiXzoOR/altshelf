@@ -2,7 +2,10 @@
 
 import * as React from 'react'
 import { useParams, usePathname, useSearchParams } from 'next/navigation'
+import { useLocale } from 'next-intl'
 import { useRouter } from '@/i18n/navigation'
+import { withoutLocale } from '@/i18n/paths'
+import { settleLanguage, wasLedHere } from '@/modules/shell/language-memory'
 import { storeFromCookies } from '@/modules/shell/store-cookie'
 import { onStoreChosenElsewhere, settleStore } from '@/modules/shell/store-memory'
 import { whenNotTyping } from '@/modules/shell/typing'
@@ -13,7 +16,7 @@ import { whenNotTyping } from '@/modules/shell/typing'
  * The worker sees a document when the browser opens one. It does not see the first page of a first visit, which came
  * before it, nor a page the router brought, which came in parts. So the page asks for those itself.
  */
-function tell(message: object): void {
+export function tell(message: object): void {
   if (!('serviceWorker' in navigator)) {
     return
   }
@@ -121,6 +124,7 @@ function beginVisit(first: FirstPage): boolean {
 
 function Keeper(props: KeepPageProps) {
   const router = useRouter()
+  const locale = useLocale()
   const isOfflinePage = props.isOfflinePage === true
   const pathname = usePathname()
   // The path's own store, which changes once the new store's page is here.
@@ -150,11 +154,21 @@ function Keeper(props: KeepPageProps) {
     const isSearch = seen.current === place && page === null && window.location.search !== ''
     seen.current = place
 
-    if (!isVisitBegun && beginVisit({ store, isOfflinePage })) {
-      if (mayAskAgain()) {
-        router.refresh()
+    if (!isVisitBegun) {
+      const chosen = settleLanguage()
+      const isOtherStores = beginVisit({ store, isOfflinePage })
+      if (chosen !== undefined && chosen !== locale && !isOfflinePage && navigator.onLine && wasLedHere()) {
+        // The cookie had ended, so the site went by the browser. The page in their language comes in their store, too.
+        const here = window.location
+        router.replace(`${withoutLocale(here.pathname)}${here.search}${here.hash}`, { locale: chosen })
+        return
       }
-      return
+      if (isOtherStores) {
+        if (mayAskAgain()) {
+          router.refresh()
+        }
+        return
+      }
     }
     if (!isOfflinePage && store === storeFromCookies(document.cookie)) {
       forgetAsking()
@@ -162,7 +176,7 @@ function Keeper(props: KeepPageProps) {
     if (!isSearch && !isOfflinePage) {
       keepPage()
     }
-  }, [router, pathname, store, page, isOfflinePage])
+  }, [router, locale, pathname, store, page, isOfflinePage])
 
   return null
 }

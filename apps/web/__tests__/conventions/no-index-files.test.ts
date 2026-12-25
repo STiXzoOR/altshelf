@@ -1,10 +1,9 @@
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { glob } from 'tinyglobby'
 import { expect, it } from 'vitest'
 
 // Two levels up from apps/web is the repository root.
-const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
+const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..', '..')
 
 it('has no index files anywhere in the repository', async () => {
   const files = await glob('**/index.{ts,tsx,js,jsx,mjs,cjs,mts,cts}', {

@@ -28,13 +28,13 @@ A schema change, a migration, a new query the application needs, or an index to 
 
 ## Before building
 
-Read spec section 6 and `docs/patterns/data.md`. Tests run against PGlite, so a migration must apply cleanly from
-empty. An upsert must be idempotent and an unchanged content hash must skip the write — those are tested behaviours,
-not optimisations.
+Read spec section 6 and `docs/patterns/data.md`. Tests run against the snapshot's own SQL in memory
+(`src/test.ts`), and a published file gains a new column through `src/snapshot/upgrade.ts`. An upsert must be idempotent
+and an unchanged content hash must skip the write — those are tested behaviours, not optimisations.
 
 ## Anti-patterns
 
 - A query built in a page or a route handler instead of behind the repository.
-- A migration that cannot be applied to an empty database.
+- A new column that `upgrade.ts` cannot add to the published file.
 - A write that runs even when the content hash is unchanged.
 - Storing a feed variant instead of the canonical shape.

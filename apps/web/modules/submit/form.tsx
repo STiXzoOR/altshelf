@@ -19,9 +19,9 @@ import { Textarea } from '@altshelf/ui/components/textarea'
 import { IntentLink } from '@/components/storefront/intent-link'
 import { useTyping } from '@/modules/shell/typing'
 import { submitResolver } from './check.ts'
-import { forgetOffer, offeredAddress } from './prefill.ts'
+import { forgetSent, keepTyped, prefilled, takeOffer, whileSending } from './prefill.ts'
 import type { SubmitRefusal, SubmitResult } from './result.ts'
-import { RELATIONSHIPS } from './rules.ts'
+import { REFUSALS, RELATIONSHIPS } from './rules.ts'
 import type { SubmitFormValues, SubmitInput } from './schema.ts'
 
 /**
@@ -97,21 +97,41 @@ export function SubmitForm(props: SubmitFormProps) {
   const hydrated = useHydrated()
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'form' })
 
-  // A link that was shared to the installed app and that AltShelf does not have (`modules/share/shared-link.tsx`).
-  const [offered] = useState(offeredAddress)
-  useEffect(forgetOffer, [])
+  // A link that was shared to the installed app and that AltShelf does not have (`modules/share/shared-link.tsx`), or
+  // what was typed here before the dialog closed, which it does at once and without a question.
+  const [opened] = useState(prefilled)
+  useEffect(takeOffer, [])
 
   const form = useForm<SubmitFormValues, unknown, SubmitInput>({
     resolver: submitResolver,
-    defaultValues: { url: offered, handle: '', notes: '' }
+    defaultValues: opened
   })
   const errors = form.formState.errors
+  /** What is wrong with a field, in the reader's language. Each has one rule, so its name is enough. */
+  const wrongWith = (name: FieldName) => (errors[name] === undefined ? [] : [{ message: t(REFUSALS[name]) }])
   useTyping(form.formState.isDirty)
 
+  const subscribe = form.subscribe
+  useEffect(
+    () =>
+      subscribe({
+        formState: { values: true },
+        callback: (change) => {
+          // Only a field's own change has a name. The end of a submission is told here too, after it was forgotten.
+          if (change.name !== undefined) {
+            keepTyped(change.values)
+          }
+        }
+      }),
+    [subscribe]
+  )
+
   const submit = form.handleSubmit(async (values) => {
+    // As the tab keeps it, which is not always how it is sent.
+    const address = form.getValues('url')
     let result: SubmitResult
     try {
-      result = await props.action(values)
+      result = await whileSending(address, () => props.action(values))
     } catch {
       // The action itself failed — the server threw, or the network dropped. There is nothing more specific to
       // say than that, and the form stays so the visitor can try again.
@@ -120,10 +140,12 @@ export function SubmitForm(props: SubmitFormProps) {
     }
 
     if (result.ok) {
+      forgetSent(address)
       setOutcome({ kind: 'success', url: result.url })
       return
     }
     if (result.reason === 'duplicate') {
+      forgetSent(address)
       setOutcome({ kind: 'duplicate', slug: result.slug })
       return
     }
@@ -142,6 +164,10 @@ export function SubmitForm(props: SubmitFormProps) {
       }
       setOutcome({ kind: 'form' })
       return
+    }
+    if (result.reason === 'pending') {
+      // It is waiting for a maintainer already, so there is nothing left to send.
+      forgetSent(address)
     }
     setOutcome({ kind: 'form', refusal: result.reason })
   })
@@ -204,7 +230,7 @@ export function SubmitForm(props: SubmitFormProps) {
             {...form.register('url')}
           />
           <FieldDescription id={`${urlId}-description`}>{t('urlDescription')}</FieldDescription>
-          <FieldError id={`${urlId}-error`} errors={[errors.url]} />
+          <FieldError id={`${urlId}-error`} errors={wrongWith('url')} />
         </Field>
 
         <Field data-invalid={errors.handle !== undefined}>
@@ -219,7 +245,7 @@ export function SubmitForm(props: SubmitFormProps) {
             {...form.register('handle')}
           />
           <FieldDescription id={`${handleId}-description`}>{t('handleDescription')}</FieldDescription>
-          <FieldError id={`${handleId}-error`} errors={[errors.handle]} />
+          <FieldError id={`${handleId}-error`} errors={wrongWith('handle')} />
         </Field>
 
         <Controller
@@ -249,7 +275,7 @@ export function SubmitForm(props: SubmitFormProps) {
                   </Field>
                 ))}
               </RadioGroup>
-              <FieldError id={`${relationshipId}-error`} errors={[state.fieldState.error]} />
+              <FieldError id={`${relationshipId}-error`} errors={wrongWith('relationship')} />
             </FieldSet>
           )}
         />
@@ -265,7 +291,7 @@ export function SubmitForm(props: SubmitFormProps) {
             {...form.register('notes')}
           />
           <FieldDescription id={`${notesId}-description`}>{t('notesDescription')}</FieldDescription>
-          <FieldError id={`${notesId}-error`} errors={[errors.notes]} />
+          <FieldError id={`${notesId}-error`} errors={wrongWith('notes')} />
         </Field>
       </FieldGroup>
 

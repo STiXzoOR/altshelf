@@ -1,10 +1,10 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { stubScreen } from '@altshelf/vitest-config/match-media'
-import { Sidebar, SidebarProvider, SidebarTrigger } from '../../src/components/sidebar'
+import { Sidebar, SidebarProvider, SidebarRail, SidebarTrigger } from '../../src/components/sidebar'
 
 /**
  * The registry's sidebar persists its open state to a `sidebar_state` cookie, and its RSC example reads that
@@ -84,7 +84,26 @@ describe('rendering', () => {
     expect(localStorage.length).toBe(0)
   })
 
-  it('keeps the keyboard shortcut, which costs nothing on the client', () => {
-    expect(source).toContain('SIDEBAR_KEYBOARD_SHORTCUT')
+  it.each([{ ctrlKey: true }, { metaKey: true }])('leaves the browser its own shortcuts: %o and B', (held) => {
+    render(
+      <SidebarProvider>
+        <Sidebar collapsible='none' />
+      </SidebarProvider>
+    )
+
+    // `fireEvent` answers whether the browser may go on with it.
+    expect(fireEvent.keyDown(window, { key: 'b', ...held })).toBe(true)
+  })
+})
+
+describe('the rail', () => {
+  it('sends no form that it stands in', () => {
+    const view = render(
+      <SidebarProvider>
+        <SidebarRail />
+      </SidebarProvider>
+    )
+
+    expect(view.container.querySelector('[data-slot="sidebar-rail"]')).toHaveAttribute('type', 'button')
   })
 })

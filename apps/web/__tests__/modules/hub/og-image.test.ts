@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { OgCard } from '@/modules/hub/og-card'
-import { renderOgCard } from '@/modules/hub/og-image'
+import { renderCard, renderOgCard } from '@/modules/hub/og-image'
 
 /**
  * A share card's pictures and its answer.
@@ -227,5 +227,60 @@ describe('a share card', () => {
     const named = async (name: string) => bytesOf(await renderOgCard({ ...app(), name, icon: { name: 'Delta' } }))
 
     expect(await named('轻松签源')).toBe(await named('An app on AltShelf'))
+  })
+})
+
+/** No card has holes: one whose own words the fonts cannot draw is the English picture. */
+describe('a card in a language', () => {
+  const ENGLISH: OgCard = { shape: 'page', title: 'Apps', line: 'Every app from every source.' }
+  const pictureOf = async (inTheirs: OgCard, inEnglish: OgCard = ENGLISH) =>
+    bytesOf(await renderCard('el', async (locale) => (locale === 'el' ? inTheirs : inEnglish)))
+
+  it.each([
+    ['its title', { ...ENGLISH, title: '你好' }],
+    ['its line', { ...ENGLISH, line: '你好' }],
+    ['one word of its line', { ...ENGLISH, line: 'Apps 你好' }]
+  ])('is the English one where the fonts lack the letters of %s', async (_what, card) => {
+    expect(await pictureOf(card)).toBe(await bytesOf(await renderOgCard(ENGLISH)))
+  })
+
+  it('is its own where they have them, accents and all', async () => {
+    const card: OgCard = { shape: 'page', title: 'Aplicações', line: 'Übersicht, œuvre, señal, ça « là » ¿qué?' }
+
+    expect(await pictureOf(card)).toBe(await bytesOf(await renderOgCard(card)))
+    expect(await pictureOf(card)).not.toBe(await bytesOf(await renderOgCard(ENGLISH)))
+  })
+
+  it('is Greek for a Greek reader', async () => {
+    const card: OgCard = { shape: 'page', title: 'Εφαρμογές', line: 'Όλες οι «εφαρμογές», από κάθε πηγή · 12.' }
+
+    expect(await pictureOf(card)).toBe(await bytesOf(await renderOgCard(card)))
+    expect(await pictureOf(card)).not.toBe(await bytesOf(await renderOgCard(ENGLISH)))
+  })
+
+  it('is its own where only a publisher’s name cannot be drawn, for which it has words', async () => {
+    const story = (title: string, line: string): OgCard => ({
+      shape: 'page',
+      title: '轻松签源',
+      nameless: title,
+      line: { name: '轻松', words: `${line} 轻松`, nameless: line }
+    })
+    const theirs = story('Neuigkeiten', 'Aus dieser Quelle')
+
+    expect(await pictureOf(theirs, story('News', 'From this source'))).toBe(await bytesOf(await renderOgCard(theirs)))
+  })
+
+  it('is the English one where the words that stand in for such a name cannot be drawn either', async () => {
+    const card = (nameless: string): OgCard => ({ ...app(), name: '轻松', nameless })
+
+    expect(await pictureOf(card('你好'), card('An app on AltShelf'))).toBe(
+      await bytesOf(await renderOgCard(card('An app on AltShelf')))
+    )
+  })
+
+  it('is not found where its page is not', async () => {
+    await expect(renderCard('de', async () => null)).rejects.toMatchObject({
+      digest: expect.stringContaining('404')
+    })
   })
 })

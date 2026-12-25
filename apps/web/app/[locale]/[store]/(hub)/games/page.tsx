@@ -41,7 +41,7 @@ export default async function GamesPage(props: PageProps<'/[locale]/[store]/game
       <div data-slot='games-body' className='mx-auto flex max-w-(--measure) flex-col gap-6 px-(--gutter) pb-6 lg:pb-8'>
         {await AppsFront({ scope: { only: 'games' }, store })}
       </div>
-      <JsonLd data={[breadcrumbs([{ name: t('games'), path: GAMES_HREF }])]} />
+      <JsonLd data={[breadcrumbs(params.locale, [{ name: t('games'), path: GAMES_HREF }])]} />
     </HubChrome>
   )
 }

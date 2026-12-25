@@ -65,6 +65,7 @@ Every row was chosen by the user on 2026-09-02. The reasoning is kept so contrib
 | A category and labels for every app     | The indexer decides one category per app; an app shows the labels of its recommended copy, and every other copy its own (ADR 0047).                                                                                                                                                                                                                                                                                                                                                            |
 | Every page from the edge                | The store is a hidden part of the path, so a page depends on its address alone and is cached until the next deployment (ADR 0048).                                                                                                                                                                                                                                                                                                                                                             |
 | The primitive library is UI SDK         | Every unstyled primitive comes from UI SDK, in place of Base UI; Radix and `vaul` stay banned (ADR 0049).                                                                                                                                                                                                                                                                                                                                                                                      |
+| Six whole languages                     | AltShelf speaks six languages, each whole. A page of our words has an address in each; a publisher's has the English one (ADR 0050).                                                                                                                                                                                                                                                                                                                                                           |
 
 ## 1. Purpose
 
@@ -265,10 +266,10 @@ considered decision recorded in §4.
    `transpilePackages` in `next.config.ts` lists them. Published packages (`core`, `cli`) build with tsdown to ESM plus
    declarations at release time only.
 5. **`"type": "module"`, `"version": "0.0.0"`** for private packages; ESM only.
-6. **The same script block in every package**, verbatim: `typecheck` (`tsrs --pretty --noEmit`; in `web`,
-   `next typegen && tsrs --pretty --noEmit`) and `test`. Linting and formatting are root-level only: oxlint and oxfmt
-   each walk the whole tree in one pass, so a per-package script would re-walk the same files and hide that the root
-   config is the only config.
+6. **The same script block in every package**, verbatim: `typecheck` (`tsrs --pretty --noEmit`; in `web` after
+   `typegen`, which writes the types of the pages) and `test`. Linting and formatting are root-level only: oxlint and
+   oxfmt each walk the whole tree in one pass, so a per-package script would re-walk the same files and hide that the
+   root config is the only config.
 7. **Naming and imports.** Files kebab-case; hooks `use-<thing>.ts`; components one per file named after the export.
    Import order externals → workspace packages → `@/` → relative, enforced by `simple-import-sort`. Inside `apps/web`
    use `@/` for app-local imports, never relative ladders. Inside a package import other packages by their published
@@ -305,9 +306,10 @@ considered decision recorded in §4.
 | Performance              | Lighthouse CI with `budgets.json`; size-limit on client bundles | CI                                                    |
 | Conventions              | tests under `apps/web/__tests__/conventions/` (§15)             | CI                                                    |
 
-**`.oxlintrc.json`** at the root, ported from the maintainer's next-apps monorepo so one rule set governs both projects:
-seventy-odd rules, three overrides — the Next.js rules scoped to source files, and end-to-end tests and stories exempt
-from `no-empty-pattern` and `rules-of-hooks` — and the AltShelf-specific additions below. The two `vitest` rules
+**`oxlint.config.ts`** at the root, over Cloudflare's preset since 2026-12-24 (`docs/patterns/code-style.md` §13). Our
+own rules were ported from the maintainer's next-apps monorepo so one rule set governs both projects: seventy-odd rules,
+three overrides — the Next.js rules scoped to source files, and end-to-end tests and stories exempt from
+`no-empty-pattern` and `rules-of-hooks` — and the AltShelf-specific additions below. The two `vitest` rules
 `valid-expect` and `require-to-throw-message` are off: they are jest-derived and do not know that vitest's `expect`
 takes a second message argument. The abridged shape:
 
@@ -396,7 +398,7 @@ to add a source, how to add a component, how to run the parser corpus, the `chec
 (Contributor Covenant 2.1), `SECURITY.md` (contact address, takedown process), `AGENTS.md` with `CLAUDE.md` symlinked to
 it, `CONTEXT.md` (domain vocabulary: source, feed, app, listing, version, kind, trust, flag, origin, canonical),
 `DESIGN.md` (§8.5; also records the preset code and links the drift ledger), `.editorconfig`, `.node-version`, `.npmrc`,
-`.oxlintrc.json`, `.oxfmtrc.jsonc`, `lefthook.yml`, `commitlint.config.mjs`, `renovate.json`, `turbo.json`,
+`oxlint.config.ts`, `.oxfmtrc.jsonc`, `lefthook.yml`, `commitlint.config.mjs`, `renovate.json`, `turbo.json`,
 `pnpm-workspace.yaml`, `knip.json`, `lighthouserc.json`, `budgets.json`, `.mcp.json` (next-devtools, shadcn and Vercel
 MCP servers for contributors using agents), `.vscode/settings.json` and `.vscode/extensions.json` (oxc, Tailwind,
 Playwright).
@@ -428,14 +430,14 @@ and the workflows in §3.6.
 | `lighthouse.yml`   | Vercel preview deployment succeeded                   | Lighthouse CI against the preview URL for `/`, `/apps`, one app page, one source page; fails on budgets                                                                                                                                                                       |
 | `registry.yml`     | pull request touching `packages/registry/registry/**` | registry lint; fetches each changed source and comments name, id, app count, kind, warnings, first ten apps, flags detected                                                                                                                                                   |
 | `discover.yml`     | weekly, manual                                        | the discovery crawler (§11)                                                                                                                                                                                                                                                   |
-| `health.yml`       | daily                                                 | opens or updates the "Sources failing for 7 days" issue (§11.3)                                                                                                                                                                                                               |
+| `health.yml`       | after every index run, manual                         | opens or updates the "Sources failing for 7 days" issue (§11.3)                                                                                                                                                                                                               |
 | `release.yml`      | push to main                                          | changesets: opens the version pull request, publishes to npm with provenance on merge                                                                                                                                                                                         |
 | `stix-sync.yml`    | every 6 hours                                         | today's `sync.yml` against `sources/stix`, commits with the App identity                                                                                                                                                                                                      |
 | `stix-links.yml`   | weekly                                                | today's `links.yml`                                                                                                                                                                                                                                                           |
 | `stix-release.yml` | manual                                                | today's `release.yml` (own-app pipeline)                                                                                                                                                                                                                                      |
 | `mirror-feeds.yml` | Vercel production deployment succeeded                | pushes `apps/web/public/feeds/stix/` to the old repository's Pages branch (§13.4)                                                                                                                                                                                             |
-| `index.yml`        | daily, and on demand                                  | runs the indexer against the published snapshot, publishes the next one, and calls `deploy.yml` for the deployment that serves it (ADR 0044)                                                                                                                                  |
-| `deploy.yml`       | push to main, after the daily index run, manual       | builds production, deploys it to Vercel finished, and waits until the site serves its catalogue (ADR 0044)                                                                                                                                                                    |
+| `index.yml`        | daily, and on demand                                  | runs the indexer against the published snapshot, publishes the next one and keeps the one before beside it, then calls `health.yml`, and `deploy.yml` when it is scheduled or asked to (ADR 0044)                                                                             |
+| `deploy.yml`       | push to main, after the daily index run, manual       | builds production, deploys it to Vercel finished, and waits until the site answers with this deployment's name and catalogue (ADR 0044)                                                                                                                                       |
 
 Previews are Vercel's Git integration: a pull request gets one for each push that changes more than documents or
 workflows. Production is built by `deploy.yml` and deployed prebuilt since 2026-12-23. The repository holds no Vercel
@@ -461,18 +463,18 @@ table before it belongs in a manifest.
 
 Modules, each its own export:
 
-| Module             | Contract                                                                                                                                                                                                                                                                                                                           |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `core/parse`       | `parseFeed(input: Uint8Array \| string, { url }): ParseResult`. Sniffs the body (BOM, leading whitespace, HTML), parses JSON5, maps every known variant to the canonical shape, and returns `{ source, apps, news, warnings }`. Never throws on a variant; throws `FeedError` with a reason code only when the body is not a feed. |
-| `core/schema`      | zod schemas for the canonical shape: `Source`, `App`, `Version`, `News`, `Permissions`, `Screenshot`. Types inferred from them are the types the rest of the monorepo uses.                                                                                                                                                        |
-| `core/source-id`   | `normalizeSourceId(url): string` per §2. Also `slugify(name): string` for registry slugs.                                                                                                                                                                                                                                          |
-| `core/kinds`       | `versionKind(version): 'pal' \| 'ipa'`, `appKinds(app): Set<Kind>`, `sourceKind(source): 'pal' \| 'classic' \| 'mixed'`. PAL when the version has a `marketplaceID` on its app and the download URL is an ADP directory, manifest, or an opaque path; IPA when the URL ends in `.ipa`.                                             |
-| `core/deep-links`  | builders for the three schemes and the universal link, per §2.                                                                                                                                                                                                                                                                     |
-| `core/permissions` | the entitlement and privacy dictionaries ported from M6 (MIT, attributed in `THIRD_PARTY.md`), plus `describeEntitlement`, `describePrivacyKey`, and the collapse rule for unknown keys from M9.                                                                                                                                   |
-| `core/validate`    | the maintainer validator from `src/lib/validate.mjs` (E01–E19, W01–W08), operating on the canonical shape.                                                                                                                                                                                                                         |
-| `core/categories`  | the documented lowercase set plus `other`; `normalizeCategory(value)` lowercases and maps synonyms.                                                                                                                                                                                                                                |
-| `core/colors`      | `parseTint('#RRGGBB' \| 'RRGGBB')`, `readableTint` from M6.                                                                                                                                                                                                                                                                        |
-| `core/dates`       | `parseFeedDate(value): Date \| null` tolerant of ISO with up to seven fractional digits, unpadded months, and plain `YYYY-MM-DD`.                                                                                                                                                                                                  |
+| Module             | Contract                                                                                                                                                                                                                                                                                                                                           |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `core/parse`       | `parseFeed(input: Uint8Array \| string, { url }): ParseResult`. Sniffs the body (BOM, leading whitespace, HTML), parses JSON5, maps every known variant to the canonical shape, and returns `{ source, apps, news, warnings }`. Never throws on a variant; throws `FeedError` with a reason code only when the body is not a feed.                 |
+| `core/schema`      | zod schemas for the canonical shape: `Source`, `App`, `Version`, `News`, `Permissions`, `Screenshot`. Types inferred from them are the types the rest of the monorepo uses.                                                                                                                                                                        |
+| `core/source-id`   | `normalizeSourceId(url): string` per §2. Also `slugify(name): string` for registry slugs.                                                                                                                                                                                                                                                          |
+| `core/kinds`       | `versionKind(version): 'pal' \| 'ipa'`, `appKinds(app): Set<Kind>`, `sourceKind(source): 'pal' \| 'classic' \| 'mixed'`. PAL when the download URL is an ADP directory or manifest; IPA when its path or query ends in `.ipa`. A `kind` in the feed wins. `settleKinds(apps)`: a URL that names no file is PAL when its app has a `marketplaceID`. |
+| `core/deep-links`  | builders for the three schemes and the universal link, per §2.                                                                                                                                                                                                                                                                                     |
+| `core/permissions` | the entitlement and privacy dictionaries ported from M6 (MIT, attributed in `THIRD_PARTY.md`), plus `describeEntitlement`, `describePrivacyKey`, and the collapse rule for unknown keys from M9.                                                                                                                                                   |
+| `core/validate`    | the maintainer validator from `src/lib/validate.mjs` (E01–E19, W01–W08), operating on the canonical shape.                                                                                                                                                                                                                                         |
+| `core/categories`  | the documented lowercase set plus `other`; `normalizeCategory(value)` lowercases and maps synonyms.                                                                                                                                                                                                                                                |
+| `core/colors`      | `parseTint('#RRGGBB' \| 'RRGGBB')`, `readableTint` from M6.                                                                                                                                                                                                                                                                                        |
+| `core/dates`       | `parseFeedDate(value): Date \| null` tolerant of ISO with up to seven fractional digits, unpadded months, and plain `YYYY-MM-DD`.                                                                                                                                                                                                                  |
 
 ### 4.1 Normalisation rules
 
@@ -485,6 +487,7 @@ Every rule below is a test case in the corpus suite and produces a named warning
 | `permissions: [{type, usageDescription}]`                                                                                                                               | mapped into `appPermissions.privacy` when the type is a privacy key, otherwise into `entitlements` | `legacy-permissions`                        |
 | `screenshotURLs: [string]`                                                                                                                                              | `screenshots: [{ device: 'iphone', url }]`                                                         | `legacy-screenshots`                        |
 | `screenshots` as strings, objects, mixed, or `{iphone, ipad}` dict                                                                                                      | `Screenshot[]` with `device`, `url`, optional `width`, `height`                                    | `screenshot-shape`                          |
+| `marketplaceID` empty                                                                                                                                                   | none                                                                                               | none                                        |
 | `marketplaceID` number                                                                                                                                                  | string                                                                                             | `marketplace-id-number`                     |
 | `size` string                                                                                                                                                           | integer                                                                                            | `size-string`                               |
 | `tintColor` without `#`                                                                                                                                                 | `#RRGGBB` uppercase                                                                                | `tint-no-hash`                              |
@@ -492,6 +495,7 @@ Every rule below is a test case in the corpus suite and produces a named warning
 | Spaces around a `bundleIdentifier`, a `featuredApps` entry or a news `appID`                                                                                            | read without them, so two copies become one                                                        | `bundle-id-spaces`                          |
 | Duplicate `bundleIdentifier` inside one feed                                                                                                                            | first occurrence kept, later ones dropped                                                          | `duplicate-bundle`                          |
 | `category` capitalised or unknown                                                                                                                                       | normalised or `other`                                                                              | `category`                                  |
+| A version's `kind`: `pal`, `ipa` or the older `adp`                                                                                                                     | `pal` or `ipa`; any other value is dropped                                                         | `unknown-key` for a dropped one             |
 | Undocumented localisation keys (`localizedDescriptions`, `localizedSubtitles`, `localizedNames`, `_localizedDescriptions`, news `localizedTitles`, `localizedCaptions`) | kept in a `localized` bag on the entity; `base` or `en` is used for display                        | `localized-keys`                            |
 | Extra unknown keys                                                                                                                                                      | dropped                                                                                            | `unknown-key:<name>` (one per distinct key) |
 | Missing optional fields                                                                                                                                                 | canonical optional                                                                                 | none                                        |
@@ -578,9 +582,11 @@ Indexes: GIN on both `search` columns; `pg_trgm` GIN on `apps.name` and `catalog
 `catalog.category`, `sources.next_fetch_at`, `apps.category`.
 
 **Canonical listing rule.** For a bundle id carried by several sources, the canonical source is the one with the highest
-trust rank (`official` > `developer` > `community` > `unverified`); ties go to the newest latest version date, then to
-the source with more apps. The app page shows the canonical listing's text and artwork and lists every carrying source
-with its own version, kind and install link.
+trust rank (`official` > `developer` > `community` > `unverified`); ties go to a copy whose kind is known, because the
+others cannot be installed from here (amended 2026-12-24), then to a source that has not gone silent (no answer in the
+seven days before the run and at least two failures in a row), then to the newest latest version date, then to the
+source with more apps. The app page shows the canonical listing's text and artwork and lists every carrying source with
+its own version, kind and install link.
 
 **Search.** Rewritten for the snapshot on 2026-09-07 (ADR 0044): an FTS5 match over the catalogue's names, subtitles,
 developers and bundle ids, ranked by the name first — the app named by the words, then the ones whose name begins with
@@ -616,7 +622,6 @@ app/
   api/v1/sources/[slug]/route.ts     GET one, with apps
   api/v1/apps/[bundleId]/route.ts    GET canonical plus carriers
   api/v1/search/route.ts             GET ?q= filters, pagination
-  api/cron/index/route.ts            GET, `Authorization: Bearer $CRON_SECRET`
   api/health/route.ts                GET, database and last index run
   opengraph-image.tsx                per route where relevant
   manifest.ts, robots.ts, sitemap.ts
@@ -661,10 +666,8 @@ destination's heading in 111 ms with no intermediate state, where `apps.apple.co
 391 ms behind seventeen skeletons the day before.
 
 Navigation: the tab bar and the sidebar's own destinations prefetch on sight; every other link prefetches when a
-pointer, a finger or the focus reaches it. React's `ViewTransition`, enabled through Next's
-`experimental.viewTransition` flag while it is experimental and reached through the `view-transition` wrapper in §8.2,
-wraps the icon and title on rows and the hero so list to detail animates where supported, with the document View
-Transitions API that today's Astro site uses as the fallback; `prefers-reduced-motion` turns it off, as in M8.
+pointer, a finger or the focus reaches it. A page has no transition, on any device (amended 2026-12-24): it is there at
+once. React's `ViewTransition` is around the tab bar's selection alone (§20.7).
 
 ### 7.3 Client state contract
 
@@ -719,8 +722,9 @@ disallows `/api/`.
 
 `/api/v1/*` returns JSON validated by zod response schemas shared with the docs page at `/about#api`. Responses carry
 `Cache-Control: public, s-maxage=31536000, stale-while-revalidate=86400`, which lasts until the next deployment (ADR
-0048), and `Access-Control-Allow-Origin: *`. Rate limited per IP through `@vercel/firewall` `checkRateLimit`. No write
-endpoints.
+0048), and `Access-Control-Allow-Origin: *`. No write endpoints. Vercel's firewall limits each address before a request
+reaches the site, at 120 a minute for everything under `/api` (2026-12-24): the answer is its own, status 429 in plain
+text.
 
 ### 7.9 Single-source mode
 
@@ -907,11 +911,8 @@ nested popup draws none (`OVERLAY_CLASSNAME`) and a swap flow would otherwise op
 `--drawer-content-max-height: 92dvh` as a variable the primitive reads, not an overriding class. `Content` sets no
 width; a dialog that wants one says so in its own `className` with `sm:max-w-*`, which is inert in the drawer's range.
 `Footer` adds `flex-col-reverse` on the drawer so buttons stack in the same order in both shells. `Close` routes through
-the shared context. `preventOutsideClose` lets a dirty form route every close through one confirmation. The sheet's
-motion is UI SDK's, a spring that follows the finger.
-
-`components/view-transition` delegates to React's `ViewTransition` when present and renders children through when it is
-not, so jsdom suites never see an invalid element type.
+the shared context. An open one keeps the shell it opened in, whatever the screen becomes meanwhile. The sheet's motion
+is UI SDK's, a spring that follows the finger.
 
 Storefront components live in `apps/web/components/storefront/<name>` (ADR 0037), not in the package: they use
 `next/image`, `next/link` and server rendering, none of which a component inside `packages/ui` can reach. The Astro
@@ -922,7 +923,8 @@ stories; §19.6 adds eight and reworks nine for the App Store layout. Milestone 
 `app-row`, `available-from`, `category-chip`, `empty-state`, `feature-card`, `filter-bar`, `footer`, `health-dot`,
 `lightbox`, `nav-bar`, `news-card`, `notice-gate`, `permissions`, `report-link`, `ribbon`, `screenshots`,
 `search-field`, `section-header`, `segmented`, `sensitive`, `settings-sheet`, `shelf`, `sidebar`, `source-card`,
-`source-icon`, `source-url-chip`, `store-switch`, `tab-bar`, `text`, `theme-toggle`, `trust-badge`, `wordmark`.
+`source-icon`, `source-url-chip`, `store-switch`, `tab-bar`, `text`, `theme-toggle`, `trust-badge`. The last has gone
+since: the name is drawn, by `packages/ui/src/brand/wordmark.tsx`.
 
 **Three components the first draft named do not exist**, and the reason is the same each time: the registry already had
 them. `pill` was `Button` — Luma's base is `rounded-4xl`, 26px on a 32px control, so the default variant already is the
@@ -943,8 +945,8 @@ block, `@theme`, `@theme inline`, `@layer base`, and the pointer rule. It declar
 own were removed, each onto something that already meant it: `--footer` to `bg-muted`, `--ribbon` to
 `text-muted-foreground`, `--material` to `bg-background/80` with `backdrop-blur-xl`, `--sheet-wide` to a `max-w-*` step,
 `--tint` and `--on-tint` to `--card` and `--primary`, and the two type scales to Tailwind's `text-*`. `@theme` carries
-two font families — `--font-sans` and `--font-wordmark` — because a family is what that block is for and a size, a
-shadow, an easing or a breakpoint is a scale the framework already ships.
+one font family, `--font-sans`, because a family is what that block is for and a size, a shadow, an easing or a
+breakpoint is a scale the framework already ships.
 
 **Two exceptions, both from 2026-09-04 and both in §19.5 (ADR 0040).** `--tint` and `--tint-foreground` return as the
 one pair a publisher's colour flows through, defaulting to the key colour pair; and `@theme` gains `--radius-icon`, the
@@ -1100,7 +1102,8 @@ test holds the two to one answer.
 
 The server action `submitSource` in `actions/submit-source.ts`:
 
-1. `checkRateLimit('submit', { request })`, five per hour per IP; BotID `checkBotId()`.
+1. `checkRateLimit('submit')`, five per hour per IP; BotID `checkBotId()`. A limit that cannot be asked is written to
+   the log, and the submission goes on to BotID.
 2. Normalise the URL; compute the id; reject if the id is in the registry, in `declined.json`, or referenced by an open
    pull request labelled `source` (search by `id:` in the body).
 3. Resolve DNS and refuse private and loopback ranges; fetch with a 15 s timeout, at most five redirects, 16 MB cap;
@@ -1112,10 +1115,10 @@ The server action `submitSource` in `actions/submit-source.ts`:
 6. The body is generated from a template: name, URL, id, kind, app count, first ten apps as a table, parser warnings,
    the feed's own `nsfw` value as a hint, the submitter's relationship and notes (Markdown-escaped, quoted), and a
    reviewer checklist (trust level, flags, policy, slug).
-7. Return the pull request URL; the page shows it with the message that a maintainer reviews it.
+7. Return the pull request URL; the page shows it with the message that a reviewer checks it.
 
-Secrets: `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID`, `CRON_SECRET`, `DATABASE_URL`,
-validated at boot by `@t3-oss/env-nextjs` in `env.ts`.
+Secrets: `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID`, `DATABASE_URL`, validated at boot by
+`@t3-oss/env-nextjs` in `env.ts`.
 
 ## 11. Discovery and health
 
@@ -1146,9 +1149,10 @@ request setting `blocked: true` with the reason "blocked upstream".
 
 ### 11.3 Health issue
 
-`health.yml` runs `pnpm indexer:health` daily: sources with `consecutive_failures` covering seven days are listed in one
-issue titled "Sources failing for 7 days", updated in place, with the last error, the last successful fetch, and a
-suggested action (wait, block, remove). Recovery removes the row from the issue.
+`health.yml` runs `pnpm indexer:health` after every index run, on the snapshot that run published: sources with
+`consecutive_failures` covering seven days are listed in one issue titled "Sources failing for 7 days", updated in
+place, with the last error, the last successful fetch, and a suggested action (wait, block, remove). Recovery removes
+the row from the issue.
 
 ## 12. Security
 
@@ -1156,7 +1160,7 @@ suggested action (wait, block, remove). Recovery removes the row from the issue.
   five redirects; 16 MB cap; 15 s timeout; a fixed User-Agent `AltShelf/<version> (+https://altshelf.app)`.
 - The GitHub App has `contents: write` and `pull_requests: write` on the one repository and nothing else. The private
   key lives only in Vercel's environment.
-- The cron route requires the bearer secret and is not linked anywhere.
+- No route starts an index run. `index.yml` does, and its token can write to this repository alone (ADR 0044).
 - Visitor text reaches pull request bodies only after Markdown escaping and inside a quote block.
 - Content Security Policy from `proxy.ts`: `default-src 'self'`, images from `https:` and `data:`, scripts `'self'` with
   a nonce, no inline event handlers; the twenty-line preference script carries the nonce.
@@ -1264,7 +1268,7 @@ worth writing; the routing and the message plumbing land at its start so nothing
 
 ### 18.1 The routing shape
 
-`next-intl` with a **hidden default-locale prefix**: `en` is served at `/apps`, every other locale at `/de/apps`. The
+`next-intl` with a **hidden default-locale prefix**: `en-GB` is served at `/apps`, every other locale at `/de/apps`. The
 App Router tree moves under `app/[locale]/`, and Next.js 16.3 exposes `params` as a promise the layout awaits, so the
 locale is available to every server component without a context provider or a client hook.
 
@@ -1280,15 +1284,19 @@ locale is available to every server component without a context provider or a cl
 
 ### 18.2 Messages
 
+The site speaks `en-GB`, `de`, `el`, `es`, `fr` and `pt-BR` (ADR 0050, 2026-12-24). `LANGUAGES` in
+`apps/web/i18n/routing.ts` is the one list of them.
+
 Catalogues live at `apps/web/messages/<locale>.json`, one file per locale, namespaced by route area — `hub`, `source`,
-`app`, `submit`, `settings`, `notices`, `about`. `en` is the source of truth and the only one this project writes;
-anything else arrives as a pull request from someone who speaks the language.
+`app`, `submit`, `settings`, `notices`, `about`. `en-GB` is the source of truth. The project writes all six; a
+correction by somebody who speaks the language is welcome as a pull request.
 
-A missing key falls back to `en` and reports in development. A key present in `en` and missing everywhere else is not an
-error — a partial translation is better than none, and refusing to ship one is how translations never land.
+A language that is offered is whole. A test fails for a key that is missing or that English does not have, and for a
+message that takes other values, tags or counts than the English one. How a language or a text is added is in
+`docs/patterns/localisation.md`.
 
-The `en` catalogue is the authority for the copy rules in `DESIGN.md`: sentence case, App Store vocabulary, and nothing
-technical on screen. A translation that reintroduces a bundle identifier is a bug in the translation.
+The `en-GB` catalogue is the authority for the copy rules in `DESIGN.md`: sentence case, App Store vocabulary, and
+nothing technical on screen. A translation that reintroduces a bundle identifier is a bug in the translation.
 
 ### 18.3 Formatting
 
@@ -1319,16 +1327,19 @@ the storefront prefers it; otherwise it shows `base` or `en`, which is what the 
 
 `lang` on `<html>` is the request locale; an element rendering publisher text whose language is known from the
 `localized` bag carries its own `lang`, so a screen reader switches voice rather than reading German with an English
-one.
+one. Where the language is not known it carries `lang=""`, which claims none.
 
 ### 18.5 What this changes elsewhere
 
-- **Routing (§7.1):** every page path gains an optional locale segment. Canonical URLs and the sitemap emit one entry
-  per locale with `hreflang`, and the unprefixed default is the canonical.
+- **Routing (§7.1):** every page path gains an optional locale segment. A page of our own words is canonical in each
+  language, names them all with `hreflang`, and the sitemap has an entry for each. An app, its versions, a source and a
+  story are a publisher's words: their canonical is the unprefixed address in every language, the sitemap has that one
+  alone, and the links to their other languages are `nofollow` (ADR 0050).
 - **Open Graph (§7.7):** images are generated per locale, because a share card with untranslated chrome is worse than an
-  untranslated page.
-- **Testing (§15):** the Playwright matrix gains one non-default locale, to prove the prefix, the negotiation and the
-  fallback. It does not gain a locale per language: the value is in the mechanism, not in the count.
+  untranslated page, and `og:url` is the page's own address in its language. One whose letters no font of the renderer
+  has is the English one.
+- **Testing (§15):** the unit tests hold every language to the list and the catalogues. The Playwright matrix has one
+  non-default locale throughout, and the others where they differ: who is sent where, letters, and the longest words.
 - **Milestone 5** delivers it, alongside the hub pages that first need it. Milestone 4's storefront components take
   their strings as props and are locale-agnostic, so nothing there has to change when this lands.
 
@@ -1428,8 +1439,8 @@ rows, ribbons and information carry no shadow. Bars and sheets keep the material
 Motion is `transition-[color,background-color,opacity,transform,box-shadow] duration-200 ease-out` on anything that
 responds to a pointer. Press is `active:opacity-70` on rows and cards; buttons keep Luma's `active:translate-y-px`. Art
 in a feature card darkens by `brightness-95` on hover, as the App Store's does. Shelves scroll `scroll-smooth`, the
-chevron on a section title moves `translate-x-px` on hover. `motion-reduce:transition-none` on every one of them, the
-tab bar never hides, and the view transition between an icon on a row and the icon in a hero is off.
+chevron on a section title moves `translate-x-px` on hover. `motion-reduce:transition-none` on every one of them, and
+the tab bar never hides. Its selection moves from tab to tab, except under reduced motion, and no icon does (§20.7).
 
 ### 19.5 Publisher colour, and the icon mask
 
@@ -1899,9 +1910,16 @@ px chevron; it opens a UI SDK menu.
 | Artwork                 | `opacity` 100 ms ease-in once loaded, from the placeholder `#ebebeb` / `#323232` |
 | Sidebar row, chip, tile | nothing; the ground is instant, as the App Store's is                            |
 | Nav bar title (phone)   | `opacity` 200 ms                                                                 |
+| Page                    | nothing; it is there at once, on every device                                    |
+| Tab bar's selection     | from tab to tab, 380 ms `cubic-bezier(0.32, 0.72, 0, 1)`; a press ends it        |
 | Everything              | `motion-reduce:transition-none`; shelves `scroll-behavior: auto`                 |
 
 Nothing scales, lifts or translates on press; the App Store's press is a darker ground.
+
+A page slid in on a phone and an iPad until 2026-12-24. For the length of a view transition that pictures the page,
+Safari on iOS 27 drops what lies behind the clock and the address bar. The selection is a view transition as well,
+because each page has a tab bar of its own, but the page has no name in it, so the page stays live. With reduced motion
+the selection does not move.
 
 ### 20.8 Pages
 

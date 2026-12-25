@@ -66,7 +66,8 @@ describe('flagged artwork across the hub', () => {
 describe('the hub notice gate', () => {
   it('opens a notice for what the recommended copy is labelled', async () => {
     const [carrier] = CANONICAL.carriers
-    stubHub({ canonicalApp: async () => ({ ...CANONICAL, carriers: [{ ...carrier!, labels: ['tweaked'] }] }) })
+    const listing = { ...CANONICAL.listing, app: { ...CANONICAL.listing.app, labels: ['tweaked'] as const } }
+    stubHub({ canonicalApp: async () => ({ ...CANONICAL, listing, carriers: [{ ...carrier!, labels: ['tweaked'] }] }) })
     render(
       await AppPage({
         params: Promise.resolve({ locale: 'en-GB', store: 'all', bundleId: 'com.rileytestut.Delta' }),
@@ -74,7 +75,7 @@ describe('the hub notice gate', () => {
       })
     )
 
-    expect(await screen.findByText(/recommends a copy labelled Tweaked/)).toBeInTheDocument()
+    expect(await screen.findByText(/on the copy AltShelf recommends: Tweaked/)).toBeInTheDocument()
   })
 
   it('opens no notice for an app nobody flagged', async () => {

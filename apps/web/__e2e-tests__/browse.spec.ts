@@ -143,6 +143,8 @@ test('the back button restores the previous query', async ({ page }) => {
 
   await page.goBack()
   await expect(page).toHaveURL(/\?q=delta/)
+  // The words in the field are the ones of the page, and not the ones that were typed last.
+  await expect(page.locator('[data-slot="sidebar-search"] input[name="q"]')).toHaveValue('delta')
 })
 
 test('an empty search says nothing matched rather than showing an empty list', async ({ page }) => {
@@ -219,7 +221,7 @@ test("the server renders the reader's store, so the first paint is not an empty 
   const html = await (await page.request.get('/apps?q=delta')).text()
   // Without the scripts: the empty state's words are handed to the island as props, so they sit in the flight data
   // whether or not it renders. What matters is the markup a reader is sent.
-  const markup = html.replace(/<script[\s\S]*?<\/script>/gu, '')
+  const markup = html.replaceAll(/<script[\s\S]*?<\/script>/gu, '')
 
   expect(markup).toContain('search-card')
   expect(markup).not.toContain('Nothing for')

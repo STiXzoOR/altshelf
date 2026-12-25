@@ -1,67 +1,45 @@
-import { cn } from '@altshelf/ui/lib/utils'
+import type * as React from 'react'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { Text } from '@/components/storefront/text'
 
 /**
- * What's New (§19.6): the latest version's notes, with the version and its date beside them.
- *
- * `apps.apple.com` puts the notes on the left and the version and date in a column on the right, and makes the
- * section's own link the version history; below `lg` the version line sits under the title and above the notes,
- * as the iOS App Store does. The notes go through `text`, clamped at three lines with the control to expand, and a
- * version the feed gave no notes for says so in the caller's words rather than showing nothing.
+ * What's New: the latest version and its date, then its notes, folded after five lines, with the way to every other
+ * version at the end of the title. A version the feed gave no notes for says so in the caller's words rather than
+ * showing nothing.
  */
 interface WhatsNewProps {
   /** The section's title, in the caller's words. */
   title: string
   /** The publisher's release notes. */
   notes?: string | undefined
-  /** The language the publisher wrote in, when the feed said. */
-  lang?: string | undefined
   /** "Version 1.7.1", already worded. */
   versionLabel: string
   /** The date, already formatted by the page that knows the locale. */
   dateLabel?: string | undefined
   /** The expand control's words. */
   moreLabel: string
-  historyHref: string
-  /** The history link's visible words. */
-  historyLabel: string
+  /** The way to the version history. None for an app with one version. */
+  history?: React.ReactNode
   /** What is said when the version has no notes. */
   emptyLabel: string
-  className?: string | undefined
 }
 
 export function WhatsNew(props: WhatsNewProps) {
   return (
-    <section data-slot='whats-new' aria-label={props.title} className={cn(props.className)}>
-      <SectionHeader title={props.title} href={props.historyHref} linkLabel={props.historyLabel} level={2} />
-      <div className='flex flex-col gap-2 lg:flex-row lg:gap-8'>
-        <div className='lg:order-1 lg:w-3/4'>
-          {props.notes === undefined ? (
-            <p data-slot='whats-new-empty' className='text-body text-muted-foreground'>
-              {props.emptyLabel}
-            </p>
-          ) : (
-            <Text
-              clamp={3}
-              moreLabel={props.moreLabel}
-              {...(props.lang === undefined ? {} : { lang: props.lang })}
-              className='text-body leading-snug'
-            >
-              {props.notes}
-            </Text>
-          )}
-        </div>
-        <div
-          data-slot='whats-new-meta'
-          className='flex items-baseline justify-between gap-4 text-body text-muted-foreground lg:order-2 lg:w-1/4 lg:flex-col lg:items-end lg:gap-1 lg:text-right'
-        >
-          <span data-slot='whats-new-version' className='tabular-nums'>
-            {props.versionLabel}
-          </span>
-          {props.dateLabel === undefined ? null : <span data-slot='whats-new-date'>{props.dateLabel}</span>}
-        </div>
-      </div>
+    <section data-slot='whats-new' aria-label={props.title} className='min-w-0'>
+      <SectionHeader title={props.title} link={props.history} level={2} className='mb-1.5' />
+      <p data-slot='whats-new-meta' className='mb-1.5 text-callout wrap-anywhere text-muted-foreground tabular-nums'>
+        {props.dateLabel === undefined ? props.versionLabel : `${props.versionLabel} · ${props.dateLabel}`}
+      </p>
+      {props.notes === undefined ? (
+        <p data-slot='whats-new-empty' className='text-body text-muted-foreground'>
+          {props.emptyLabel}
+        </p>
+      ) : (
+        <Text clamp={5} moreLabel={props.moreLabel} moreOf={props.title}>
+          {props.notes}
+        </Text>
+      )}
     </section>
   )
 }

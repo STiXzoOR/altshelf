@@ -1,21 +1,28 @@
+import type * as React from 'react'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { NoticeGate } from '@/components/storefront/notice-gate'
-import { render } from '../../helpers/render'
+import { render, renderOnServer } from '../../helpers/render'
 
 /**
  * One quiet line under the ribbon (spec §9, rewritten 2026-09-07): the info glyph, one sentence in the callout role
  * and the secondary label, and a "Got it" control. It covers every label class the sentence explains, records them
  * all when dismissed, and shows nothing once they all have been.
  */
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+  localStorage.clear()
+  delete document.documentElement.dataset['dismissed']
+})
 afterEach(() => vi.unstubAllGlobals())
 
 const SENTENCE = 'Nobody has reviewed who publishes this source, and a reviewer labelled it Sensitive and Tweaked.'
 
-function renderGate(notices: readonly string[] = ['unverified', 'nsfw', 'tweaked'], onDismiss = vi.fn()) {
+function renderGate(
+  notices: React.ComponentProps<typeof NoticeGate>['notices'] = ['unverified', 'nsfw', 'tweaked'],
+  onDismiss = vi.fn()
+) {
   return render(
     <NoticeGate notices={notices} dismissLabel='Got it' onDismiss={onDismiss}>
       {SENTENCE}
@@ -73,6 +80,48 @@ describe('notice-gate', () => {
     await waitFor(() => expect(JSON.parse(localStorage.getItem('notices') ?? '[]')).toEqual(['unverified', 'nsfw']))
     expect(onDismiss).toHaveBeenCalled()
     expect(screen.queryByText(SENTENCE)).toBeNull()
+  })
+
+  it('is in the page the server sends, so that nothing below it moves when the script comes', () => {
+    expect(
+      renderOnServer(
+        <NoticeGate notices={['nsfw']} dismissLabel='Got it'>
+          {SENTENCE}
+        </NoticeGate>
+      )
+    ).toContain(SENTENCE)
+  })
+
+  it('is hidden before the script comes where every class it covers is in the document as dismissed', () => {
+    const html = renderOnServer(
+      <NoticeGate notices={['unverified', 'nsfw']} dismissLabel='Got it'>
+        {SENTENCE}
+      </NoticeGate>
+    )
+
+    expect(html).toContain('hidden')
+    // Shown by each class that is not among them.
+    for (const notice of ['unverified', 'nsfw']) {
+      expect(html).toContain(`[html:not([data-dismissed~=${notice}])_&amp;]:block`)
+    }
+    expect(html).not.toContain('data-dismissed~=tweaked')
+  })
+
+  it('tells the document what has been dismissed, for the next page', async () => {
+    renderGate(['nsfw'])
+    await userEvent.click(await screen.findByRole('button', { name: 'Got it' }))
+
+    expect(document.documentElement.dataset['dismissed']).toBe('nsfw')
+  })
+
+  it('keeps the focus in its place when the button goes, and takes no room there', async () => {
+    renderGate(['nsfw'])
+    await userEvent.click(await screen.findByRole('button', { name: 'Got it' }))
+
+    const place = document.activeElement
+    expect(place).toHaveAttribute('data-slot', 'notice-place')
+    expect(place).toBeEmptyDOMElement()
+    expect(place).toHaveClass('empty:absolute', 'outline-none')
   })
 
   it('keeps what an earlier page recorded', async () => {

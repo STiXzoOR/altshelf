@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { getLocale } from 'next-intl/server'
-import { isOffered } from '@/i18n/offered'
-import { localePath } from '@/i18n/paths'
+import { addressIn, alternatesOf, inLanguage } from '@/i18n/offered'
 import { shareImage } from '@/modules/hub/og-address'
 import { descriptionText, titleText } from '@/modules/seo/text'
 
@@ -22,7 +21,7 @@ interface Article {
 interface PageMetadata {
   title: string
   description: string
-  /** The page's one address, without a language. */
+  /** The page's address without a language. Which languages have one of their own is `i18n/offered.ts`'s to say. */
   canonical: string
   /** The path of the page whose share image this one has, where it is not its own: a list's, for each page of it. */
   picture?: string | undefined
@@ -35,19 +34,6 @@ interface PageMetadata {
    * of a list in another order, which are the same apps again.
    */
   isLeftOut?: boolean | undefined
-}
-
-/**
- * A page in a language that is not whole has the English page's address (`i18n/offered.ts`).
- *
- * The front is `/` and `/de`: a language's own front has no slash after it.
- */
-function addressOf(locale: string, path: string): string {
-  if (!isOffered(locale)) {
-    return path
-  }
-
-  return localePath(locale, path === '/' ? '' : path) || '/'
 }
 
 /** The half a chat or a feed reads, for a page whose title and description are the site's own. */
@@ -67,7 +53,8 @@ async function sharePreview(page: PageMetadata): Promise<Pick<Metadata, 'openGra
       siteName: 'AltShelf',
       title,
       description,
-      url: addressOf(locale, page.canonical),
+      // The page's own, in its language. Facebook follows it, and takes the title, the text and the picture from there.
+      url: inLanguage(locale, page.canonical),
       // Named here, because the address Next would write for the file has the store in it.
       images: [shareImage({ title, description, path: page.picture ?? page.canonical, locale })]
     },
@@ -83,12 +70,20 @@ async function sharePreview(page: PageMetadata): Promise<Pick<Metadata, 'openGra
  * take the whole site for one of its kind. `adult` is the word its guidance gives.
  */
 export async function pageMetadata(page: PageMetadata): Promise<Metadata> {
+  const languages = alternatesOf(page.canonical)
+
   return {
     title: titleText(page.title),
     description: descriptionText(page.description),
     ...(page.isLeftOut === true
       ? { robots: { index: false, follow: true } }
-      : { alternates: { canonical: addressOf(await getLocale(), page.canonical) } }),
+      : {
+          alternates: {
+            canonical: addressIn(await getLocale(), page.canonical),
+            // Here and not in the sitemap alone, which has the first page of each list.
+            ...(languages === undefined ? {} : { languages })
+          }
+        }),
     ...(page.isMature === true ? { other: { rating: 'adult' } } : {}),
     ...(await sharePreview(page))
   }

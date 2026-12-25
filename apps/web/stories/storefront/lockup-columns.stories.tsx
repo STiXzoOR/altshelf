@@ -15,6 +15,7 @@ const meta: Meta<typeof LockupColumns> = {
     label: 'New and updated',
     getLabel: 'Get',
     labelWords: LABEL_WORDS,
+    shelfWords: { previous: 'Scroll back', next: 'Scroll forward' },
     hrefFor: (bundleId: string) => `/apps/${encodeURIComponent(bundleId)}`
   }
 }

@@ -24,8 +24,11 @@ export const SOURCE: SourceDetail = {
   featuredApps: [BUNDLE_ID],
   feedUrl: 'https://stix.example/apps.json',
   hasPalApp: false,
+  hasOtherApp: false,
   sensitive: false,
-  lastIndexedAt: '2026-09-03T00:00:00.000Z'
+  isSilent: false,
+  lastIndexedAt: '2026-09-03T00:00:00.000Z',
+  lastChangedAt: '2026-08-21T00:00:00.000Z'
 }
 
 const LISTINGS: readonly Listing[] = [DELTA, CLIP, DOLPHIN]
@@ -52,8 +55,9 @@ export const APP: AppDetail = {
   tint: 'oklch(0.6 0.2 20)',
   beta: false,
   latest: LATEST,
+  versionCount: 3,
+  isEmulator: false,
   screenshots: DELTA.app.screenshots ?? [],
-  entitlements: ['com.apple.developer.jit'],
   privacy: { NSCameraUsageDescription: 'To scan a controller pairing code.' }
 }
 

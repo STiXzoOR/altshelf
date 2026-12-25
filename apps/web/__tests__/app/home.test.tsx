@@ -199,7 +199,7 @@ describe('the home page', () => {
     expect(within(list).getAllByRole('listitem')).toHaveLength(6)
     expect(within(list).getAllByRole('link')[0]).toHaveAttribute('href', '/sources/stix-0')
     expect(within(list).getAllByRole('button', { name: 'Add STiX Apps' })).toHaveLength(6)
-    expect(within(list).getAllByText('42 apps')).toHaveLength(6)
+    expect(within(list).getAllByText('Developer · 42 apps')).toHaveLength(6)
     expect(screen.getByRole('link', { name: 'See All Sources to start with' })).toHaveAttribute('href', '/sources')
   })
 
@@ -326,11 +326,11 @@ describe('the home page under a reader’s store (ADR 0043)', () => {
     const nothing = { day: null, newAndUpdated: [], popular: [], topSources: [], news: [] }
     stubHub({ today: () => Promise.resolve(nothing) })
     const all = await renderPage(await Home(params))
-    expect(all.container).toHaveTextContent('No source has published anything')
+    expect(all.container).toHaveTextContent('AltShelf found nothing to show')
     all.unmount()
 
     const pal = await renderPage(await Home(at('pal')))
-    expect(pal.container).not.toHaveTextContent('No source has published anything')
+    expect(pal.container).not.toHaveTextContent('AltShelf found nothing to show')
     expect(pal.container.querySelector('[data-slot="empty-state"]')).not.toBeNull()
   })
 

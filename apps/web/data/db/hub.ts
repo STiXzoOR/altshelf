@@ -14,7 +14,7 @@ import { catalogLabels } from '@altshelf/db/repository/listing-labels'
 import { news, type NewsWithSource, type RecentOptions } from '@altshelf/db/repository/news'
 import { isSameToReader } from '@altshelf/db/repository/source-name'
 import { sources } from '@altshelf/db/repository/sources'
-import { type AppCandidate, type FeatureCandidate, today } from '@altshelf/db/repository/today'
+import { type AppCandidate, type FeatureCandidate, type ListedCopy, today } from '@altshelf/db/repository/today'
 import { versions } from '@altshelf/db/repository/versions'
 import { inTiers, inTurns } from '@altshelf/db/repository/vouched'
 import type { AppRow } from '@altshelf/db/schema/apps'
@@ -25,6 +25,7 @@ import { pickDaily, pickDailyApart } from '@/lib/daily'
 import { CATEGORY_MINIMUM_APPS } from '@/modules/hub/categories'
 import { reasonOf } from '@/modules/hub/health-reasons'
 import type { StoreFilter } from '@/modules/shell/preferences'
+import { canTakeCopy, isCopyEnough, isForStore, resolvedApp, resolvedSource } from '@/modules/storefront/get-links'
 import { handle } from '../database.ts'
 import {
   type CanonicalApp,
@@ -56,6 +57,7 @@ import {
   type VersionView
 } from '../types.ts'
 import { instantOf } from './instant.ts'
+import { lastReachedOf } from './last-reached.ts'
 import { scopeOf } from './store-scope.ts'
 
 /** How many apps a home shelf holds: five columns of three (§19.3's lockup columns). */
@@ -196,6 +198,44 @@ export async function categoryFrontOf(category: string, store: StoreFilter): Pro
   }
 }
 
+/** What a reader's store takes on Today (redesign spec §7.6). Without a store chosen neither says anything. */
+interface StoreTakes {
+  /** The sources it refuses, by id. A card or a shelf with an Add leaves them out. */
+  refused: readonly string[]
+  /** Whether it can get a source's copy of an app, for the picks, which have a Get for each and no Add. */
+  isGettable?: (copy: ListedCopy) => boolean
+}
+
+async function takesOf(store: StoreFilter): Promise<StoreTakes> {
+  if (store === 'all') {
+    return { refused: [] }
+  }
+  const factsById = new Map(
+    (await sources.withContents(handle())).map((row) => [
+      row.id,
+      { ...toSourceView(row), feedUrl: row.url, hasPalApp: row.hasPalApp, hasOtherApp: row.hasOtherApp }
+    ])
+  )
+
+  return {
+    refused: [...factsById].filter((entry) => !isForStore(resolvedSource(entry[1]), store)).map((entry) => entry[0]),
+    isGettable: (copy) => {
+      const facts = factsById.get(copy.sourceId)
+      return (
+        facts !== undefined &&
+        canTakeCopy(store, {
+          feedUrl: facts.feedUrl,
+          hasPalApp: facts.hasPalApp,
+          hasOtherApp: facts.hasOtherApp,
+          kinds: asKinds(copy.kinds),
+          ...(copy.downloadUrl === null ? {} : { downloadUrl: copy.downloadUrl })
+        })
+      )
+    }
+  }
+}
+
+/** The sources Apps shows, which offers no Add: one the store refuses is among them. */
 export async function topSourcesOf(limit: number, store: StoreFilter): Promise<readonly SourceView[]> {
   return (await sources.top(handle(), limit, undefined, scopeOf(store))).map(toSourceView)
 }
@@ -224,11 +264,13 @@ export async function directoryOf(query: DirectoryQuery, store: StoreFilter): Pr
   const scope = scopeOf(store)
   const filter = {
     ...(query.trust === undefined ? {} : { trust: query.trust }),
+    ...(query.query === undefined ? {} : { query: query.query }),
     ...(scope === undefined ? {} : { kinds: scope.kinds })
   }
   const [rows, total] = await Promise.all([
     sources.directory(db, {
       ...filter,
+      isTiered: query.isTiered === true,
       limit: DIRECTORY_PAGE_SIZE,
       offset: Math.max(0, query.page - 1) * DIRECTORY_PAGE_SIZE
     }),
@@ -237,6 +279,15 @@ export async function directoryOf(query: DirectoryQuery, store: StoreFilter): Pr
 
   return { sources: rows.map(toSourceView), total }
 }
+
+export async function directoryTotalOf(store: StoreFilter): Promise<number> {
+  const scope = scopeOf(store)
+
+  return sources.directoryTotal(handle(), scope === undefined ? {} : { kinds: scope.kinds })
+}
+
+/** As Games lists them: an emulator is a game first. */
+export const isEmulator = (entry: CatalogRow): boolean => entry.emulator && entry.category === 'games'
 
 export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | null> {
   const db = handle()
@@ -261,11 +312,16 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
       ...(entry.category === null ? {} : { category: entry.category }),
       localized: {},
       screenshots: [],
+      versionCount: 0,
+      privacy: {},
+      isEmulator: isEmulator(entry),
       carriers: carriers.map((carrier) => toCarrierView(carrier, bundleId))
     }
   }
 
   const detail = toAppDetail(row, canonical.source, await versions.forApp(db, canonical.source.id, bundleId))
+
+  const lastReachedAt = await lastReachedOf(db, canonical.source)
 
   return {
     listing: withRowBlur(detail.listing, entry),
@@ -275,6 +331,10 @@ export async function canonicalAppOf(bundleId: string): Promise<CanonicalApp | n
     ...(detail.latest === undefined ? {} : { latest: detail.latest }),
     localized: detail.localized,
     screenshots: detail.screenshots,
+    versionCount: detail.versionCount,
+    privacy: detail.privacy,
+    isEmulator: isEmulator(entry),
+    ...(lastReachedAt === undefined ? {} : { lastReachedAt }),
     carriers: carriers.map((carrier) => toCarrierView(carrier, bundleId))
   }
 }
@@ -296,8 +356,10 @@ const toCarrierView = (
   kinds: asKinds(carrier.kinds),
   installHref: `/sources/${carrier.source.slug}/apps/${encodeURIComponent(bundleId)}`,
   feedUrl: carrier.source.url,
+  hasPalApp: carrier.hasPalApp,
+  hasOtherApp: carrier.hasOtherApp,
   ...(carrier.downloadUrl === null ? {} : { downloadUrl: carrier.downloadUrl }),
-  ...(carrier.size === null ? {} : { size: carrier.size })
+  ...(carrier.size === null || carrier.size === 0 ? {} : { size: carrier.size })
 })
 
 export async function versionsOf(bundleId: string): Promise<readonly VersionView[]> {
@@ -397,6 +459,39 @@ function newestOf(candidates: readonly FeatureCandidate[], day: string): Feature
   )
 }
 
+/**
+ * The app a story is about as the catalogue has it, where a Get that insists on the copy of the story's own source would
+ * lose a reader something; `null` where that copy will do (redesign spec §7.6). It has the kinds of every copy, because
+ * Get takes another where the recommended one is not for the store.
+ */
+async function insteadOfOwn(slug: string, bundleId: string, store: StoreFilter): Promise<Listing | null> {
+  const db = handle()
+  const row = await catalog.byBundleId(db, bundleId)
+  if (row === undefined) {
+    return null
+  }
+  const listing = toCatalogListing(row)
+  const carriers = (await catalog.carriers(db, bundleId)).map((carrier) => toCarrierView(carrier, bundleId))
+
+  return isCopyEnough(resolvedApp(listing.app, `/apps/${encodeURIComponent(bundleId)}`, carriers), slug, store)
+    ? null
+    : { ...listing, kinds: [...new Set(carriers.flatMap((carrier) => carrier.kinds))] }
+}
+
+/** The app of a story as Get takes it where the story's own copy is not the one; `null` where it is. */
+async function otherCopyFor(
+  story: Pick<FeatureCandidate, 'recommended'>,
+  slug: string,
+  app: AppRow | null,
+  store: StoreFilter
+): Promise<Listing | null> {
+  if (story.recommended !== null) {
+    return toCatalogListing(story.recommended)
+  }
+
+  return app === null ? null : insteadOfOwn(slug, app.bundleId, store)
+}
+
 /** One item with the app it is about, which has a Get for the reader's store or is not named. */
 export async function storyOf(slug: string, id: string, store: StoreFilter): Promise<HubStory | null> {
   const row = await news.bySlug(handle(), slug, id, scopeOf(store) ?? INSTALLABLE)
@@ -405,12 +500,13 @@ export async function storyOf(slug: string, id: string, store: StoreFilter): Pro
     return null
   }
 
-  const listing = row.recommended === null ? item.listing : toCatalogListing(row.recommended)
+  const other = await otherCopyFor(row, slug, row.app, store)
+  const listing = other ?? item.listing
   const original = await news.original(handle(), row)
 
   return {
     ...item,
-    ...(item.listing === undefined ? {} : { getFrom: item.sourceSlug }),
+    ...(item.listing === undefined || other !== null ? {} : { getFrom: item.sourceSlug }),
     // The catalogue's copy may be mature where this source's says nothing of it, as on the app's own page.
     ...(listing === undefined ? {} : { listing: row.known === null ? listing : withRowBlur(listing, row.known) }),
     original: { slug: original.sourceSlug, id: original.identifier }
@@ -420,9 +516,11 @@ export async function storyOf(slug: string, id: string, store: StoreFilter): Pro
 const idsOf = (apps: readonly AppRow[] = []): string[] => apps.map((app) => app.bundleId)
 
 /** The cards chosen for one day. One that nothing qualifies for is left out, never filled with something else. */
-async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<TodayCards> {
+async function cardsOf(now: Date, day: string, store: StoreFilter, takes: StoreTakes): Promise<TodayCards> {
   const db = handle()
   const scope = scopeOf(store) ?? INSTALLABLE
+  const exceptSources = takes.refused
+  const gettable = takes.isGettable === undefined ? {} : { isGettable: takes.isGettable }
   const [recent, leading] = await Promise.all([
     today.featureCandidates(db, { scope, now }),
     today.appCandidates(db, { scope, now })
@@ -435,14 +533,22 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
     feature !== undefined && isSameToReader(candidate.source, feature.source)
 
   const turnsWithout = async (except: readonly string[]) =>
-    byTurn((await today.picksCandidates(db, { scope, now, except })).filter((candidate) => !isFeatured(candidate)))
+    byTurn(
+      (await today.picksCandidates(db, { scope, now, except, ...gettable })).filter(
+        (candidate) => !isFeatured(candidate)
+      )
+    )
   // A store's own source takes turns with the others that are vouched for: alone it would have the card for good.
   const turn = firstOf(await turnsWithout(onFeature), (group) => pickDaily(group, day))
 
   const isPicked = (candidate: OfSource): boolean => turn !== undefined && isSameToReader(candidate.source, turn.source)
-  const every = await today.spotlightCandidates(db, { scope, except: onFeature })
+  const every = await today.spotlightCandidates(db, { scope, except: onFeature, exceptSources })
   // Without what the picks show, so the five that are left are chosen after.
-  const free = await today.spotlightCandidates(db, { scope, except: [...onFeature, ...idsOf(turn?.apps)] })
+  const free = await today.spotlightCandidates(db, {
+    scope,
+    except: [...onFeature, ...idsOf(turn?.apps)],
+    exceptSources
+  })
   const freeOf = (candidate: OfSource) =>
     isPicked(candidate) ? undefined : free.find((other) => other.source.id === candidate.source.id)
   // The turn goes round every candidate, and not only the free ones, which change with the picks.
@@ -474,6 +580,7 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
       ) ?? group.find((candidate) => !isTaken(candidate))
   )
 
+  const other = feature === undefined ? null : await otherCopyFor(feature, feature.source.slug, feature.app, store)
   const headerUrl = spotlight?.source.headerUrl ?? null
   const line = spotlight?.source.subtitle ?? spotlight?.source.description ?? null
   const tint = feature?.item.tint ?? feature?.app.tint ?? feature?.source.tint ?? null
@@ -496,9 +603,9 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
       : {
           feature: {
             item,
-            ...(feature.recommended === null
+            ...(other === null
               ? { listing: toListing(feature.app, feature.source), getFrom: feature.source.slug }
-              : { listing: toCatalogListing(feature.recommended) }),
+              : { listing: other }),
             ...(tint === null ? {} : { tint })
           }
         }),
@@ -532,11 +639,12 @@ export async function todayOf(store: StoreFilter): Promise<TodayFront> {
   const scope = scopeOf(store)
   const now = await instantOf()
   const day = now === null ? null : now.toISOString().slice(0, 10)
+  const takes = await takesOf(store)
   const [cards, newest, popular, topSources, items] = await Promise.all([
-    now === null || day === null ? {} : cardsOf(now, day, store),
+    now === null || day === null ? {} : cardsOf(now, day, store, takes),
     today.newAndUpdated(db, { now, limit: NEW_AND_UPDATED_SIZE, ...(scope === undefined ? {} : { scope }) }),
     catalog.shelf(db, 'popular', SHELF_SIZE, scope),
-    topSourcesOf(TOP_SOURCES_SIZE, store),
+    sources.top(db, TOP_SOURCES_SIZE, undefined, scope, takes.refused),
     newsOf(NEWS_SIZE, store, { isOnePerSource: true })
   ])
 
@@ -545,7 +653,7 @@ export async function todayOf(store: StoreFilter): Promise<TodayFront> {
     ...cards,
     newAndUpdated: newest.map(toCatalogListing),
     popular: popular.map(toCatalogListing),
-    topSources,
+    topSources: topSources.map(toSourceView),
     news: items
   }
 }
@@ -565,10 +673,10 @@ export async function sourceIdsOf(): Promise<Readonly<Record<string, string>>> {
 }
 
 export async function sourceChangesOf(): Promise<readonly Change[]> {
-  const [rows, now] = await Promise.all([sources.all(handle()), instantOf()])
+  const [rows, now] = await Promise.all([sources.changes(handle()), instantOf()])
 
   // The page of a source with no apps says only that, and a search engine takes it for one that is missing.
-  return rows.filter((row) => row.appCount > 0).map((row) => ({ id: row.slug, ...changedOn(row.lastChangedAt, now) }))
+  return rows.filter((row) => row.appCount > 0).map((row) => ({ id: row.slug, ...changedOn(row.changedAt, now) }))
 }
 
 export async function sourceNewsChangesOf(): Promise<readonly Change[]> {

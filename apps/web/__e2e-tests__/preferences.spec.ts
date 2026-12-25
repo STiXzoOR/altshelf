@@ -74,7 +74,8 @@ test.describe('Get with a store chosen', () => {
     {
       id: 'classic',
       name: 'AltStore Classic',
-      link: 'altstore-classic://source?url=https%3A%2F%2Fstix.example%2Fapps.json'
+      // Not STiX's, which has a PAL app in it: Classic refuses such a source.
+      link: 'altstore-classic://source?url=https%3A%2F%2Fdelta.example%2Fapps.json'
     },
     { id: 'feather', name: 'Feather', link: 'feather://install/https://stix.example/delta.ipa' }
   ] as const
@@ -302,7 +303,7 @@ for (const path of ['/sources/stix', '/sources/stix/apps']) {
         store === undefined ? {} : { headers: { cookie: `altshelf-store=${store}` } }
       )
       expect(response.url()).toBe(`${baseURL}${path}`)
-      return (await response.text()).replace(/<script[\s\S]*?<\/script>/gu, '')
+      return (await response.text()).replaceAll(/<script[\s\S]*?<\/script>/gu, '')
     }
     const clip = '/apps/com.rileytestut.Clip"'
     const delta = '/apps/com.rileytestut.Delta"'

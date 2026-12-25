@@ -27,17 +27,26 @@ interface SensitiveProps {
   revealLabel: string
   /** Show the words beside the glyph. For a surface with room: a hero, an editorial card. */
   labelled?: boolean | undefined
+  /** Lifted already, where the same picture is shown beside it. */
+  isLifted?: boolean | undefined
+  /** Told when the reader lifts it, for the same picture shown again beside it. */
+  onReveal?: (() => void) | undefined
   className?: string | undefined
 }
 
 export function Sensitive(props: SensitiveProps) {
   const revealed = useBoolean(false)
+  const placeRef = React.useRef<HTMLSpanElement>(null)
+  const isRevealed = revealed.value || props.isLifted === true
 
   return (
     <span
+      ref={placeRef}
+      // Takes the focus from the control, which goes when it is pressed.
+      tabIndex={-1}
       data-slot='sensitive'
-      data-revealed={revealed.value ? 'true' : undefined}
-      className={cn('group/sensitive relative block overflow-hidden', props.className)}
+      data-revealed={isRevealed ? 'true' : undefined}
+      className={cn('group/sensitive relative block overflow-hidden outline-none', props.className)}
     >
       <span
         data-slot='sensitive-content'
@@ -45,12 +54,16 @@ export function Sensitive(props: SensitiveProps) {
       >
         {props.children}
       </span>
-      {revealed.value ? null : (
+      {isRevealed ? null : (
         <Button
           data-slot='sensitive-reveal'
           variant='secondary'
-          onClick={revealed.setTrue}
-          className='absolute inset-0 hidden size-full rounded-none in-data-[nsfw=blur]:inline-flex'
+          onClick={() => {
+            placeRef.current?.focus({ preventScroll: true })
+            revealed.setTrue()
+            props.onReveal?.()
+          }}
+          className='absolute inset-0 hidden size-full rounded-none focus-visible:ring-inset in-data-[nsfw=blur]:inline-flex'
         >
           <Icon icon={ViewOffSlashIcon} size={20} strokeWidth={2} />
           <span data-slot='sensitive-reveal-label' className={props.labelled === true ? undefined : 'sr-only'}>

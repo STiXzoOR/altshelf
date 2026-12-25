@@ -8,10 +8,9 @@ import { OfflineBanner } from '@/components/storefront/offline-banner'
 import { SidebarSettingsRow, StorefrontSidebar } from '@/components/storefront/sidebar'
 import { SidebarPanel } from '@/components/storefront/sidebar-panel'
 import { TabBar } from '@/components/storefront/tab-bar'
-import { LOCALE_NAMES } from '@/i18n/names'
 import { usePathname } from '@/i18n/navigation'
 import { localePath } from '@/i18n/paths'
-import { routing } from '@/i18n/routing'
+import { LANGUAGES } from '@/i18n/routing'
 import { useCategoryGroup } from '@/modules/hub/visible-categories'
 import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
 import { KeepPage } from '@/modules/shell/kept-pages'
@@ -65,11 +64,11 @@ export function StorefrontChrome(props: StorefrontChromeProps) {
 
   // The App Store's footer rows (§20.5): every locale this deployment serves, as the same page in that language,
   // and the site's own links.
-  const footerLocales = routing.locales.map((code) => ({
-    label: LOCALE_NAMES[code],
+  const footerLocales = LANGUAGES.map((language) => ({
+    label: language.name,
     href: pathname,
-    locale: code,
-    current: code === locale
+    locale: language.locale,
+    current: language.locale === locale
   }))
   const footerLinks = [
     { label: nav('about'), href: '/about' },

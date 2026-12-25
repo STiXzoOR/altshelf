@@ -1,21 +1,28 @@
 import { hasLocale } from 'next-intl'
 import { getRequestConfig } from 'next-intl/server'
-import { mergeCatalogues } from './catalogue.ts'
+import { type Catalogue, mergeCatalogues } from './catalogue.ts'
 import { FORMATS } from './formats.ts'
 import { routing } from './routing.ts'
+
+interface CatalogueModule {
+  default: Catalogue
+}
+
+async function catalogueOf(locale: string): Promise<Catalogue> {
+  const written = (await import(`../messages/${locale}.json`)) as CatalogueModule
+  return written.default
+}
 
 export default getRequestConfig(async ({ requestLocale }) => {
   const requested = await requestLocale
   const locale = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale
 
-  // A partial catalogue falls back to the default rather than showing a key. §18.2.
+  // Every catalogue is whole, and `catalogues.test.ts` says so. Where one is not after all, a reader gets the English
+  // sentence and not a key.
   const messages =
     locale === routing.defaultLocale
-      ? (await import(`../messages/${routing.defaultLocale}.json`)).default
-      : mergeCatalogues(
-          (await import(`../messages/${routing.defaultLocale}.json`)).default,
-          (await import(`../messages/${locale}.json`)).default
-        )
+      ? await catalogueOf(routing.defaultLocale)
+      : mergeCatalogues(await catalogueOf(routing.defaultLocale), await catalogueOf(locale))
 
   return {
     locale,

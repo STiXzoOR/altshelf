@@ -1,38 +1,40 @@
 import type * as React from 'react'
 import { useFormatter, useTranslations } from 'next-intl'
-import { Key01Icon, UserLock01Icon } from '@hugeicons/core-free-icons'
-import type { Listing, Screenshot, StoreId } from '@altshelf/constants/catalog'
+import type { Listing, Screenshot, SourceView } from '@altshelf/constants/catalog'
+import type { Label } from '@altshelf/constants/labels'
 import { storesFor } from '@altshelf/constants/stores'
-import { collapseEntitlements, describePrivacyKey } from '@altshelf/core/permissions'
 import { AppIcon } from '@/components/storefront/app-icon'
-import { GetButton } from '@/components/storefront/get-flow'
+import { HealthLine } from '@/components/storefront/health-line'
 import { Hero } from '@/components/storefront/hero'
 import { type InfoEntry, InfoGrid } from '@/components/storefront/info-grid'
-import { Lockup } from '@/components/storefront/lockup'
-import { type PermissionCard, Permissions } from '@/components/storefront/permissions'
+import { IntentLink } from '@/components/storefront/intent-link'
+import { LabelBadges } from '@/components/storefront/lockup'
+import { LockupList } from '@/components/storefront/lockup-list'
 import { ProductBar } from '@/components/storefront/product-bar'
 import { ReportLink } from '@/components/storefront/report-link'
 import { Ribbon, type RibbonItem } from '@/components/storefront/ribbon'
 import { Screenshots } from '@/components/storefront/screenshots'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { Text } from '@/components/storefront/text'
+import { OfficialMark } from '@/components/storefront/trust-badge'
 import { WhatsNew } from '@/components/storefront/whats-new'
 import type { VersionView } from '@/data/types'
-import { formatSize } from '@/i18n/size'
+import { formatSize, splitSize } from '@/i18n/size'
 import { categoryHref, categoryKey } from '@/modules/hub/categories'
 import { labelWordsOf } from '@/modules/shell/labels'
+import { shelfWordsOf } from '@/modules/shell/shelf-words'
 import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
-import { appTarget } from '@/modules/storefront/get-links'
+import { permissionsOf } from '@/modules/storefront/permission-words'
+import { TRUST_KEYS } from '@/modules/storefront/trust-words'
+import { VersionHistory } from '@/modules/storefront/version-history'
 
 /**
- * The product page (§19.7), in two halves: the hero, which the chrome renders first inside `main`, and the body under it — the ribbon, the screenshots, the description, What's
- * New, the carriers a hub page hands in, privacy and permissions, Information, more from the source, the report
- * link.
+ * An app's page, in two halves: the header, which the chrome renders first inside `main`, and the body under it.
  *
- * Shared by the canonical app page and a source's page for the same app, which differ only in what the page
- * hands in: the hero's actions (which source Get installs from), the meta line, the carriers, and where "more
- * from" links. The permission keys never reach the screen — `@altshelf/core/permissions` turns an entitlement
- * into a name and a sentence and collapses the ones nobody can explain into a single row (constraint 11).
+ * Shared by the canonical app page and a source's page for the same app, which differ only in what the page hands in:
+ * the source whose copy it shows, the header's actions, the other sources, and where "More from" links. What is said
+ * about a copy is said about that one and no other (ADR 0047).
+ * What an app may ask its reader for is named in words. The keys, and what the system grants it, are not said at all.
  */
 interface Description {
   text: string
@@ -40,8 +42,11 @@ interface Description {
   locale?: string | undefined
 }
 
-interface MoreFrom {
+/** A list of other apps at the page's foot. */
+interface MoreApps {
   title: string
+  /** Where the whole list is. */
+  href: string
   listings: readonly Listing[]
   hrefFor: (bundleId: string) => string
   /** The source whose copies they are, where the page is a source's. */
@@ -50,8 +55,8 @@ interface MoreFrom {
 
 interface AppHeroProps {
   listing: Listing
-  /** The line under the subtitle: "Free · AltStore PAL · SideStore · Carried by 3 sources". */
-  meta: string
+  /** The source whose copy Get takes. */
+  source?: SourceView | undefined
   /** Get on the header, or why there is none, built by the page that knows which source it installs from. */
   actions: React.ReactNode
   /** What Get opens, beside it. */
@@ -65,29 +70,68 @@ interface AppHeroProps {
 
 interface AppDetailViewProps {
   listing: Listing
-  /** The one line under the ribbon explaining its Trust and Content (§9), built by the page; none when nothing needs saying. */
+  /** The source whose copy it is. */
+  source?: SourceView | undefined
+  /** When that source was last read, as an ISO instant, where it no longer can be. */
+  lastReachedAt?: string | undefined
+  labels: readonly Label[]
+  isEmulator?: boolean | undefined
+  /** The one line under the labels explaining them (§9), built by the page; none when nothing needs saying. */
   notices?: React.ReactNode
-  /** The recommended source's trust, in words, as the ribbon's first badge. */
-  trustLabel?: string | undefined
-  /** What the recommended copy is labelled, in words joined by ·, as the ribbon's Content badge. */
-  contentLabel?: string | undefined
   description?: Description | undefined
   latest?: VersionView | undefined
+  versionCount: number
   screenshots: readonly Screenshot[]
-  entitlements?: readonly string[] | undefined
-  privacy?: Readonly<Record<string, string>> | undefined
-  versionsHref: string
-  /** Entries after the standard ones in Information — the recommended source, on the hub. */
-  information?: readonly InfoEntry[] | undefined
-  /** The carriers section, on the hub's page. */
+  privacy: Readonly<Record<string, string>>
+  /** This page's address, which its version history is under. */
+  href: string
+  /** Set on a source's page, whose history is that source's own. */
+  historySource?: string | undefined
+  /** The sources that carry it, on the hub's page. */
   carriers?: React.ReactNode
-  moreFrom?: MoreFrom | undefined
+  more: readonly MoreApps[]
   reportHref: string
-  reportLabel: string
 }
 
-/** How many rows "more from" offers. Two rows of three lockups on a desktop. */
-const MORE_FROM = 6
+/** How many rows a list of other apps offers. Two rows of three on a desktop. */
+const MORE_APPS = 6
+
+interface BylineProps {
+  source: SourceView
+  developer?: string | undefined
+}
+
+/**
+ * Whose copy it is, and who made the app. The dot is held to what stands before it by spaces that do not break, so where
+ * a phone breaks the line the second one begins with the name.
+ */
+function Byline(props: BylineProps) {
+  const words = useTranslations('source')
+  const source = props.source
+  const developer = props.developer === source.name ? undefined : props.developer
+
+  return (
+    <p className='wrap-anywhere'>
+      <IntentLink
+        href={`/sources/${source.slug}`}
+        className='relative rounded-xs font-semibold text-white outline-none after:absolute after:-inset-x-1 after:-inset-y-3.5 hover:underline focus-visible:ring-2 focus-visible:ring-white'
+      >
+        {source.name}
+      </IntentLink>
+      {source.trust === 'official' ? (
+        <>
+          {'\u00A0'}
+          <OfficialMark label={words('trustOfficial')} className='text-white' />
+        </>
+      ) : null}
+      {developer === undefined ? null : (
+        <>
+          <span className='whitespace-nowrap'>{'\u00A0·'}</span> {developer}
+        </>
+      )}
+    </p>
+  )
+}
 
 export function AppHero(props: AppHeroProps) {
   const t = useTranslations('app')
@@ -107,12 +151,11 @@ export function AppHero(props: AppHeroProps) {
         variant='app'
         title={app.name}
         subtitle={app.subtitle}
-        meta={props.meta}
-        badge={app.beta === true ? t('beta') : undefined}
+        meta={props.source === undefined ? app.developer : <Byline source={props.source} developer={app.developer} />}
         tint={app.tint}
         art={app.iconHealthy === false || app.iconUrl === '' ? undefined : app.iconUrl}
         sensitive={app.sensitive}
-        icon={<AppIcon app={app} size='hero' morph revealLabel={notices('reveal')} />}
+        icon={<AppIcon app={app} size='hero' revealLabel={notices('reveal')} />}
         actions={props.actions}
         note={props.note}
         share={props.share}
@@ -124,174 +167,168 @@ export function AppHero(props: AppHeroProps) {
 
 export function AppDetailView(props: AppDetailViewProps) {
   const t = useTranslations('app')
-  const storefront = useTranslations('source')
+  const words = useTranslations('source')
   const labelWords = labelWordsOf(useTranslations('labels'))
+  const shelfWords = shelfWordsOf(useTranslations('hub'))
   const notices = useTranslations('notices')
-  const source = useTranslations('source')
   const format = useFormatter()
 
   const app = props.listing.app
   const latest = props.latest
+  const source = props.source
   const stores = storesFor(props.listing.kinds)
+  const size = latest?.size === undefined ? undefined : formatSize(format, latest.size)
+  const released = latest?.date === undefined ? undefined : format.dateTime(new Date(latest.date), 'short')
 
-  const cards: PermissionCard[] = []
-  const privacy = Object.entries(props.privacy ?? {})
-  if (privacy.length > 0) {
-    cards.push({
-      icon: UserLock01Icon,
-      title: notices('privacyCard'),
-      text: notices('privacyCardText', { name: app.name }),
-      items: privacy.map((entry) => {
-        const described = describePrivacyKey(entry[0], entry[1])
-        return { name: described.name, description: described.description }
-      })
+  const permissions = permissionsOf(props.privacy, useTranslations('permissions'))
+
+  /** Under the category: what kind of game, or else how it gets onto a device. */
+  const way =
+    props.isEmulator === true
+      ? t('emulator')
+      : stores.length === 0
+        ? undefined
+        : stores.length === 1
+          ? t(STORE_NAME_KEYS[stores[0]!])
+          : t('sideloaded')
+
+  const facts: RibbonItem[] = []
+  if (source !== undefined) {
+    facts.push({ label: t('source'), value: source.name, sub: words(TRUST_KEYS[source.trust]) })
+  }
+  if (latest !== undefined) {
+    facts.push({
+      label: t('version'),
+      value: latest.version,
+      ...(latest.date === undefined ? {} : { sub: format.dateTime(new Date(latest.date), 'brief') })
     })
   }
-  const entitlements = collapseEntitlements(props.entitlements ?? [])
-  if (entitlements.length > 0) {
-    cards.push({
-      icon: Key01Icon,
-      title: notices('entitlements'),
-      text: notices('entitlementsText'),
-      items: entitlements.map((entry) => ({ name: entry.name, description: entry.description }))
-    })
-  }
-
-  // Trust and Content lead, as age and rating do on the product page: badges for what the feed cannot say (§9).
-  const facts: RibbonItem[] = [
-    ...(props.trustLabel === undefined ? [] : [{ label: source('ribbonTrust'), value: props.trustLabel }]),
-    ...(props.contentLabel === undefined ? [] : [{ label: notices('ribbonContent'), value: props.contentLabel }])
-  ]
-  if (latest?.version !== undefined) {
-    facts.push({ label: t('version'), value: latest.version })
-  }
-  if (latest?.size !== undefined) {
-    facts.push({ label: t('size'), value: formatSize(format, latest.size) })
+  if (size !== undefined) {
+    const parts = splitSize(size)
+    facts.push({ label: t('size'), value: parts.figure, sub: parts.unit })
   }
   if (latest?.minOs !== undefined) {
-    facts.push({ label: t('requires'), value: t('requiresOs', { version: latest.minOs }) })
-  }
-  if (latest?.date !== undefined) {
-    facts.push({ label: t('updated'), value: format.dateTime(new Date(latest.date), 'short') })
-  }
-  // Named before the category, as apps.apple.com does: who published an app is what a reader is deciding to
-  // trust.
-  if (app.developer !== undefined) {
-    facts.push({ label: t('developer'), value: app.developer })
+    facts.push({ label: t('requires'), value: t('requiresOs', { version: latest.minOs }), sub: t('orLater') })
   }
   if (app.category !== undefined) {
     facts.push({
       label: t('category'),
       value: t(categoryKey(app.category)),
+      sub: way,
       href: categoryHref(app.category)
     })
   }
 
   const information: InfoEntry[] = [
     ...(app.developer === undefined ? [] : [{ term: t('developer'), value: app.developer }]),
-    ...(latest?.size === undefined ? [] : [{ term: t('size'), value: formatSize(format, latest.size), numeric: true }]),
+    ...(source === undefined ? [] : [{ term: t('source'), value: source.name, href: `/sources/${source.slug}` }]),
+    ...(size === undefined ? [] : [{ term: t('size'), value: size, numeric: true }]),
     ...(app.category === undefined
       ? []
-      : [
-          {
-            term: t('category'),
-            value: t(categoryKey(app.category)),
-            href: categoryHref(app.category)
-          }
-        ]),
+      : [{ term: t('category'), value: t(categoryKey(app.category)), href: categoryHref(app.category) }]),
     ...(latest?.minOs === undefined
       ? []
       : [{ term: t('compatibility'), value: t('compatibilityValue', { version: latest.minOs }) }]),
-    ...(latest?.version === undefined
+    ...(stores.length === 0
       ? []
       : [
           {
-            term: t('version'),
-            value:
-              latest.date === undefined
-                ? latest.version
-                : `${latest.version} · ${format.dateTime(new Date(latest.date), 'short')}`,
-            numeric: true
+            term: t('installsWith'),
+            value: format.list(
+              stores.map((store) => t(STORE_NAME_KEYS[store])),
+              'row'
+            )
           }
         ]),
-    ...(stores.length === 0
-      ? []
-      : [{ term: t('availableOn'), value: stores.map((store) => t(STORE_NAME_KEYS[store])).join(', ') }]),
-    ...(props.information ?? [])
+    ...(permissions.length === 0 ? [] : [{ term: t('mayAskFor'), value: format.list(permissions, 'row') }])
   ]
 
-  // The app itself is never among "more from": the source it came from lists it too.
-  const moreFrom =
-    props.moreFrom === undefined
-      ? undefined
-      : {
-          ...props.moreFrom,
-          listings: props.moreFrom.listings.filter((entry) => entry.app.bundleId !== app.bundleId).slice(0, MORE_FROM)
-        }
+  // The app itself is never among the others: its own source lists it too. A beta comes after what is finished.
+  const more = props.more
+    .map((list) => {
+      const others = list.listings
+        .filter((entry) => entry.app.bundleId !== app.bundleId)
+        .toSorted((left, right) => Number(left.app.beta === true) - Number(right.app.beta === true))
+      return { ...list, listings: others.slice(0, MORE_APPS), hasMore: others.length > MORE_APPS }
+    })
+    .filter((list) => list.listings.length > 0)
 
   return (
     <div
       data-slot='app-detail'
-      className='mx-auto flex max-w-(--measure) flex-col gap-8 px-(--gutter) pt-3 pb-6 sm:gap-7.5 lg:pb-8'
+      className='mx-auto flex max-w-(--measure) flex-col gap-8 px-(--gutter) pb-8 desktop:gap-10 desktop:pt-6'
     >
-      {/* `.inforibbon-shelf-wrapper`: 13px under the hero, 16 above the screenshots, no line — the device line
-          under the strip carries the hairline (§20.9) — and under the ribbon, the one line that explains its Trust
-          and Content (§9), 16 below it. */}
-      {facts.length === 0 && props.notices === undefined ? null : (
-        <div data-slot='app-facts' className='flex flex-col gap-4 pt-3.75 pb-4'>
-          {facts.length === 0 ? null : <Ribbon items={facts} />}
-          {props.notices}
+      <div data-slot='app-facts' className='flex flex-col gap-4'>
+        <Ribbon items={facts} label={t('atAGlance')} />
+        <LabelBadges labels={props.labels} labelWords={labelWords} />
+        {props.notices}
+        {source === undefined ? null : (
+          <HealthLine
+            health={source.health}
+            line={
+              props.lastReachedAt === undefined
+                ? t('sourceUnreadYet', { name: source.name })
+                : t('sourceUnreadSince', {
+                    name: source.name,
+                    date: format.dateTime(new Date(props.lastReachedAt), 'short')
+                  })
+            }
+          />
+        )}
+      </div>
+
+      <Screenshots
+        screenshots={props.screenshots}
+        title={t('preview')}
+        names={props.screenshots.map((_, index) => t('screenshotName', { name: app.name, position: index + 1 }))}
+        closeLabel={words('close')}
+        shelfWords={shelfWords}
+        sensitive={app.sensitive}
+        revealLabel={notices('reveal')}
+      />
+
+      {latest === undefined && props.description === undefined ? null : (
+        <div className='grid gap-8 desktop:grid-cols-2 desktop:gap-12'>
+          {latest === undefined ? null : (
+            <WhatsNew
+              title={t('whatsNew')}
+              notes={latest.notes}
+              versionLabel={t('versionLabel', { version: latest.version })}
+              dateLabel={released}
+              moreLabel={words('more')}
+              history={
+                props.versionCount < 2 ? undefined : (
+                  <VersionHistory
+                    href={`${props.href}/versions`}
+                    section={t('whatsNew')}
+                    app={app.bundleId}
+                    sourceSlug={props.historySource}
+                    description={source === undefined ? app.name : `${app.name} · ${source.name}`}
+                  />
+                )
+              }
+              emptyLabel={t('whatsNewEmpty')}
+            />
+          )}
+          {props.description === undefined ? null : (
+            <section data-slot='about' aria-label={words('about')} className='min-w-0'>
+              <SectionHeader title={words('about')} level={2} className='mb-1.5' />
+              {/* The publisher's own words, folded rather than cut: they are often the only thing that says what the
+                  app is. */}
+              <Text
+                clamp={5}
+                moreLabel={words('more')}
+                moreOf={words('about')}
+                {...(props.description.locale === undefined ? {} : { lang: props.description.locale })}
+              >
+                {props.description.text}
+              </Text>
+            </section>
+          )}
         </div>
       )}
 
-      {props.screenshots.length === 0 ? null : (
-        <Screenshots
-          screenshots={props.screenshots}
-          appName={app.name}
-          label={storefront('screenshots')}
-          deviceLabels={{ iphone: t('screenshotIphone'), ipad: t('screenshotIpad') }}
-          closeLabel={storefront('close')}
-          // 13 under the ribbon, as the App Store's screenshots shelf sits: the stack's 30 less 17.
-          className='sm:-mt-4.25'
-        />
-      )}
-
-      {props.description === undefined ? null : (
-        <section className='lg:w-2/3'>
-          {/* The publisher's own words, clamped rather than truncated: a description is often the only thing
-              that says what the app is, and cutting it at five lines with no way back is worse than a control. */}
-          <Text
-            clamp={5}
-            moreLabel={storefront('more')}
-            {...(props.description.locale === undefined ? {} : { lang: props.description.locale })}
-            className='text-base lg:text-sm lg:leading-relaxed'
-          >
-            {props.description.text}
-          </Text>
-        </section>
-      )}
-
-      {latest === undefined ? null : (
-        <WhatsNew
-          title={t('whatsNew')}
-          notes={latest.notes}
-          versionLabel={t('versionLabel', { version: latest.version })}
-          dateLabel={latest.date === undefined ? undefined : format.dateTime(new Date(latest.date), 'short')}
-          moreLabel={storefront('more')}
-          historyHref={props.versionsHref}
-          historyLabel={storefront('versionHistory')}
-          emptyLabel={t('whatsNewEmpty')}
-        />
-      )}
-
       {props.carriers}
-
-      {cards.length === 0 ? null : (
-        <section aria-label={notices('privacy')}>
-          <SectionHeader title={notices('privacy')} level={2} />
-          <Permissions cards={cards} okLabel={notices('privacyOk')} />
-        </section>
-      )}
 
       {information.length === 0 ? null : (
         <section aria-label={t('information')}>
@@ -300,27 +337,26 @@ export function AppDetailView(props: AppDetailViewProps) {
         </section>
       )}
 
-      {moreFrom === undefined || moreFrom.listings.length === 0 ? null : (
-        <section data-slot='more-from' aria-label={moreFrom.title}>
-          <SectionHeader title={moreFrom.title} level={2} />
-          <div className='grid sm:grid-cols-2 sm:gap-x-7 lg:grid-cols-3'>
-            {moreFrom.listings.map((entry) => (
-              <Lockup
-                key={entry.app.bundleId}
-                listing={entry}
-                size={56}
-                rule
-                action={<GetButton target={appTarget(entry, moreFrom.sourceSlug)} label={source('get')} />}
-                labelWords={labelWords}
-                href={moreFrom.hrefFor(entry.app.bundleId)}
-                revealLabel={notices('reveal')}
-              />
-            ))}
-          </div>
+      {more.map((list) => (
+        <section key={list.href} data-slot='more-from' aria-label={list.title}>
+          <SectionHeader
+            title={list.title}
+            level={2}
+            {...(list.hasMore ? { href: list.href, linkLabel: words('seeAll') } : {})}
+          />
+          <LockupList
+            listings={list.listings}
+            label={list.title}
+            getLabel={words('get')}
+            sourceSlug={list.sourceSlug}
+            labelWords={labelWords}
+            hrefFor={list.hrefFor}
+            revealLabel={notices('reveal')}
+          />
         </section>
-      )}
+      ))}
 
-      <ReportLink href={props.reportHref} label={props.reportLabel} />
+      <ReportLink href={props.reportHref} label={t('report')} />
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { STORE_FILTERS, type StoreFilter } from '@/modules/shell/preferences'
-import { STORE_COOKIE, storeCookie, storeNamedIn, storeOf } from '@/modules/shell/store-cookie'
+import { readRecord, writeRecord } from '@/modules/shell/record'
+import { STORE_COOKIE, storeCookie, storeFromCookies, storeNamedIn, storeOf } from '@/modules/shell/store-cookie'
 
 /**
  * The reader's store, held twice in the browser.
@@ -26,25 +27,38 @@ function announce(): void {
   }
 }
 
-/** A browser that refuses the storage throws at every touch of it. The site then has the cookie alone. */
-function readRecord(): string | null {
-  try {
-    return localStorage.getItem(RECORD)
-  } catch {
-    return null
+/**
+ * What another tab has chosen, until the cookie says the same here. WebKit tells a tab of the record some milliseconds
+ * before the tab can read the cookie, and of the cookie it tells nothing: read then, it is the old store's for good.
+ */
+let heard: StoreFilter | undefined
+let forgetting: ReturnType<typeof setTimeout> | undefined
+
+/** The cookie comes in milliseconds. One that has not come by now was refused, and the site answers for the cookie. */
+const COOKIE_COMES_MS = 5000
+
+function hear(store: StoreFilter | undefined): void {
+  clearTimeout(forgetting)
+  heard = store
+  if (store !== undefined) {
+    forgetting = setTimeout(() => {
+      const shown = readStore()
+      heard = undefined
+      if (readStore() !== shown) {
+        announce()
+      }
+    }, COOKIE_COMES_MS)
   }
 }
 
-function writeRecord(store: StoreFilter | null): void {
-  try {
-    if (store === null) {
-      localStorage.removeItem(RECORD)
-    } else {
-      localStorage.setItem(RECORD, store)
-    }
-  } catch {
-    // Refused, or full. Nothing depends on it.
+/** The reader's store: the cookie's, or one that was just chosen in another tab. */
+export function readStore(): StoreFilter {
+  const named = storeFromCookies(document.cookie)
+  if (named === heard) {
+    heard = undefined
   }
+
+  return heard ?? named
 }
 
 function writeCookie(store: StoreFilter): void {
@@ -53,8 +67,9 @@ function writeCookie(store: StoreFilter): void {
 
 /** Holds a store the reader has just chosen. */
 export function rememberStore(store: StoreFilter): void {
+  hear(undefined)
   writeCookie(store)
-  writeRecord(store)
+  writeRecord(RECORD, store)
   announce()
 }
 
@@ -66,13 +81,13 @@ export type SettledStore = 'same' | 'restored' | 'changed'
 
 /** Makes the cookie and the record agree, once for each visit. The cookie leads, because the site has read it. */
 export function settleStore(): SettledStore {
-  const recorded = storeOf(readRecord())
+  const recorded = storeOf(readRecord(RECORD))
   const named = storeNamedIn(document.cookie)
 
   if (named !== undefined) {
     // Again, for its full age.
     writeCookie(named)
-    writeRecord(named)
+    writeRecord(RECORD, named)
     return named === recorded ? 'same' : 'changed'
   }
   if (recorded === STORE_FILTERS[0]) {
@@ -82,7 +97,7 @@ export function settleStore(): SettledStore {
   writeCookie(recorded)
   if (storeNamedIn(document.cookie) !== recorded) {
     // Cookies are refused, so the site can only answer for every store. Without the record the next visit asks nothing.
-    writeRecord(null)
+    writeRecord(RECORD, null)
     return 'changed'
   }
   announce()
@@ -93,6 +108,9 @@ export function settleStore(): SettledStore {
 export function onStoreChosenElsewhere(listener: () => void): () => void {
   function onStorage(event: StorageEvent): void {
     if (event.key === RECORD) {
+      // The record as it is now. The event can be late, and tell of a store that was chosen before this tab's own.
+      const record = readRecord(RECORD)
+      hear(record === null ? undefined : storeOf(record))
       announce()
       listener()
     }

@@ -207,7 +207,14 @@ describe('the picker’s button', () => {
     const view = render(<StorePickerButton label='Store' option={OPTIONS[0]!} />)
     const button = screen.getByRole('button', { name: 'Store: Every store' })
 
-    expect(button).toHaveClass('h-9', 'rounded-full', 'material-glass', 'text-foreground', 'focus-visible:ring-3')
+    expect(button).toHaveClass(
+      'h-9',
+      'rounded-full',
+      'material-glass',
+      'text-foreground',
+      'focus-visible:ring-2',
+      'focus-visible:ring-ring'
+    )
     expect(button).toHaveClass('after:absolute', 'after:-inset-y-1')
     expect(view.container.querySelector<HTMLElement>('[data-slot="store-icon"]')?.style.width).toBe('24px')
   })

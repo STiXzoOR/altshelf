@@ -3,6 +3,7 @@ import type { Label } from '@altshelf/constants/labels'
 import { Ambient } from '@/components/storefront/ambient'
 import { EditorialCard } from '@/components/storefront/editorial-card'
 import { GetButton } from '@/components/storefront/get-flow'
+import type { ShelfWords } from '@/components/storefront/shelf'
 import { washTop } from '@/lib/page-top'
 import { tintStyle } from '@/lib/tint'
 import { washArt } from '@/lib/wash-art'
@@ -24,6 +25,10 @@ interface HeroCarouselProps {
   hrefFor: (bundleId: string) => string
   /** The word on each card's Get. */
   actionLabel: string
+  shelfWords: ShelfWords
+  /** What the dots under the strip are called as a group, and what each is: "Pages", "Page 2". */
+  pagesLabel: string
+  pageLabel: (page: number) => string
   /** What each label is called, in the reader's words. */
   labelWords: Readonly<Record<Label, string>>
   /** What lifts the blur on artwork from a flagged source. */
@@ -45,7 +50,12 @@ const washOf = ({ app }: Listing) => {
 export function HeroCarousel(props: HeroCarouselProps) {
   return (
     <section data-slot='hero-carousel' aria-label={props.label} className={props.className}>
-      <Ambient washes={props.listings.map(washOf)} label={props.label}>
+      <Ambient
+        washes={props.listings.map(washOf)}
+        label={props.label}
+        words={props.shelfWords}
+        dots={{ label: props.pagesLabel, pages: props.listings.map((_, index) => props.pageLabel(index + 1)) }}
+      >
         {props.listings.map((listing, index) => (
           <div key={listing.app.bundleId}>
             <EditorialCard

@@ -1,13 +1,15 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getFormatter, getTranslations, setRequestLocale } from 'next-intl/server'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import type { Listing } from '@altshelf/constants/catalog'
+import { labelsOf } from '@altshelf/constants/labels'
 import { JsonLd } from '@/components/json-ld'
+import { CopyLinkButton } from '@/components/storefront/copy-link-button'
 import { EmptyState } from '@/components/storefront/empty-state'
 import { GetButton } from '@/components/storefront/get-flow'
-import { NoticeGate } from '@/components/storefront/notice-gate'
-import { ShareButton } from '@/components/storefront/share-button'
 import { repository } from '@/data/repository'
+import type { SourceDetail } from '@/data/types'
+import { getPathname } from '@/i18n/navigation'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
 import { breadcrumbs, collection } from '@/modules/seo/structured-data'
@@ -16,38 +18,50 @@ import { storeOf } from '@/modules/shell/store-cookie'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { getActions } from '@/modules/storefront/get-actions'
 import { type GetTarget, isForStore, resolvedSource } from '@/modules/storefront/get-links'
+import { labelNotice } from '@/modules/storefront/label-notice'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { reportHref } from '@/modules/storefront/report'
 import { SourceDetailView, SourceHero } from '@/modules/storefront/source-detail'
+import { emptyWords, isForOthers, leftOutOf, shelfOf, UnknownKindLine } from '@/modules/storefront/source-shelf'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
 export const dynamic = 'error'
 
-/** How many Today cards a source's Featured shelf holds when the publisher chose none. */
-const FEATURED_FALLBACK = 6
-
 /**
- * What the Featured shelf holds: the publisher's `featuredApps` in their order, else the first listings that have
- * artwork to fill a card with. A card with no screenshot is the icon on the tint, which is a fallback rather than
- * a feature, so the fallback shelf takes only apps with screenshots and shows nothing when none has any.
+ * The app on the card across the page: the first the publisher features, else the first with screenshots to fill a card.
+ * One that nothing here can install leads nowhere, and a mature one would be a blur, so neither is ever the
+ * one. A silent source's pictures have mostly gone with it, so none is picked for it and its own has the icon.
  */
-function featuredOf(featuredApps: readonly string[], listings: readonly Listing[]): readonly Listing[] {
-  const chosen = featuredApps
-    .map((bundleId) => listings.find((listing) => listing.app.bundleId === bundleId))
-    .filter((listing) => listing !== undefined)
-  if (chosen.length > 0) {
-    return chosen
+function featuredOf(source: SourceDetail, listings: readonly Listing[]): Listing | undefined {
+  if (source.sensitive) {
+    return undefined
+  }
+  const installable = listings.filter((listing) => listing.kinds.length > 0 && listing.app.sensitive !== true)
+  const chosen = source.featuredApps.flatMap(
+    (bundleId) => installable.find((listing) => listing.app.bundleId === bundleId) ?? []
+  )
+  // Without a picture that loads and without a colour of its own a card would be an empty field.
+  const isSilent = source.isSilent
+  const first = chosen.find(
+    (listing) => listing.app.tint !== undefined || (!isSilent && (listing.app.screenshots?.length ?? 0) > 0)
+  )
+  if (isSilent) {
+    // Pictures that have gone would keep its icon off the card.
+    return first === undefined ? undefined : { ...first, app: { ...first.app, screenshots: [] } }
+  }
+  if (first !== undefined) {
+    return first
   }
 
-  return listings.filter((listing) => (listing.app.screenshots?.length ?? 0) > 0).slice(0, FEATURED_FALLBACK)
+  return installable.find((listing) => (listing.app.screenshots?.length ?? 0) > 0)
 }
 
 /**
  * One source's storefront. ADR 0004: every source page is the storefront.
  *
  * No `generateStaticParams`, per §7.2: the catalogue is a few hundred sources and tens of thousands of app pages,
- * and enumerating them would make every deploy reach the database before anything could serve. The page renders on
- * first request and is cached under `source:<slug>`.
+ * and enumerating them would make every deploy wait for all of them. The page renders the first time it is asked for
+ * and is kept until the next deployment (ADR 0048).
  */
 export async function generateMetadata(props: PageProps<'/[locale]/[store]/sources/[slug]'>): Promise<Metadata> {
   const params = await props.params
@@ -66,10 +80,7 @@ export async function generateMetadata(props: PageProps<'/[locale]/[store]/sourc
   })
 }
 
-/**
- * The source's front as the product page (§20.9): the tinted hero, then the body at the product page's rhythm — the notices, the ribbon, Featured, the description, News, Apps, Information, the
- * report link. A source with nothing in it shows the hero and one empty state.
- */
+/** The source's front: the header, then the body. A source with nothing in it shows the header and one empty state. */
 export default async function SourcePage(props: PageProps<'/[locale]/[store]/sources/[slug]'>) {
   const params = await props.params
   // Without this the first `getTranslations` opts the page out of static rendering, and §7.2's static shell is
@@ -83,64 +94,48 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
   }
 
   const store = storeOf(params.store)
-  const [listings, news, now] = await Promise.all([
-    catalog.listings(source.slug, store),
-    catalog.news(source.slug),
-    catalog.instant()
-  ])
-  // The feed's count under every store; what the store can install under one (ADR 0043).
-  const appCount = store === 'all' ? source.appCount : listings.length
-  const notices = source.trust === 'unverified' ? ['unverified', ...source.flags] : source.flags
+  const [shelf, news, now] = await Promise.all([shelfOf(source, store), catalog.news(source.slug), catalog.instant()])
+  const listings = shelf.listings
   const t = await getTranslations('source')
-  const words = await getTranslations('notices')
-  const format = await getFormatter()
+  const panel = await getTranslations('get')
 
-  /** The flags in the `notices` namespace's words, keyed by the flag `CONTEXT.md` fixes. */
-  const flagKeys: Record<string, string> = {
-    nsfw: 'flagNsfw',
-    tweaked: 'flagTweaked',
-    jailbreak: 'flagJailbreak'
-  }
-  // One sentence for everything the ribbon's Trust and Content badges need explaining (§9, 2026-09-07).
-  const labels = format.list(source.flags.map((flag) => words(flagKeys[flag] ?? flag)))
-  const sentence =
-    source.trust === 'unverified' && source.flags.length > 0
-      ? words('summaryBoth', { labels })
-      : source.trust === 'unverified'
-        ? words('summaryUnverified')
-        : source.flags.length > 0
-          ? words('summaryFlagged', { labels })
-          : undefined
+  // What everything in it is labelled, for the badges and for the one sentence that explains them (§9).
+  const labels = labelsOf({
+    flags: source.flags,
+    feedNsfw: source.sensitive,
+    beta: false,
+    kinds: [],
+    patreon: false
+  })
 
   const home = `/sources/${source.slug}`
   const hrefFor = (bundleId: string) => `${home}/apps/${encodeURIComponent(bundleId)}`
   const target: GetTarget = { kind: 'source', slug: source.slug, name: source.name }
   const resolved = resolvedSource(source)
-  const add = await getActions({ target, resolved, store })
-  const isAddable = isForStore(resolved, store)
+  const isElsewhere = isForOthers(shelf)
+  const add = await getActions({ target, resolved, store, ...(isElsewhere ? { usefulFor: shelf.usefulFor } : {}) })
+  const isAddable = !isElsewhere && isForStore(resolved, store)
+  const nothing = await emptyWords(source, shelf, store)
 
   return (
     <StorefrontChrome
       slug={source.slug}
       sourceName={source.name}
-      appCount={appCount}
+      appCount={shelf.count}
       section='home'
       tintStyle={tintStyle(source.tint)}
       hero={
         <SourceHero
           source={source}
           listings={listings}
-          appCount={appCount}
           actions={add.actions}
           note={add.note}
           barAction={add.barAction}
           share={
-            <ShareButton
-              tone='tint'
-              url={siteUrl(home)}
-              title={source.name}
-              label={t('share')}
-              copiedLabel={t('copiedLink')}
+            <CopyLinkButton
+              url={siteUrl(getPathname({ href: home, locale: params.locale }))}
+              label={panel('copyLink')}
+              copiedLabel={panel('copied')}
             />
           }
         />
@@ -149,25 +144,24 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
       <SourceDetailView
         source={source}
         listings={listings}
-        appCount={appCount}
+        appCount={shelf.count}
+        appsNote={
+          shelf.isUnknown ? <UnknownKindLine line={t('appsUnknownKind', { count: listings.length })} /> : undefined
+        }
+        leftOut={await leftOutOf(source, shelf, store)}
         store={store}
-        featured={featuredOf(source.featuredApps, listings)}
+        labels={labels}
+        featured={featuredOf(source, listings)}
         news={news}
         now={now}
         hrefFor={hrefFor}
         home={home}
         reportHref={reportHref(source.slug, source.feedUrl)}
-        notices={
-          sentence === undefined ? undefined : (
-            <NoticeGate notices={notices} dismissLabel={words('dismiss')}>
-              {sentence}
-            </NoticeGate>
-          )
-        }
+        notices={await labelNotice({ labels, about: 'source', isUnreviewed: source.trust === 'unverified' })}
         empty={
           <EmptyState
-            title={t('appsEmptyTitle')}
-            body={t('appsEmptyBody')}
+            title={nothing.title}
+            body={nothing.body}
             action={
               isAddable ? (
                 <GetButton target={target} resolved={resolved} label={t('addAnyway')} name={t('addAnyway')} />
@@ -178,13 +172,13 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
       />
       <JsonLd
         data={[
-          collection({
+          collection(params.locale, {
             path: home,
             name: source.name,
             description: source.subtitle ?? source.description ?? t('metaSource', { name: source.name }),
             items: appLinks(listings, `${home}/apps`)
           }),
-          breadcrumbs(await sourceTrail(source))
+          breadcrumbs(params.locale, await sourceTrail(source))
         ]}
       />
     </StorefrontChrome>

@@ -26,7 +26,7 @@ export function ProductBar(props: ProductBarProps) {
   return (
     <div
       data-slot='product-bar'
-      className='product-bar fixed inset-x-3 z-30 hidden items-center gap-2.5 rounded-full p-1.5 pe-3 text-foreground material-glass-thick phone:flex'
+      className='product-bar fixed inset-x-3 z-30 hidden items-center gap-2.5 rounded-full p-1.5 pe-3 text-foreground material-glass-thick phone:flex print:hidden!'
     >
       <BackLink
         {...props.back}

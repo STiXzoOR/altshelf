@@ -13,6 +13,7 @@
     "target": "esnext",
     "lib": ["esnext", "dom", "dom.iterable"],
     "strict": true,
+    "allowUnreachableCode": false,
     "noUncheckedIndexedAccess": true,
     "exactOptionalPropertyTypes": true,
     "useUnknownInCatchVariables": true,

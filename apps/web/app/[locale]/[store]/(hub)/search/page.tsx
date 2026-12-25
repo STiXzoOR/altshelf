@@ -43,7 +43,7 @@ export default async function SearchPage(props: PageProps<'/[locale]/[store]/sea
       <div data-slot='search-body' className='mx-auto max-w-(--measure) px-(--gutter) pt-4 pb-6 lg:pb-8'>
         {await SearchTab({ store })}
       </div>
-      <JsonLd data={[breadcrumbs([{ name: t('searchTitle'), path: SEARCH_HREF }])]} />
+      <JsonLd data={[breadcrumbs(params.locale, [{ name: t('searchTitle'), path: SEARCH_HREF }])]} />
     </HubChrome>
   )
 }

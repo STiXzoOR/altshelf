@@ -1,7 +1,6 @@
 import { createFormatter, createTranslator, type Formats, type Messages } from 'next-intl'
 import { FORMATS } from '../../i18n/formats.ts'
 import { type Locale, routing } from '../../i18n/routing.ts'
-import german from '../../messages/de.json' with { type: 'json' }
 import catalogue from '../../messages/en-GB.json' with { type: 'json' }
 
 /**
@@ -25,9 +24,11 @@ export const timeZone = 'UTC'
 /** What a caller asks `next-intl/server` for: a namespace of the request's locale, or of the one it names itself. */
 type Asked = string | { locale: string; namespace?: string }
 
-/** A partial catalogue over the default one, as `i18n/request.ts` lays it. */
+const catalogues = import.meta.glob<Record<string, object>>('../../messages/*.json', { eager: true, import: 'default' })
+
+/** A catalogue over the default one, as `i18n/request.ts` lays it. */
 function messagesIn(asked: string): Messages {
-  const translated: Record<string, object> = asked === 'de' ? german : {}
+  const translated = catalogues[`../../messages/${asked}.json`] ?? {}
 
   return Object.fromEntries(
     Object.entries(messages).map(([namespace, words]) => [namespace, { ...Object(words), ...translated[namespace] }])

@@ -47,8 +47,8 @@ appearance choice, the sensitive-content setting and dismissed notices. The side
 that exists, rather than the only preference in the system with its own storage mechanism.
 
 `SIDEBAR_WIDTH` becomes `260px`, the measured value from the Astro sidebar, replacing the registry's `16rem`.
-`SIDEBAR_WIDTH_MOBILE` and `SIDEBAR_WIDTH_ICON` stay as shipped. The `b` keyboard shortcut stays: it is client-side and
-costs nothing.
+`SIDEBAR_WIDTH_MOBILE` and `SIDEBAR_WIDTH_ICON` stay as shipped. The `b` keyboard shortcut stayed at first and went on
+2026-12-24: the sidebar never collapses, and the listener took the browser's own shortcut away on every page.
 
 Every divergence is recorded in `docs/ui-drift/sidebar.md` with file, line and reason, and
 `packages/ui/__tests__/components/sidebar.test.tsx` asserts the source contains neither `document.cookie` nor

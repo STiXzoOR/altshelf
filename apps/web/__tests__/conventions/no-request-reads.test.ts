@@ -48,8 +48,6 @@ const readsRequest = (text: string): boolean =>
 const MAY_READ: Record<string, string> = {
   'actions/submit-source.ts': 'a server action: it answers one POST from one reader, and the edge keeps no POST',
   'app/sw.ts': 'the service worker: it runs in the browser, and asks whether a request is the router’s',
-  'lib/api/respond.ts': 'the rate limit of the public API, given the request by a route handler',
-  'lib/cron-auth.ts': 'the check of the bearer secret, given the request by a route handler',
   'proxy.ts': 'chooses the language before the cache is asked, and only ever answers with a redirect'
 }
 
@@ -90,11 +88,10 @@ describe('a page depends on its address alone', () => {
 
   it('no page can reach a file that may, except by the action it posts to', () => {
     const importers = sources
-      .filter((source) => /['"][^'"]*\/(?:respond|cron-auth|proxy)(?:\.ts)?['"]/.test(source.text))
+      .filter((source) => /['"][^'"]*\/proxy(?:\.ts)?['"]/.test(source.text))
       .map((source) => source.file)
 
-    expect(importers.length).toBeGreaterThan(0)
-    expect(importers.filter((file) => !/^app\/api\/.*\/route\.ts$/.test(file))).toEqual([])
+    expect(importers).toEqual([])
     // The directive is what makes the import a reference to an address and not a part of the page.
     expect(sources.find((source) => source.file === 'actions/submit-source.ts')?.text).toMatch(/^'use server'$/m)
   })

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
 import { Footer } from '@/components/storefront/footer'
+import { LANGUAGES } from '@/i18n/routing'
 
 /**
  * `apps.apple.com`'s footer: the locale row, the small print, the links. From `sm` — a phone gets the settings sheet
@@ -12,10 +13,12 @@ const meta: Meta<typeof Footer> = {
   args: {
     note: 'AltShelf lists what third-party sources publish. Every download comes from the publisher.',
     localesLabel: 'Language',
-    locales: [
-      { label: 'English (UK)', href: '/', current: true },
-      { label: 'Deutsch', href: '/de' }
-    ],
+    locales: LANGUAGES.map((language) => ({
+      label: language.name,
+      href: '/',
+      locale: language.locale,
+      current: language.locale === 'en-GB'
+    })),
     linksLabel: 'More',
     links: [
       { label: 'About', href: '/about' },

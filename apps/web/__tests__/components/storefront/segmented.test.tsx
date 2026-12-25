@@ -105,7 +105,7 @@ describe('segmented', () => {
 
     // The thumb writes its depth into the list the ring writes, so the two paint together (`stylesheet.test.ts`). A
     // `shadow-*` or a `ring-0` for the pressed state would take the place of one of them.
-    expect(chosen).toHaveClass('aria-pressed:material-thumb', 'focus-visible:ring-[3px]', 'focus-visible:ring-ring/30')
+    expect(chosen).toHaveClass('aria-pressed:material-thumb', 'focus-visible:ring-2', 'focus-visible:ring-ring')
     expect(chosen.className).not.toMatch(/aria-pressed:(\S+:)?(ring|shadow)-/)
   })
 
@@ -129,6 +129,9 @@ describe('segmented', () => {
     // Where there is room for every segment it is no scroller, and clips nothing.
     expect(tray).toHaveClass('md:m-0', 'md:p-0', 'md:overflow-visible')
     expect(tray.contains(group)).toBe(true)
+    // The glass is as wide as its segments, and never narrower than the tray.
+    expect(group).toHaveClass('w-max', 'min-w-full')
+    expect(group).not.toHaveClass('w-full')
     // `flex-1` sets a zero basis, so `shrink-0` alone still lets five labels share the tray and overrun each
     // other: a segment grows from its own width instead.
     expect(view.container.querySelector('[data-slot="segmented-item"]')).toHaveClass('grow', 'shrink-0')

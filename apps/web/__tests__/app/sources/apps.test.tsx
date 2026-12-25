@@ -16,8 +16,8 @@ vi.mock('@/data/repository', async () => {
 
 const LOCALE = 'en-GB'
 
-const params = (slug = SLUG) => ({
-  params: Promise.resolve({ locale: LOCALE, store: 'all', slug }),
+const params = (slug = SLUG, store = 'all') => ({
+  params: Promise.resolve({ locale: LOCALE, store, slug }),
   searchParams: Promise.resolve({})
 })
 
@@ -36,6 +36,14 @@ describe("a source's apps", () => {
   it('titles the page for what it lists', async () => {
     render(await AppsPage(params()))
     expect(screen.getByRole('heading', { level: 1, name: 'Apps' })).toBeInTheDocument()
+  })
+
+  it('says whose apps they are, and leads back to the source', async () => {
+    const view = render(await AppsPage(params()), { device: 'phone' })
+    const title = view.container.querySelector<HTMLElement>('[data-slot="page-title"]')!
+
+    expect(title.querySelector('[data-slot="page-title-eyebrow"]')).toHaveTextContent('STiX Apps')
+    expect(within(title).getByRole('link', { name: 'Back' })).toHaveAttribute('href', `/sources/${SLUG}`)
   })
 
   it('keeps 28px between the columns of lockups, and no gap between rows the hairlines already part', async () => {
@@ -124,6 +132,53 @@ describe("a source's apps, searched in place", () => {
     render(await AppsPage(params()))
 
     expect(screen.getByText('No apps yet')).toBeInTheDocument()
+  })
+
+  it('shows apps of no known kind under a store too, and says that nobody knows', async () => {
+    const unknown = { ...DELTA, kinds: [] }
+    stubCatalog({
+      listings: (_slug: string, store: string) =>
+        Promise.resolve(
+          store === 'all' ? [unknown, { ...unknown, app: { ...DELTA.app, bundleId: 'com.two', name: 'Two' } }] : []
+        )
+    })
+    render(await AppsPage(params(SLUG, 'sidestore')))
+
+    expect(screen.getByText('AltShelf can’t tell which store installs these apps')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Delta/ })).toBeInTheDocument()
+  })
+
+  it('says under the list how many it left out because nobody knows which store installs them', async () => {
+    const ipa = { ...DELTA, kinds: ['ipa'] as const }
+    const unknown = { ...DELTA, kinds: [], app: { ...DELTA.app, bundleId: 'com.one', name: 'One' } }
+    stubCatalog({
+      listings: (_slug: string, store: string) => Promise.resolve(store === 'all' ? [ipa, unknown] : [ipa])
+    })
+    render(await AppsPage(params(SLUG, 'sidestore')))
+
+    expect(screen.getByText('AltShelf can’t tell which store installs 1 more')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Show every store' })).toBeInTheDocument()
+  })
+
+  it('says nothing of them under a search, whose count is not the source’s', async () => {
+    const ipa = { ...DELTA, kinds: ['ipa'] as const }
+    const unknown = { ...DELTA, kinds: [], app: { ...DELTA.app, bundleId: 'com.one', name: 'One' } }
+    stubCatalog({
+      listings: (_slug: string, store: string) => Promise.resolve(store === 'all' ? [ipa, unknown] : [ipa])
+    })
+    render(await AppsPage(params(SLUG, 'sidestore')), { searchParams: 'q=delta' })
+
+    expect(screen.getByRole('link', { name: /Delta/ })).toBeInTheDocument()
+    expect(screen.queryByText(/can’t tell which store installs/)).toBeNull()
+  })
+
+  it('says that nothing is for the reader’s store, and not that nothing was published', async () => {
+    const ipa = { ...DELTA, kinds: ['ipa'] as const }
+    stubCatalog({ listings: (_slug: string, store: string) => Promise.resolve(store === 'all' ? [ipa] : []) })
+    render(await AppsPage(params(SLUG, 'pal')))
+
+    expect(screen.getByText('Nothing here for AltStore PAL')).toBeInTheDocument()
+    expect(screen.queryByText('No apps yet')).toBeNull()
   })
 
   it('has no axe violations', async () => {

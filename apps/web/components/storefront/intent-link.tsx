@@ -25,9 +25,11 @@ type IntentLinkProps = Omit<React.ComponentProps<typeof Link>, 'href' | 'locale'
    * the focus back, where a reader on a keyboard would be sent to the top by every choice.
    */
   keepsFocus?: boolean
+  /** What a pointer, the focus or a finger asks for, instead of the page. For a press that may not lead there. */
+  onIntent?: (() => void) | undefined
 }
 
-export function IntentLink({ keepsFocus = false, ...props }: IntentLinkProps) {
+export function IntentLink({ keepsFocus = false, onIntent, ...props }: IntentLinkProps) {
   const linkRef = React.useRef<HTMLAnchorElement>(null)
   const isHere = keepsFocus && props['aria-current'] === 'page'
   const router = useRouter()
@@ -45,6 +47,10 @@ export function IntentLink({ keepsFocus = false, ...props }: IntentLinkProps) {
   }, [isHere, props.href])
 
   const prefetch = () => {
+    if (onIntent !== undefined) {
+      onIntent()
+      return
+    }
     if (prefetched.current !== props.href) {
       prefetched.current = props.href
       router.prefetch(props.href)

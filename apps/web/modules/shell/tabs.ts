@@ -1,5 +1,6 @@
 import { GameController03Icon, InternetAntenna02Icon, Layers01Icon, News01Icon } from '@hugeicons/core-free-icons'
 import type { TabItem } from '@/components/storefront/tab-bar'
+import type { CanonicalApp } from '@/data/hub-types'
 import type { AppList } from '@/modules/hub/list-address'
 
 /**
@@ -26,6 +27,14 @@ const TABS = [
   { id: 'games', href: GAMES_HREF, icon: GameController03Icon },
   { id: 'sources', href: '/sources', icon: InternetAntenna02Icon }
 ] as const
+
+/** The tab an app's pages are in: Games for what `/games` lists, by the category the index run decided. */
+export function appTab(app: Pick<CanonicalApp, 'category'>): HubTab {
+  return app.category === 'games' ? 'games' : 'apps'
+}
+
+/** Where a tab leads, for a page inside it that has to lead there too. */
+export const tabHref = (id: HubTab): string => TABS.find((tab) => tab.id === id)?.href ?? '/'
 
 /** `words` is the `hub` namespace's reader. A page outside all four passes `undefined` and lights none. */
 export function hubTabs(words: (key: HubTab) => string, current: HubTab | undefined): readonly TabItem[] {

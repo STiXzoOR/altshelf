@@ -8,10 +8,12 @@
 import { sources } from '@altshelf/db/repository/sources'
 import { handle } from '../database.ts'
 import { type SourceDetail, toSourceDetail } from '../types.ts'
+import { lastReachedOf } from './last-reached.ts'
 
 export async function sourceOf(slug: string): Promise<SourceDetail | null> {
   // `undefined` from the repository means no visible source: either nobody has that slug, or it is blocked. The
   // page cannot tell them apart, which is the point — a blocked source is not there.
-  const row = await sources.bySlug(handle(), slug)
-  return row === undefined ? null : toSourceDetail(row)
+  const db = handle()
+  const row = await sources.bySlug(db, slug)
+  return row === undefined ? null : toSourceDetail(row, await lastReachedOf(db, row))
 }

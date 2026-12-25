@@ -11,7 +11,7 @@
  */
 import type { AppClient } from './github-app.ts'
 import type { HealthRow } from './health.ts'
-import { escapeMarkdown } from './pull-request-body.ts'
+import { inline } from './pull-request-body.ts'
 
 /** Exactly §11.3's words, because it is how the issue is found again. */
 export const HEALTH_ISSUE_TITLE = 'Sources failing for 7 days'
@@ -33,7 +33,7 @@ export function healthIssueBody(rows: readonly HealthRow[], now: Date): string {
     '| --- | --- | --- | --- |',
     ...rows.map(
       (row) =>
-        `| \`${row.slug}\` | ${escapeMarkdown(row.error ?? 'unknown error')} | ${isoDate(row.lastChangedAt)} | ${SUGGESTION[row.action]} |`
+        `| \`${row.slug}\` | ${inline(row.error ?? 'unknown error')} | ${isoDate(row.lastChangedAt)} | ${SUGGESTION[row.action]} |`
     )
   ]
   return [

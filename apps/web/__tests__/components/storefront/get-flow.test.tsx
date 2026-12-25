@@ -41,6 +41,8 @@ const CARRIER = {
   name: 'STiX Apps',
   canonical: true,
   feedUrl: FEED,
+  hasPalApp: false,
+  hasOtherApp: true,
   kinds: ['ipa'],
   version: '1.7.1',
   downloadUrl: FILE,
@@ -60,7 +62,18 @@ const RESOLVED: ResolvedApp = {
   kind: 'app',
   name: 'Delta',
   pagePath: '/apps/com.rileytestut.Delta',
-  copies: [{ slug: 'stix', sourceName: 'STiX Apps', canonical: true, feedUrl: FEED, downloadUrl: FILE, kinds: ['ipa'] }]
+  copies: [
+    {
+      slug: 'stix',
+      sourceName: 'STiX Apps',
+      canonical: true,
+      feedUrl: FEED,
+      downloadUrl: FILE,
+      kinds: ['ipa'],
+      hasPalApp: false,
+      hasOtherApp: true
+    }
+  ]
 }
 
 const SOURCE: ResolvedSource = {
@@ -69,6 +82,7 @@ const SOURCE: ResolvedSource = {
   pagePath: '/sources/quantum',
   feedUrl: FEED,
   hasPalApp: true,
+  hasOtherApp: false,
   appCount: 10,
   trust: 'official'
 }
@@ -385,7 +399,7 @@ describe('a Get with a store chosen', () => {
 describe('a store that cannot install it', () => {
   // An archive over http, which Feather refuses. The row's kinds say that it could.
   const overHttp = { ...CARRIER, downloadUrl: 'http://cdn.example/delta.ipa' }
-  const refused = 'Delta can’t be installed with Feather. Pick another installer below.'
+  const refused = 'Delta can’t be installed with Feather. Pick another store below.'
 
   beforeEach(() => {
     server.use(http.get('*/api/v1/apps/:bundleId', () => HttpResponse.json({ app: { ...APP, carriers: [overHttp] } })))
@@ -477,7 +491,9 @@ describe('Opening a store', () => {
     await userEvent.click(get())
     await toast()
     vi.useFakeTimers()
-    act(() => vi.advanceTimersByTime(60_000))
+    act(() => {
+      vi.advanceTimersByTime(60_000)
+    })
     vi.useRealTimers()
 
     const link = screen.getByRole('link', { name: 'Get SideStore' })
@@ -554,9 +570,13 @@ describe('Opening a store', () => {
 
     vi.useFakeTimers()
     fireEvent.click(get())
-    act(() => vi.advanceTimersByTime(3900))
+    act(() => {
+      vi.advanceTimersByTime(3900)
+    })
     expect(get()).toHaveAttribute('aria-busy', 'true')
-    act(() => vi.advanceTimersByTime(200))
+    act(() => {
+      vi.advanceTimersByTime(200)
+    })
     expect(get()).not.toHaveAttribute('aria-busy', 'true')
   })
 
@@ -688,7 +708,11 @@ describe('a press that waits for its answer', () => {
 
   it('is taken back by a panel that opens on another app', async () => {
     // Its row says that SideStore takes it. Its copy says otherwise, so once pressed it opens the panel by itself.
-    const refused: ResolvedApp = { ...RESOLVED, name: 'Other', copies: [{ ...RESOLVED.copies[0]!, kinds: ['pal'] }] }
+    const refused: ResolvedApp = {
+      ...RESOLVED,
+      name: 'Other',
+      copies: [{ ...RESOLVED.copies[0]!, kinds: ['pal'], hasPalApp: true, hasOtherApp: false }]
+    }
     show(
       <>
         <GetButton target={appTarget(DELTA)} label='Get' />
@@ -860,15 +884,53 @@ describe('Add, for a source', () => {
     const dialog = await sheet('Add Quantum Source')
     await loaded(dialog)
 
-    // Feather refuses a source with an app from the marketplace in it.
-    expect(within(dialog).queryByRole('radio', { name: 'Feather' })).toBeNull()
-    expect(within(dialog).getAllByRole('radio')).toHaveLength(4)
+    // AltStore Classic, SideStore and Feather refuse a source with an app from the marketplace in it.
+    expect(within(dialog).getByRole('radio', { name: 'AltStore PAL' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('radio', { name: 'LiveContainer' })).toBeInTheDocument()
+    expect(within(dialog).getAllByRole('radio')).toHaveLength(2)
     expect(dialog).toHaveTextContent('Official · 10 apps')
     expect(within(dialog).getByRole('link', { name: 'Open in AltStore PAL' })).toHaveAttribute(
       'href',
       `altstore-pal://${ADD}`
     )
     expect(dialog).toHaveTextContent('AltShelf never hosts apps. Everything in it comes straight from the source.')
+  })
+
+  it('leaves PAL out of a source with an app that has no marketplace identifier', async () => {
+    show(<GetButton target={SOURCE_TARGET} resolved={{ ...SOURCE, hasPalApp: false, hasOtherApp: true }} label='Add' />)
+    await userEvent.click(get('Add Quantum Source'))
+    const dialog = await sheet('Add Quantum Source')
+    await loaded(dialog)
+
+    expect(within(dialog).queryByRole('radio', { name: 'AltStore PAL' })).toBeNull()
+    expect(within(dialog).getAllByRole('radio')).toHaveLength(4)
+  })
+
+  it('opens with the stores that take the source, and why, when the reader’s store would refuse it', async () => {
+    choose('classic')
+    show(<GetButton target={SOURCE_TARGET} resolved={SOURCE} label='Add' />)
+    await userEvent.click(get('Add Quantum Source'))
+    const dialog = await sheet('Add Quantum Source')
+    await loaded(dialog)
+
+    expect(openLink).not.toHaveBeenCalled()
+    expect(dialog).toHaveTextContent('can’t be installed with AltStore Classic. Pick another store below.')
+    expect(within(dialog).getAllByRole('radio')).toHaveLength(2)
+  })
+
+  it('says so, and points at nothing, when every store refuses the source an app is in', async () => {
+    choose('pal')
+    const refused: ResolvedApp = {
+      ...RESOLVED,
+      copies: [{ ...RESOLVED.copies[0]!, kinds: ['pal'], hasPalApp: true, hasOtherApp: true }]
+    }
+    show(<GetButton target={{ ...appTarget(DELTA), kinds: ['pal'] }} resolved={refused} label='Get' />)
+    await userEvent.click(get())
+    const dialog = await sheet()
+
+    expect(await within(dialog).findByText('No store can install this app from its source')).toBeInTheDocument()
+    expect(dialog).not.toHaveTextContent('Pick another store below')
+    expect(within(dialog).queryByRole('radio')).toBeNull()
   })
 
   it('leaves the picture of a mature source out, for its initial', async () => {
@@ -884,6 +946,22 @@ describe('Add, for a source', () => {
     await userEvent.click(get('Add Quantum Source'))
     await loaded(await sheet('Add Quantum Source'))
     expect(picture()).toBeNull()
+    expect(document.querySelector('[role="dialog"] [data-slot="get-head-icon"]')).toHaveTextContent('Q')
+  })
+
+  it('leaves it out where the panel asks for the source itself, as from a row', async () => {
+    const { kind, pagePath, ...rest } = SOURCE
+    const answer = { ...rest, slug: 'quantum', flags: [], health: 'healthy', apps: [] }
+    server.use(
+      http.get('*/api/v1/sources/quantum', () =>
+        HttpResponse.json({ source: { ...answer, iconUrl: 'https://cdn.example/quantum.png', sensitive: true } })
+      )
+    )
+    show(<GetButton target={SOURCE_TARGET} label='Add' />)
+    await userEvent.click(get('Add Quantum Source'))
+    await loaded(await sheet('Add Quantum Source'))
+
+    expect(document.querySelector('[role="dialog"] [data-slot="get-head-icon"] img')).toBeNull()
     expect(document.querySelector('[role="dialog"] [data-slot="get-head-icon"]')).toHaveTextContent('Q')
   })
 })
@@ -931,13 +1009,16 @@ describe('on a desktop', () => {
     expect(code).toHaveAttribute('src', `/api/qr?path=${encodeURIComponent('/apps/com.rileytestut.Delta')}`)
     // The words beside it say what it is.
     expect(code).toHaveAttribute('alt', '')
-    expect(dialog).toHaveTextContent('It opens Delta on AltShelf, ready to Get with the installer you use.')
+    expect(dialog).toHaveTextContent('It opens Delta on AltShelf, ready to Get with the store you use.')
     expect(dialog).toHaveTextContent('AltShelf never hosts apps. Delta comes straight from the STiX Apps source.')
   })
 
   it('names the store where only one takes the app, and offers no file of a PAL app', async () => {
     stubScreen(DESKTOP)
-    const pal: ResolvedApp = { ...RESOLVED, copies: [{ ...RESOLVED.copies[0]!, kinds: ['pal'] }] }
+    const pal: ResolvedApp = {
+      ...RESOLVED,
+      copies: [{ ...RESOLVED.copies[0]!, kinds: ['pal'], hasPalApp: true, hasOtherApp: false }]
+    }
     show(<GetButton target={{ ...appTarget(DELTA), kinds: ['pal'] }} resolved={pal} label='Get' />)
     await userEvent.click(get())
     const dialog = await sheet('Get Delta on your iPhone')
@@ -980,7 +1061,7 @@ describe('on a desktop', () => {
     const dialog = await sheet('Add Quantum Source')
 
     await waitFor(() =>
-      expect(dialog).toHaveTextContent('It opens Quantum Source on AltShelf, ready to Add to the installer you use.')
+      expect(dialog).toHaveTextContent('It opens Quantum Source on AltShelf, ready to Add to the store you use.')
     )
     expect(dialog.querySelector('[data-slot="get-code"]')).toHaveAttribute(
       'src',

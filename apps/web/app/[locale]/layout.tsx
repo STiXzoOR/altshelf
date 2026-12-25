@@ -21,6 +21,7 @@ import { QueryProvider } from '@/modules/hub/query-provider'
 import { AppUpdate } from '@/modules/shell/app-update'
 import { PreferenceScript } from '@/modules/shell/preference-script'
 import { SENSITIVE_MODES } from '@/modules/shell/preferences'
+import { TellLanguage } from '@/modules/shell/reader-language'
 import { StoreNews } from '@/modules/shell/store-news'
 import { Get } from '@/modules/storefront/get'
 import '../../styles/globals.css'
@@ -134,6 +135,7 @@ export default async function RootLayout(props: LayoutProps<'/[locale]'>) {
                   <Get loadsWhenIdle>{props.children}</Get>
                 </SerwistProvider>
                 <StoreNews />
+                <TellLanguage />
                 <AppUpdate revision={process.env.ALTSHELF_REVISION ?? ''} />
                 <DeferredImages />
                 <Toaster label={nav('notifications')} closeLabel={nav('close')} />

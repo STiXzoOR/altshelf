@@ -1,12 +1,14 @@
 'use client'
 
-import * as React from 'react'
+import type * as React from 'react'
 import { Search01Icon } from '@hugeicons/core-free-icons'
-import type { Flag, Listing, SourceView } from '@altshelf/constants/catalog'
+import { parseAsStringLiteral, useQueryState } from 'nuqs'
+import type { Listing, SourceView } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
 import { Button, buttonVariants } from '@altshelf/ui/components/button'
 import { cn } from '@altshelf/ui/lib/utils'
 import { EmptyState } from '@/components/storefront/empty-state'
+import { GetButton } from '@/components/storefront/get-flow'
 import { IntentLink } from '@/components/storefront/intent-link'
 import { SearchCard } from '@/components/storefront/search-card'
 import { SectionHeader } from '@/components/storefront/section-header'
@@ -14,7 +16,8 @@ import { Segmented } from '@/components/storefront/segmented'
 import { SourceRow } from '@/components/storefront/source-row'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 
-type Kind = 'all' | 'apps' | 'sources'
+/** One kind of result alone, or both, which the address leaves out. */
+const KIND = parseAsStringLiteral(['all', 'apps', 'sources']).withDefault('all')
 
 /** What a search for words has beside its apps. A list by category or by date has none of it. */
 interface SearchParts {
@@ -24,7 +27,6 @@ interface SearchParts {
   /** The nearest names, for when nothing holds the words. */
   closest: readonly Listing[]
   trustLabels: TrustLabels
-  flagLabels: Record<Flag, string>
   words: {
     show: string
     all: string
@@ -40,6 +42,14 @@ interface SearchParts {
   }
 }
 
+interface MoreParts {
+  label: string
+  pending: boolean
+  /** Why the rest did not come, when it did not. */
+  failure?: string | undefined
+  onMore: () => void
+}
+
 interface SearchResultsProps {
   results: readonly Listing[]
   /** For a screen reader alone: the App Store shows no count over its results, and neither does this. */
@@ -52,7 +62,7 @@ interface SearchResultsProps {
   revealLabel: string
   pending?: boolean
   /** The way to the rest, when the first page was not the whole answer. */
-  more?: { label: string; pending: boolean; onMore: () => void }
+  more?: MoreParts
   search?: SearchParts
   className?: string | undefined
 }
@@ -157,7 +167,8 @@ function KindSection(props: KindSectionProps) {
  * and can show one kind alone.
  */
 export function SearchResults(props: SearchResultsProps) {
-  const [chosen, setChosen] = React.useState<Kind>('all')
+  // In the address, so that the way back from a result finds it as it was.
+  const [chosen, setChosen] = useQueryState('show', KIND)
   const search = props.search
   const sources = search?.sources ?? []
   const hasBoth = props.results.length > 0 && sources.length > 0
@@ -176,7 +187,7 @@ export function SearchResults(props: SearchResultsProps) {
           <Segmented
             label={search.words.show}
             value={kind}
-            onValueChange={setChosen}
+            onValueChange={(next) => void setChosen(next)}
             options={[
               { value: 'all', label: search.words.all },
               { value: 'apps', label: search.words.showApps },
@@ -197,8 +208,20 @@ export function SearchResults(props: SearchResultsProps) {
       )}
 
       {props.more === undefined || kind === 'sources' ? null : (
-        <div data-slot='search-results-more' className='flex justify-center'>
-          <Button variant='pill' size='pill' disabled={props.more.pending} onClick={props.more.onMore}>
+        <div data-slot='search-results-more' className='flex flex-col items-center gap-2'>
+          {/* Always there, so that a reader is told when it has something to say. */}
+          <p aria-live='polite' className='text-callout text-muted-foreground empty:hidden'>
+            {props.more.failure}
+          </p>
+          <Button
+            variant='pill'
+            size='pill'
+            // Not `disabled`, which would put the focus on the page.
+            aria-busy={props.more.pending}
+            aria-disabled={props.more.pending}
+            className='aria-busy:opacity-60'
+            {...(props.more.pending ? {} : { onClick: props.more.onMore })}
+          >
             {props.more.label}
           </Button>
         </div>
@@ -214,8 +237,13 @@ export function SearchResults(props: SearchResultsProps) {
                   href={`/sources/${entry.source.slug}`}
                   appCountLabel={entry.appCountLabel}
                   trustLabels={search.trustLabels}
-                  flagLabels={search.flagLabels}
-                  addLabel={search.words.add}
+                  labelWords={props.labelWords}
+                  action={
+                    <GetButton
+                      target={{ kind: 'source', slug: entry.source.slug, name: entry.source.name }}
+                      label={search.words.add}
+                    />
+                  }
                   rule
                 />
               </li>

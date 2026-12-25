@@ -27,7 +27,7 @@ const SHORTEST_NAME = 3
 const LONGEST_NAME = 60
 
 /** The site's own words for a part of itself, which say nothing of what was looked for. */
-const OWN_WORDS = ['apps', 'sources', 'news', 'versions', 'categories', 'games', 'catalogue']
+const OWN_WORDS = new Set(['apps', 'sources', 'news', 'versions', 'categories', 'games', 'catalogue'])
 
 /** How an old site's pages end. */
 const FILE_ENDING = /\.(?:html?|php|aspx?)$/i
@@ -46,7 +46,7 @@ function decoded(part: string): string {
  * as spaces. An app's address ends in its bundle id, whose last part is most often its name.
  */
 export function wordsOf(pathname: string): string {
-  const last = pathname.split('/').findLast((part) => part !== '' && !OWN_WORDS.includes(part.toLowerCase())) ?? ''
+  const last = pathname.split('/').findLast((part) => part !== '' && !OWN_WORDS.has(part.toLowerCase())) ?? ''
   const words = decoded(last).replace(FILE_ENDING, '')
   const name = words.split('.').at(-1) ?? ''
 

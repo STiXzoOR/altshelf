@@ -9,15 +9,14 @@ const toastTop = (page: Page) =>
 const scrollTo = (page: Page, top: number) =>
   page.evaluate((to) => window.scrollTo({ top: to, behavior: 'instant' }), top)
 
-/** Shares the source, which copies its address and says so, and keeps the toast for as long as the test looks. */
-async function share(page: Page): Promise<void> {
-  // No share sheet and a clipboard that says yes, so that Share copies and says so, on any browser.
+/** Copies the source's address, which says so, and keeps the toast for as long as the test looks. */
+async function copyLink(page: Page): Promise<void> {
+  // A clipboard that says yes, on any browser.
   await page.addInitScript(() => {
-    Object.defineProperty(navigator, 'share', { value: undefined })
     Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => undefined } })
   })
   await page.goto('/sources/stix')
-  await page.getByRole('main').getByRole('button', { name: 'Share' }).first().tap()
+  await page.getByRole('main').getByRole('button', { name: 'Copy link' }).first().tap()
   await expect(page.locator('[data-slot="toast"]')).toBeVisible()
   // A finger on it, which keeps it for as long as the test looks.
   await page.locator('[data-slot="toast"]').dispatchEvent('pointerenter', { pointerType: 'mouse' })
@@ -38,7 +37,7 @@ test('the region the toasts stand in is off the screen until there is one, and w
 })
 
 test('a toast stands at the top of an app page, and under the product bar once that has come', async ({ page }) => {
-  await share(page)
+  await copyLink(page)
   const timelines = await page.evaluate(() => CSS.supports('animation-timeline: scroll()'))
   const bar = page.locator('[data-slot="product-bar"]:visible')
 
@@ -105,9 +104,12 @@ const isUppermost = (page: Page) =>
 
 /** Safari paints the page flat behind its bars while any popover is open, and the toasts' region need not be one. */
 test('a toast is a plain part of the page, and goes over a sheet for as long as one is open', async ({ page }) => {
-  await share(page)
+  await copyLink(page)
   await expect.poll(() => isUppermost(page)).toBe(true)
   expect(await isInTopLayer(page)).toBe(false)
+  const words = await page.locator('[data-slot="toast-title"]').innerText()
+  // It is read out once, a moment after it shows. What is watched for from here on is a second time.
+  await expect(page.locator('[aria-live="polite"][data-ui-sdk-announcer]')).toHaveText(words)
   await page.evaluate(() => {
     const seen = window as unknown as { read: string[] }
     seen.read = []
@@ -119,7 +121,6 @@ test('a toast is a plain part of the page, and goes over a sheet for as long as 
     })
     document.querySelector('[data-slot="toast"]')?.setAttribute('data-first', '')
   })
-  const words = await page.locator('[data-slot="toast-title"]').innerText()
 
   await page.getByRole('main').getByRole('button', { name: /^Get/ }).first().tap()
   await expect(page.getByRole('dialog')).toBeVisible()
@@ -138,7 +139,7 @@ test('a toast is a plain part of the page, and goes over a sheet for as long as 
 })
 
 test('F6 goes to a toast on the page', async ({ page }) => {
-  await share(page)
+  await copyLink(page)
   expect(await isInTopLayer(page)).toBe(false)
   await page.keyboard.press('F6')
 

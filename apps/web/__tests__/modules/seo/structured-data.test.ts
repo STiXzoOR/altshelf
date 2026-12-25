@@ -113,7 +113,7 @@ describe('an app', () => {
 describe('a list', () => {
   it('is a page about its items, each at its own address and in the page’s order', () => {
     expect(
-      collection({
+      collection('en-GB', {
         path: '/games',
         name: 'Games',
         description: 'Every game.',
@@ -139,7 +139,7 @@ describe('a list', () => {
 
   it('names an item once, and not every one of a thousand', () => {
     const items = Array.from({ length: 1000 }, (_, index) => ({ name: 'An app', path: `/apps/${index % 500}` }))
-    const list = collection({ path: '/games', name: 'Games', description: 'Every game.', items })
+    const list = collection('en-GB', { path: '/games', name: 'Games', description: 'Every game.', items })
 
     expect(list.mainEntity.itemListElement).toHaveLength(48)
     expect(new Set(list.mainEntity.itemListElement.map((item) => item.url)).size).toBe(48)
@@ -149,7 +149,7 @@ describe('a list', () => {
 describe('the way to a page', () => {
   it('begins at the site and ends at the page', () => {
     expect(
-      breadcrumbs([
+      breadcrumbs('en-GB', [
         { name: 'Sources', path: '/sources' },
         { name: 'STiX', path: '/sources/stix' }
       ])

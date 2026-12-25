@@ -1,15 +1,13 @@
-import { getFormatter, getTranslations } from 'next-intl/server'
-import type { AppView, Flag, Listing } from '@altshelf/constants/catalog'
+import { getFormatter, getLocale, getTranslations } from 'next-intl/server'
+import type { AppView, Listing } from '@altshelf/constants/catalog'
 import { JsonLd } from '@/components/json-ld'
 import { CategoryChip } from '@/components/storefront/category-chip'
 import { EmptyState } from '@/components/storefront/empty-state'
-import type { HealthLabels } from '@/components/storefront/health-dot'
 import { HeroCarousel } from '@/components/storefront/hero-carousel'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
 import { SectionHeader } from '@/components/storefront/section-header'
 import { Shelf } from '@/components/storefront/shelf'
 import { SourceCard } from '@/components/storefront/source-card'
-import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
 import type { CategoryScope } from '@/data/hub-types'
 import { categoryHref, categoryKey, listedCategories } from '@/modules/hub/categories'
@@ -20,7 +18,9 @@ import { collection } from '@/modules/seo/structured-data'
 import { appLinks } from '@/modules/seo/trails'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
+import { shelfWordsOf } from '@/modules/shell/shelf-words'
 import { EMULATORS_HREF, GAMES_HREF, GAMES_LIST } from '@/modules/shell/tabs'
+import { healthLabelsOf, trustLabelsOf } from '@/modules/storefront/trust-words'
 
 /** The canonical page for an app. The bundle id is encoded: feeds publish ids with characters a path must escape. */
 const hrefFor = (bundleId: string): string => `/apps/${encodeURIComponent(bundleId)}`
@@ -76,10 +76,12 @@ export async function AppsFront(props: AppsFrontProps) {
     isWhole ? catalogue.topSources(TOP_SOURCES, store) : [],
     isWhole ? catalogue.news(NEWS_ITEMS, store) : []
   ])
+  const locale = await getLocale()
   const t = await getTranslations('hub')
   const words = await getTranslations('app')
   const source = await getTranslations('source')
-  const labels = await getTranslations('labels')
+  const labelWords = labelWordsOf(await getTranslations('labels'))
+  const shelfWords = shelfWordsOf(t)
   const notices = await getTranslations('notices')
   const format = await getFormatter()
 
@@ -108,22 +110,8 @@ export async function AppsFront(props: AppsFrontProps) {
     )
   }
 
-  const trustLabels: TrustLabels = {
-    official: source('trustOfficial'),
-    developer: source('trustDeveloper'),
-    community: source('trustCommunity'),
-    unverified: source('trustUnverified')
-  }
-  const healthLabels: HealthLabels = {
-    healthy: source('healthHealthy'),
-    degraded: source('healthDegraded'),
-    unreachable: source('healthUnreachable')
-  }
-  const flagLabels: Record<Flag, string> = {
-    nsfw: notices('flagNsfw'),
-    tweaked: notices('flagTweaked'),
-    jailbreak: notices('flagJailbreak')
-  }
+  const trustLabels = trustLabelsOf(source)
+  const healthLabels = healthLabelsOf(source)
 
   // On a page about one category its name says nothing about a card.
   const eyebrowFor = (listing: Listing): string =>
@@ -133,7 +121,8 @@ export async function AppsFront(props: AppsFrontProps) {
 
   const columns = {
     getLabel: source('get'),
-    labelWords: labelWordsOf(labels),
+    labelWords,
+    shelfWords,
     revealLabel: notices('reveal'),
     hrefFor
   }
@@ -147,8 +136,11 @@ export async function AppsFront(props: AppsFrontProps) {
           label={t('shelfFeatured')}
           eyebrowFor={eyebrowFor}
           hrefFor={hrefFor}
-          labelWords={labelWordsOf(labels)}
+          labelWords={labelWords}
           actionLabel={source('get')}
+          shelfWords={shelfWords}
+          pagesLabel={t('pages')}
+          pageLabel={(page) => t('pageNumber', { page })}
           revealLabel={notices('reveal')}
           // 45 under the card to the next shelf's title, as the Apps and grouping dumps both have: 15 here and the 30
           // between sections.
@@ -205,7 +197,7 @@ export async function AppsFront(props: AppsFrontProps) {
       {topSources.length === 0 ? null : (
         <section aria-label={t('shelfStart')} className={BELOW_FOLD}>
           <SectionHeader title={t('shelfStart')} href='/sources' linkLabel={t('seeAll')} level={2} />
-          <Shelf label={t('shelfStart')} columns={CHART_COLUMNS} gap={CHART_GAP}>
+          <Shelf label={t('shelfStart')} words={shelfWords} columns={CHART_COLUMNS} gap={CHART_GAP}>
             {topSources.map((entry) => (
               <div key={entry.slug}>
                 <SourceCard
@@ -214,7 +206,7 @@ export async function AppsFront(props: AppsFrontProps) {
                   appCountLabel={source('appCount', { count: entry.appCount })}
                   trustLabels={trustLabels}
                   healthLabels={healthLabels}
-                  flagLabels={flagLabels}
+                  labelWords={labelWords}
                   actionLabel={t('view')}
                 />
               </div>
@@ -245,7 +237,7 @@ export async function AppsFront(props: AppsFrontProps) {
       {news.length === 0 ? null : (
         <section aria-label={t('shelfHappening')} className={BELOW_FOLD}>
           <SectionHeader title={t('shelfHappening')} href='/news' linkLabel={t('seeAll')} level={2} />
-          <Shelf label={t('shelfHappening')} columns={NEWS_COLUMNS}>
+          <Shelf label={t('shelfHappening')} words={shelfWords} columns={NEWS_COLUMNS}>
             {news.map((item) => (
               <div key={`${item.sourceSlug}-${item.id}`}>
                 <NewsTile item={item} source={item.source} listing={item.listing} level={3} />
@@ -256,7 +248,7 @@ export async function AppsFront(props: AppsFrontProps) {
       )}
       <JsonLd
         data={[
-          collection({
+          collection(locale, {
             path: isWhole ? '/apps' : GAMES_HREF,
             name: isWhole ? t('browseTitle') : t('games'),
             description: isWhole ? t('browseLede') : t('gamesLede'),

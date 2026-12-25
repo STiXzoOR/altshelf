@@ -1,6 +1,5 @@
-import { notFound } from 'next/navigation'
 import { OG_SIZE } from '@/modules/hub/og-address'
-import { renderOgCard } from '@/modules/hub/og-image'
+import { renderCard } from '@/modules/hub/og-image'
 import { appCard } from '@/modules/hub/og-subjects'
 
 export const size = OG_SIZE
@@ -13,10 +12,6 @@ interface ImageProps {
 /** The card behind a link to an app, whoever carries it. */
 export default async function Image(props: ImageProps) {
   const params = await props.params
-  const card = await appCard(params.locale, decodeURIComponent(params.bundleId))
-  if (card === null) {
-    notFound()
-  }
 
-  return renderOgCard(card)
+  return renderCard(params.locale, (locale) => appCard(locale, decodeURIComponent(params.bundleId)))
 }

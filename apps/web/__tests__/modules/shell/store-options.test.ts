@@ -58,9 +58,9 @@ describe('the words for each store', () => {
       'every store'
     ])
     expect([de.settings.storeAll, de.settings.storeConnective, de.settings.storeAny]).toEqual([
-      'Jeder Store',
+      'Alle Stores',
       'für',
-      'jeden Store'
+      'alle Stores'
     ])
   })
 

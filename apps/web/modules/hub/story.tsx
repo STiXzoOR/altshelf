@@ -85,7 +85,7 @@ function MoreRow(props: MoreProps) {
   return (
     <IntentLink
       href={storyHref(item.sourceSlug, item.id)}
-      className='group/row flex min-h-14 items-center gap-3.5 rounded-xs py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/30'
+      className='group/row flex min-h-14 items-center gap-3.5 rounded-xs py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring'
     >
       <span
         data-slot='story-row-tile'
@@ -151,7 +151,7 @@ export function Story(props: StoryProps) {
             href='/news'
             label={t('news')}
             isNamed
-            className='-ms-1.5 inline-flex min-h-11 items-center gap-1 rounded-xs text-body font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/30'
+            className='-ms-1.5 inline-flex min-h-11 items-center gap-1 rounded-xs text-body font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
           />
           {view.dateLabel === '' ? null : (
             <p className='text-callout font-semibold tracking-[0.02em] text-muted-foreground uppercase'>
@@ -160,13 +160,15 @@ export function Story(props: StoryProps) {
           )}
           <h1
             dir='auto'
+            // The publisher's words, in a language nobody named.
+            lang=''
             className='max-w-full text-4xl/[1.1] font-bold tracking-tight text-balance break-words phone:text-large-title'
           >
             {item.title}
           </h1>
           <IntentLink
             href={`/sources/${item.sourceSlug}`}
-            className='flex min-h-11 items-center gap-2.5 rounded-xs text-title-3 font-semibold outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/30'
+            className='flex min-h-11 items-center gap-2.5 rounded-xs text-title-3 font-semibold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
           >
             <span className='size-8 shrink-0'>
               <SourceIcon source={calmSource(item.source)} />
@@ -187,7 +189,7 @@ export function Story(props: StoryProps) {
         {item.caption === undefined && page === undefined ? null : (
           <div className='grid max-w-[65ch] justify-items-start gap-3'>
             {item.caption === undefined ? null : (
-              <p data-slot='story-words' dir='auto' className='text-lg/relaxed break-words whitespace-pre-line'>
+              <p data-slot='story-words' dir='auto' lang='' className='text-lg/relaxed break-words whitespace-pre-line'>
                 {item.caption}
               </p>
             )}
@@ -196,7 +198,7 @@ export function Story(props: StoryProps) {
                 href={page}
                 // A third party's page: it is not told who sent the reader, and cannot reach back.
                 rel='noopener noreferrer'
-                className='inline-flex min-h-11 items-center gap-1 rounded-xs text-body font-medium text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/30'
+                className='inline-flex min-h-11 items-center gap-1 rounded-xs text-body font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring'
               >
                 {t('storyRead', { source: item.sourceName })}
                 <Icon icon={ArrowUpRight01Icon} size={18} strokeWidth={2} />

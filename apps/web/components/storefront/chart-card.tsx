@@ -29,8 +29,10 @@ interface ChartCardProps {
   name: string
   /** One line under the name: a subtitle, or how many apps a source carries. */
   line?: React.ReactNode
-  /** One more line under it, for a component that needs one: a source's trust and flags. */
+  /** One more line under it, for a component that needs one: a source's trust. */
   meta?: React.ReactNode
+  /** What it is labelled, under both. */
+  labels?: React.ReactNode
   /** The position in the chart. */
   rank?: number | undefined
   /** The pill's words. A label, not a control: the card is the link. */
@@ -65,7 +67,7 @@ export function ChartCard(props: ChartCardProps) {
       {...data}
       href={props.href}
       className={cn(
-        'group/chart block h-full rounded-2xl outline-none focus-visible:ring-3 focus-visible:ring-ring/30',
+        'group/chart block h-full rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring',
         props.className
       )}
     >
@@ -97,6 +99,7 @@ export function ChartCard(props: ChartCardProps) {
               {props.meta}
             </p>
           )}
+          {props.labels}
         </div>
         <span data-slot='chart-card-action' className={cn(buttonVariants({ variant: 'pill', size: 'pill' }), ACTION)}>
           {props.actionLabel}

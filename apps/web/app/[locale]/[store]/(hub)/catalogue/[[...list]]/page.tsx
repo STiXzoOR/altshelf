@@ -83,13 +83,13 @@ export default async function CataloguePage(props: PageProps<'/[locale]/[store]/
       </div>
       <JsonLd
         data={[
-          collection({
+          collection(params.locale, {
             path: canonicalOf(CATALOGUE_LIST, place),
             name: title,
             description: t('catalogueLede'),
             items: appLinks(apps.listings)
           }),
-          breadcrumbs([{ name: title, path: CATALOGUE_LIST.path }])
+          breadcrumbs(params.locale, [{ name: title, path: CATALOGUE_LIST.path }])
         ]}
       />
     </HubChrome>

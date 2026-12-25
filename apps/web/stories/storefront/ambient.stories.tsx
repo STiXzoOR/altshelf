@@ -17,7 +17,12 @@ const meta: Meta<typeof Ambient> = {
   title: 'Storefront/Ambient',
   component: Ambient,
   parameters: { layout: 'fullscreen' },
-  args: { washes: [washOf(DELTA), washOf(CLIP)], label: 'Featured' },
+  args: {
+    washes: [washOf(DELTA), washOf(CLIP)],
+    label: 'Featured',
+    words: { previous: 'Scroll back', next: 'Scroll forward' },
+    dots: { label: 'Pages', pages: ['Page 1', 'Page 2'] }
+  },
   decorators: [
     (Story) => (
       <div className='relative isolate flex min-h-svh'>

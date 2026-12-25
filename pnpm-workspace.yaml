@@ -9,6 +9,8 @@ packages:
 catalog:
   '@changesets/changelog-github': 2.0.1
   '@changesets/cli': 3.2.0
+  # The lint rules we did not think of, under our own (oxlint.config.ts).
+  '@cloudflare/oxlint-config': 0.3.0
   '@commitlint/cli': 21.3.0
   '@commitlint/config-conventional': 21.3.0
   '@google/design.md': 0.5.0
@@ -46,6 +48,7 @@ catalog:
   '@types/culori': 4.0.1
   # The major follows `.node-version`: the types of a later Node would let code compile that Node 24 cannot run.
   '@types/node': 24.19.5
+  '@types/opentype.js': 1.3.10
   '@types/picomatch': 4.0.3
   '@types/react': 19.3.4
   '@types/react-dom': 19.3.0
@@ -80,6 +83,9 @@ catalog:
   next-themes: 0.4.6
   next: 16.5.3
   octokit: 5.0.7
+  # Draws the wordmark's outlines from its font, in a script; no page loads it. Its types are of the last major, which
+  # differs in none of the four calls the script makes.
+  opentype.js: 2.0.2
   oxfmt: 0.84.0
   oxlint-tsgolint: 7.1.2000
   oxlint: 1.99.0

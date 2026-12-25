@@ -49,6 +49,14 @@ afterEach(() => {
 
 const kept = () => new KeptPages({ keepAsset: async () => {} })
 
+const HERE = 'https://altshelf.app/apps'
+const answered = (response: Response, state: object) => ({
+  response,
+  state,
+  request: new Request(HERE),
+  event: new Event('fetch')
+})
+
 describe('a store switch', () => {
   it('drops every kept page', async () => {
     const forgetting = kept().forget()
@@ -61,21 +69,21 @@ describe('a store switch', () => {
   it('keeps no page that was asked for before it, however late the answer comes', async () => {
     const pages = kept()
     const state = {}
-    pages.handlerWillStart({ state })
+    await pages.handlerWillStart({ state })
     const forgetting = pages.forget()
     finishDropping()
     await forgetting
 
-    expect(await pages.cacheWillUpdate({ response: page(), state })).toBeNull()
+    expect(await pages.cacheWillUpdate(answered(page(), state))).toBeNull()
   })
 
   it('keeps one asked for after it, once the old ones are gone', async () => {
     const pages = kept()
     const forgetting = pages.forget()
     const state = {}
-    pages.handlerWillStart({ state })
+    await pages.handlerWillStart({ state })
     const order: string[] = []
-    const keeping = pages.cacheWillUpdate({ response: page(), state }).then((response) => {
+    const keeping = pages.cacheWillUpdate(answered(page(), state)).then((response) => {
       order.push('kept')
       return response
     })
@@ -91,7 +99,7 @@ describe('a store switch', () => {
   it('shows none of the old ones while they go', async () => {
     const pages = kept()
     const state = {}
-    pages.handlerWillStart({ state })
+    await pages.handlerWillStart({ state })
     void pages.forget()
     finishDropping()
 
@@ -103,12 +111,12 @@ describe('a page that came for another store than the kept ones', () => {
   it('goes alone, and is not kept if it was still on its way', async () => {
     const pages = kept()
     const state = {}
-    pages.handlerWillStart({ state })
+    await pages.handlerWillStart({ state })
     await pages.forget('/apps')
 
     expect(gone).toEqual(['/apps'])
     expect(dropped).toEqual([])
-    expect(await pages.cacheWillUpdate({ response: page(), state })).toBeNull()
+    expect(await pages.cacheWillUpdate(answered(page(), state))).toBeNull()
   })
 })
 
@@ -116,7 +124,7 @@ describe('a kept page', () => {
   it('is shown with everything it needs', async () => {
     const pages = kept()
     const state = {}
-    pages.handlerWillStart({ state })
+    await pages.handlerWillStart({ state })
     const shown = await pages.cachedResponseWillBeUsed({ cachedResponse: page(), state })
 
     expect(await shown?.text()).toBe(HTML)
@@ -126,7 +134,7 @@ describe('a kept page', () => {
     assets.clear()
     const pages = kept()
     const state = {}
-    pages.handlerWillStart({ state })
+    await pages.handlerWillStart({ state })
 
     expect(await pages.cachedResponseWillBeUsed({ cachedResponse: page(), state })).toBeNull()
     expect(await pages.cachedResponseWillBeUsed({ cachedResponse: undefined, state })).toBeNull()
@@ -141,16 +149,68 @@ describe('a kept page', () => {
       }
     })
 
-    await expect(pages.cacheDidUpdate({ newResponse: page(), event: new Event('fetch') })).resolves.toBeUndefined()
+    const state = {}
+    await pages.handlerWillStart({ state })
+
+    expect(await pages.cacheWillUpdate(answered(page(), state))).toBeInstanceOf(Response)
     expect(asked).toEqual(['/_next/static/chunks/a.js?dpl=run-1'])
   })
 
   it('is not kept when the answer is an error', async () => {
     const pages = kept()
     const state = {}
-    pages.handlerWillStart({ state })
+    await pages.handlerWillStart({ state })
 
-    expect(await pages.cacheWillUpdate({ response: new Response('', { status: 500 }), state })).toBeNull()
+    expect(await pages.cacheWillUpdate(answered(new Response('', { status: 500 }), state))).toBeNull()
+  })
+})
+
+describe('a newer copy of a kept page', () => {
+  const NEWER = HTML.replaceAll('run-1', 'run-2').replace('a.js', 'b.js')
+  const newer = () => {
+    const response = new Response(NEWER, { headers: { 'content-type': 'text/html' } })
+    Object.defineProperty(response, 'type', { value: 'basic' })
+    return response
+  }
+  const keepOld = () => {
+    const stub = globalThis.caches as unknown as { match: (key: string) => Promise<Response | undefined> }
+    const files = stub.match
+    stub.match = async (key) => (key === HERE ? page() : files(key))
+  }
+
+  it('is written once its files are there', async () => {
+    keepOld()
+    const pages = new KeptPages({
+      keepAsset: async () => {
+        assets.add('https://altshelf.app/_next/static/chunks/b.js')
+      }
+    })
+    const state = {}
+    await pages.handlerWillStart({ state })
+
+    expect(await pages.cacheWillUpdate(answered(newer(), state))).toBeInstanceOf(Response)
+  })
+
+  it('does not take the place of one that is whole while a file of its own is missing', async () => {
+    keepOld()
+    const pages = kept()
+    const state = {}
+    await pages.handlerWillStart({ state })
+
+    expect(await pages.cacheWillUpdate(answered(newer(), state))).toBeNull()
+  })
+
+  it('is not kept where the store changed while its files came', async () => {
+    const pages: KeptPages = new KeptPages({
+      keepAsset: async () => {
+        void pages.forget()
+        finishDropping()
+      }
+    })
+    const state = {}
+    await pages.handlerWillStart({ state })
+
+    expect(await pages.cacheWillUpdate(answered(page(), state))).toBeNull()
   })
 })
 
@@ -192,7 +252,6 @@ describe('a kept page that was shown', () => {
 })
 
 describe('a kept page from another deployment', () => {
-  const HERE = 'https://altshelf.app/apps'
   const keep = (html: string | undefined) => {
     const stub = globalThis.caches as unknown as { match: (key: string) => Promise<Response | undefined> }
     const files = stub.match

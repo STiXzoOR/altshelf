@@ -1,5 +1,5 @@
 /**
- * What a submission may say: the patterns, the limit and the words of each refusal.
+ * What a submission may say: the patterns, the limit and the name of each refusal, whose words are in the messages.
  *
  * Said once, for the two that read them. `schema.ts` is the server's and has the last word; `check.ts` is the
  * browser's, which has no schema library to run.
@@ -19,8 +19,8 @@ export const RELATIONSHIPS = ['developer', 'community', 'found'] as const
 export const NOTES_LIMIT = 500
 
 export const REFUSALS = {
-  url: 'must be an HTTPS address, like https://example.com/source.json',
-  handle: 'must be a GitHub username on its own, without @ or a link',
-  relationship: 'choose one',
-  notes: 'must be five hundred characters or fewer'
+  url: 'urlInvalid',
+  handle: 'handleInvalid',
+  relationship: 'relationshipInvalid',
+  notes: 'notesInvalid'
 } as const

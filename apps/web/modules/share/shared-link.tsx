@@ -37,7 +37,7 @@ async function lookUp(): Promise<Outcome> {
   if (!answer.ok) {
     return { kind: 'failed' }
   }
-  const ids: SourceIds = await answer.json()
+  const ids = (await answer.json()) as SourceIds
   const path = sharedSource(address, ids.sources)
   if (path !== undefined) {
     return { kind: 'found', path }

@@ -29,7 +29,7 @@ const PAGES = [
   {
     path: '/apps/com.rileytestut.Delta/versions',
     name: 'the canonical version history',
-    heading: 'Version history'
+    heading: 'Version History'
   },
   { path: '/sources/stix', name: 'the source storefront', heading: 'STiX Apps' },
   { path: '/sources/stix/apps', name: 'the apps list', heading: 'Apps' },
@@ -37,7 +37,7 @@ const PAGES = [
   {
     path: '/sources/stix/apps/com.rileytestut.Delta/versions',
     name: 'the version history',
-    heading: 'Version history'
+    heading: 'Version History'
   },
   { path: '/sources/stix/news', name: 'the news page', heading: 'News' }
 ]
@@ -133,19 +133,66 @@ const inOrder = (headings: readonly string[], wanted: readonly string[]): readon
       return match === undefined ? [] : [match]
     })
 
+/** The seeded catalogue's pictures are at addresses that do not exist, so a test that looks at them answers for them. */
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+  'base64'
+)
+
 test('the app page is the product page, in the order §19.7 fixes', async ({ page }) => {
+  await page.route(/_next\/image|\.(png|jpe?g|webp)$/, (route) =>
+    route.fulfill({ contentType: 'image/png', body: PIXEL })
+  )
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/apps/com.rileytestut.Delta')
   const hero = page.locator('[data-slot="hero"]')
 
   await expect(hero.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible()
   await expect(hero.getByRole('button', { name: 'Get' })).toBeVisible()
-  await expect(hero.getByRole('button', { name: 'Share' })).toBeVisible()
+  await expect(hero.getByRole('button', { name: 'Copy link' })).toBeVisible()
   await expect(page.locator('[data-slot="ribbon"]').first()).toBeVisible()
   await expect(page.locator('[data-slot="screenshots"]')).toBeVisible()
 
-  const wanted = ['What’s New', 'Available from', 'Information', 'More from STiX Apps']
+  const wanted = ['Preview', 'What’s New', 'About', 'Available from', 'Information', 'More from STiX Apps']
   expect(inOrder(await page.getByRole('heading', { level: 2 }).allTextContents(), wanted)).toEqual(wanted)
+})
+
+test('a screenshot that cannot be had leaves the page, and Preview with the last of them', async ({ page }) => {
+  await page.route(/_next\/image|\.(png|jpe?g|webp)$/, (route) => route.fulfill({ status: 404 }))
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.goto('/apps/com.rileytestut.Delta')
+
+  await expect(page.locator('[data-slot="screenshots"]')).toBeHidden()
+  await expect(page.getByRole('heading', { level: 2, name: 'What’s New' })).toBeVisible()
+})
+
+test('on a desktop, Version History opens a dialog over the app page and Escape returns to it', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/apps/com.rileytestut.Delta')
+  const link = page.getByRole('link', { name: /^Version History/ })
+  await link.click()
+
+  const dialog = page.getByRole('dialog', { name: 'Version History' })
+  await expect(dialog.locator('[data-slot="version-list"] > li').first()).toBeVisible()
+  await expect(page).toHaveURL(/\/apps\/com\.rileytestut\.Delta$/)
+
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeHidden()
+  await expect(link).toBeFocused()
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+
+  test('Version History pushes a page with a back button', async ({ page }) => {
+    await page.goto('/apps/com.rileytestut.Delta')
+    await page.getByRole('link', { name: /^Version History/ }).tap()
+
+    await expect(page).toHaveURL(/\/versions$/)
+    await expect(page.getByRole('heading', { level: 1, name: 'Version History' })).toBeVisible()
+    await page.getByRole('main').getByRole('link', { name: 'Back' }).tap()
+    await expect(page).toHaveURL(/\/apps\/com\.rileytestut\.Delta$/)
+  })
 })
 
 test('the home is Today: a story first, an app beside a source’s picks, then what is new and the spotlight', async ({
@@ -192,9 +239,11 @@ test('the source page opens as the product page, and shelves its sections in ord
   await expect(hero.getByRole('heading', { level: 1, name: 'STiX Apps' })).toBeVisible()
   await expect(hero.getByRole('button', { name: 'Add STiX Apps' })).toBeVisible()
   await expect(page.locator('[data-slot="ribbon"]').first()).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Featured' })).toBeVisible()
+  const card = page.locator('[data-slot="editorial-card"]')
+  await expect(card).toHaveCount(1)
+  await expect(card).toContainText('STiX Apps')
 
-  const wanted = ['News', 'Apps', 'Information']
+  const wanted = ['Apps', 'News', 'Information']
   expect(inOrder(await page.getByRole('heading', { level: 2 }).allTextContents(), wanted)).toEqual(wanted)
 })
 
@@ -220,20 +269,29 @@ test('on a phone a source’s app page keeps the tab bar, with Sources lit', asy
 test('the directory filters by trust through the address and pages beyond its end gracefully', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/sources')
-  await expect(page.getByRole('link', { name: /STiX Apps/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'STiX Apps', exact: true })).toBeVisible()
 
   const filter = page.getByRole('group', { name: 'Trust' })
   await filter.getByRole('button', { name: 'Developer' }).click()
   await expect(page).toHaveURL(/trust=developer/)
-  await expect(page.getByRole('link', { name: /STiX Apps/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'STiX Apps', exact: true })).toBeVisible()
 
   await filter.getByRole('button', { name: 'Unverified' }).click()
   await expect(page).toHaveURL(/trust=unverified/)
-  await expect(page.getByText('No sources yet')).toBeVisible()
+  await expect(page.getByText('No sources here')).toBeVisible()
+
+  // Leaving the filter, a source is found by its words, and one nobody has leads to submitting it.
+  await page.getByRole('link', { name: 'See every source' }).click()
+  await expect(page).toHaveURL(/\/sources$/)
+  await page.getByRole('searchbox', { name: 'Search sources' }).fill('stix')
+  await expect(page).toHaveURL(/q=stix/)
+  await expect(page.getByRole('link', { name: 'STiX Apps', exact: true })).toBeVisible()
+  await page.getByRole('searchbox', { name: 'Search sources' }).fill('nobody has this')
+  await expect(page.getByText('No source by that name')).toBeVisible()
 
   // One page of sources shows no pagination, and an address past the end shows the empty state, not an error.
   await page.goto('/sources')
   await expect(page.getByRole('navigation', { name: 'Pages' })).toHaveCount(0)
   await page.goto('/sources?page=2')
-  await expect(page.getByText('No sources yet')).toBeVisible()
+  await expect(page.getByText('No sources here')).toBeVisible()
 })

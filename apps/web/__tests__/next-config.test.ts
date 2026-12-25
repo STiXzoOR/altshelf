@@ -13,12 +13,18 @@ afterEach(() => {
 describe("a deployment's identity", () => {
   it('is the one the deploy workflow gives it, so the build and Vercel agree on which deployment a tab came from', async () => {
     vi.stubEnv('ALTSHELF_DEPLOYMENT_ID', '29481234567-1')
-    expect(await load()).toMatchObject({ deploymentId: '29481234567-1' })
+    // In `env` too, because the running site says which one it is (`/api/health`) and has no variable of that name.
+    expect(await load()).toMatchObject({
+      deploymentId: '29481234567-1',
+      env: { ALTSHELF_DEPLOYMENT_ID: '29481234567-1' }
+    })
   })
 
   it("is left to Vercel for a preview, which is built there and has Vercel's own", async () => {
     vi.stubEnv('ALTSHELF_DEPLOYMENT_ID', undefined)
-    expect((await load()).deploymentId).toBeUndefined()
+    const config = await load()
+    expect(config.deploymentId).toBeUndefined()
+    expect(config.env).not.toHaveProperty('ALTSHELF_DEPLOYMENT_ID')
   })
 })
 
@@ -119,5 +125,28 @@ describe("the page an address means, under the reader's store", () => {
     '/_next/static/chunk.js'
   ])('leaves %s as it is', async (path) => {
     expect(await pageFor(path, 'pal')).toBeUndefined()
+  })
+})
+
+describe('what every answer says to the browser', () => {
+  it.each([
+    '/',
+    '/de/apps',
+    '/apps?q=delta',
+    '/sources/stix/apps/com.rileytestut.Delta',
+    '/submit',
+    '/apps/com.rileytestut.Delta/opengraph-image',
+    '/api/v1/sources',
+    '/manifest.webmanifest',
+    '/serwist/sw.js'
+  ])('nobody else may frame it, its type is its type, and another site learns the origin alone: %s', async (path) => {
+    const response = await unstable_getResponseFromNextConfig({
+      url: `https://altshelf.app${path}`,
+      nextConfig: await load()
+    })
+
+    expect(response.headers.get('content-security-policy')).toBe("frame-ancestors 'self'")
+    expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+    expect(response.headers.get('referrer-policy')).toBe('strict-origin-when-cross-origin')
   })
 })

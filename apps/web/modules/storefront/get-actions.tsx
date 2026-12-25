@@ -1,11 +1,13 @@
 import type * as React from 'react'
 import { getTranslations } from 'next-intl/server'
+import type { StoreId } from '@altshelf/constants/catalog'
 import { GetButton } from '@/components/storefront/get-flow'
 import { NotForYourStore } from '@/components/storefront/not-for-your-store'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { STORE_NAME_KEYS } from '@/modules/shell/store-names'
 import {
   type GetTarget,
+  hasRefusedCopy,
   isForStore,
   recommendedOf,
   type ResolvedTarget,
@@ -18,6 +20,8 @@ interface GetActionsOptions {
   resolved: ResolvedTarget
   /** The store the page is rendered for (ADR 0048). */
   store: StoreFilter
+  /** The stores that have a use for it, where that is known to be fewer than take its address: a source of other apps. */
+  usefulFor?: readonly StoreId[] | undefined
 }
 
 interface GetActions {
@@ -37,12 +41,13 @@ export async function getActions(options: GetActionsOptions): Promise<GetActions
   const resolved = options.resolved
   const store = options.store
 
-  if (!isForStore(resolved, store)) {
-    const stores = storesOf(resolved)
+  const useful = options.usefulFor
+  if (!isForStore(resolved, store) || (store !== 'all' && useful?.includes(store) === false)) {
+    const stores = useful ?? storesOf(resolved)
     const copy = stores.length === 0 ? recommendedOf(resolved) : null
     const line =
       store === 'all' || stores.length === 0
-        ? app('unavailable')
+        ? app(hasRefusedCopy(resolved) ? 'refused' : 'unavailable')
         : app('unavailableOn', { store: app(STORE_NAME_KEYS[store]) })
 
     return {
@@ -61,10 +66,13 @@ export async function getActions(options: GetActionsOptions): Promise<GetActions
 
   const isApp = options.target.kind === 'app'
   const label = isApp ? source('get') : t('add')
+  const [only, ...others] = storesOf(resolved)
   const note =
-    store === 'all'
-      ? t(isApp ? 'opensInAny' : 'addsToAny')
-      : t(isApp ? 'opensIn' : 'addsTo', { store: app(STORE_NAME_KEYS[store]) })
+    isApp && store === 'all' && only !== undefined && others.length === 0
+      ? t('needs', { store: app(STORE_NAME_KEYS[only]) })
+      : store === 'all'
+        ? t(isApp ? 'opensInAny' : 'addsToAny')
+        : t(isApp ? 'opensIn' : 'addsTo', { store: app(STORE_NAME_KEYS[store]) })
 
   return {
     actions: <GetButton target={options.target} resolved={resolved} label={label} tone='header' />,

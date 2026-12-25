@@ -55,7 +55,7 @@ export function searchQueryFrom(params: URLSearchParams): z.ZodSafeParseResult<z
 
   const entries = Object.fromEntries(
     ['q', 'store', 'category', 'except', 'source', 'trust', 'sort', 'offset', 'limit']
-      .map((key) => [key, params.get(key)])
+      .map((key): [string, string | null] => [key, params.get(key)])
       .filter((entry) => entry[1] !== null)
   )
 

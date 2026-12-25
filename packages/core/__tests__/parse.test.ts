@@ -139,7 +139,8 @@ describe('purity', () => {
   // The result is written to a database and served from a cache; a Date or a function would not survive either.
   it('returns something that survives a JSON round trip unchanged', () => {
     const result = parseFeed(bytes(minimal), { url: URL })
-    expect(JSON.parse(JSON.stringify(result))).toEqual(result)
+    const stored = JSON.stringify(result)
+    expect(JSON.parse(stored)).toEqual(result)
   })
 })
 
@@ -157,5 +158,36 @@ describe('a bundle identifier that something else names', () => {
 
     expect(parsed.source.featuredApps).toEqual(['com.example.app'])
     expect(parsed.news[0]?.appID).toBe('com.example.app')
+  })
+})
+
+describe('a link that only its app explains', () => {
+  const feed = (marketplaceID?: string) =>
+    parseFeed(
+      JSON.stringify({
+        name: 'Example',
+        apps: [
+          {
+            bundleIdentifier: 'com.example.app',
+            name: 'Example',
+            marketplaceID,
+            versions: ['2_0', '1_0/manifest.json'].map((path) => ({
+              version: path,
+              date: '2026-01-01',
+              downloadURL: `https://example.com/adps/a/${path}`,
+              size: 1
+            }))
+          }
+        ]
+      }),
+      { url: URL }
+    ).apps[0]?.versions.map((version) => version.kind)
+
+  it('is given its kind, so that nothing downstream has to look at the app again', () => {
+    expect(feed('6448391144')).toEqual(['pal', undefined])
+  })
+
+  it('is left alone in an app without a marketplace identifier', () => {
+    expect(feed()).toEqual([undefined, undefined])
   })
 })

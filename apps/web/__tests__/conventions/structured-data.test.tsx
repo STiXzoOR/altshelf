@@ -18,7 +18,7 @@ const PAGES = 'app/[locale]/[store]/(hub)/'
 const SITE = 'https://altshelf.app'
 
 /** Pages that answer with another's address, and pages nobody should find by searching. */
-const LEFT_OUT = ['submit', 'offline', 'share', '[...rest]']
+const LEFT_OUT = new Set(['submit', 'offline', 'share', '[...rest]'])
 
 interface Thing {
   '@type': string
@@ -36,15 +36,15 @@ interface PageProps {
 const modules = import.meta.glob<{ default: (props: PageProps) => Promise<ReactElement> }>('../../app/**/page.tsx')
 const pages = globSync(['app/**/page.tsx'], { cwd: web })
   .map((file) => file.slice(PAGES.length).replace(/\/?page\.tsx$/, ''))
-  .filter((page) => !LEFT_OUT.includes(page))
+  .filter((page) => !LEFT_OUT.has(page))
   .toSorted()
 
 const DELTA = 'com.rileytestut.Delta'
 
-async function thingsOn(page: string): Promise<Thing[]> {
+async function thingsOn(page: string, locale = 'en-GB'): Promise<Thing[]> {
   const file = `../../${PAGES}${page === '' ? '' : `${page}/`}page.tsx`
   const params = {
-    locale: 'en-GB',
+    locale,
     store: 'all',
     slug: 'stix',
     bundleId: DELTA,
@@ -148,5 +148,28 @@ describe('the way to a page', () => {
 
     expect(steps.map((step) => step.item)).toEqual(trail.map((path) => (path === '/' ? SITE : `${SITE}${path}`)))
     expect(steps.every((step) => step.name !== '')).toBe(true)
+  })
+})
+
+describe('in another language', () => {
+  const addressesIn = async (page: string): Promise<string[]> =>
+    [...JSON.stringify(await thingsOn(page, 'el')).matchAll(/"(?:url|item)":"([^"]+)"/g)].map((match) => match[1] ?? '')
+
+  it('a page of the site’s own words, and each on the way to it, has the address of that language', async () => {
+    const addresses = await addressesIn('categories/[category]/[[...list]]')
+
+    expect(addresses).toEqual(
+      expect.arrayContaining([`${SITE}/el/categories/utilities`, `${SITE}/el`, `${SITE}/el/apps`])
+    )
+    // The apps on it are their publishers', and have one address.
+    expect(addresses.filter((address) => /\/apps\/./.test(address)).every((address) => !address.includes('/el/'))).toBe(
+      true
+    )
+  })
+
+  it('an app has the English one', async () => {
+    expect(await addressesIn('apps/[bundleId]')).toEqual(
+      expect.arrayContaining([`${SITE}/apps/${DELTA}`, `${SITE}/el/games`])
+    )
   })
 })

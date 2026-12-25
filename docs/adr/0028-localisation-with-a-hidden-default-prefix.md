@@ -39,3 +39,5 @@ localisation.
 
 Milestone 5 delivers it, alongside the hub pages that first need it. Milestone 4's storefront components take their
 strings as props and are locale-agnostic, so nothing there changes when this lands.
+
+ADR 0050 makes it six whole languages, written by the project, and says which pages have an address in each.

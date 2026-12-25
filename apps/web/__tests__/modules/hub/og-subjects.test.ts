@@ -278,8 +278,8 @@ describe('an app', () => {
   })
 
   it('says it is the version history when it is', async () => {
-    expect(await appCard(LOCALE, BUNDLE_ID, 'versions')).toMatchObject({ name: 'Delta', subtitle: 'Version history' })
-    expect(await sourceAppCard(LOCALE, SLUG, BUNDLE_ID, 'versions')).toMatchObject({ subtitle: 'Version history' })
+    expect(await appCard(LOCALE, BUNDLE_ID, 'versions')).toMatchObject({ name: 'Delta', subtitle: 'Version History' })
+    expect(await sourceAppCard(LOCALE, SLUG, BUNDLE_ID, 'versions')).toMatchObject({ subtitle: 'Version History' })
   })
 
   it('that is mature is a page: its name and one line, with no artwork', async () => {

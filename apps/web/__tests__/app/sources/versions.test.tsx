@@ -1,5 +1,6 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DELTA } from '@altshelf/constants/test-support/catalog'
 import VersionsPage, {
   generateMetadata
 } from '@/app/[locale]/[store]/(hub)/sources/[slug]/apps/[bundleId]/versions/page'
@@ -14,8 +15,8 @@ vi.mock('@/data/repository', async () => {
 
 const LOCALE = 'en-GB'
 
-const params = (slug = SLUG, bundleId = BUNDLE_ID) => ({
-  params: Promise.resolve({ locale: LOCALE, store: 'all', slug, bundleId }),
+const params = (slug = SLUG, bundleId = BUNDLE_ID, store = 'all') => ({
+  params: Promise.resolve({ locale: LOCALE, store, slug, bundleId }),
   searchParams: Promise.resolve({})
 })
 
@@ -30,7 +31,27 @@ afterEach(() => {
 describe('the version history', () => {
   it('titles the page for the app it is about', async () => {
     render(await VersionsPage(params()))
-    expect(screen.getByRole('heading', { level: 1, name: 'Version history' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Version History' })).toBeInTheDocument()
+  })
+
+  it('says whose copy the versions are of, and leads back to it', async () => {
+    const view = render(await VersionsPage(params()), { device: 'phone' })
+    const title = view.container.querySelector<HTMLElement>('[data-slot="page-title"]')!
+
+    expect(title.querySelector('[data-slot="page-title-eyebrow"]')).toHaveTextContent('STiX Apps')
+    expect(within(title).getByRole('link', { name: 'Back' })).toHaveAttribute(
+      'href',
+      `/sources/${SLUG}/apps/${BUNDLE_ID}`
+    )
+  })
+
+  it('counts the apps the reader’s store can install, as the source’s other pages do', async () => {
+    stubCatalog({ listings: (_slug: string, store: string) => Promise.resolve(store === 'pal' ? [DELTA] : []) })
+    render(await VersionsPage(params(SLUG, BUNDLE_ID, 'pal')))
+
+    expect(
+      within(screen.getByRole('main').closest('[data-slot="storefront-chrome"]')!).getByText('1 app')
+    ).toBeVisible()
   })
 
   it('lists every version the feed offered, newest first', async () => {

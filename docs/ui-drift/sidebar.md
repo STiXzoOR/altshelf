@@ -1,7 +1,7 @@
 # sidebar
 
-**Diverges:** three changes in `SidebarProvider`, and `renderElement` and `mergeProps` from UI SDK in place of Base UI's
-`useRender` and `mergeProps` (ADR 0049).
+**Diverges:** four changes in `SidebarProvider`, `type='button'` on `SidebarRail` so that it sends no form, and
+`renderElement` and `mergeProps` from UI SDK in place of Base UI's `useRender` and `mergeProps` (ADR 0049).
 
 1. `SIDEBAR_COOKIE_NAME`, `SIDEBAR_COOKIE_MAX_AGE` and the `document.cookie` write in `setOpen` are gone.
 2. Nothing replaces it. Open state is the caller's, through the `open` and `onOpenChange` props the registry already
@@ -24,7 +24,8 @@ because a value nobody writes is a value nobody is tempted to read. ADR 0032 car
 is 256px — close enough to look right, wrong enough to fail parity. `SIDEBAR_WIDTH_MOBILE` and `SIDEBAR_WIDTH_ICON` are
 untouched.
 
-The `b` keyboard shortcut is kept. It is client-side and costs nothing.
+The registry's shortcut, Ctrl or Cmd and B, is gone with its listener: the sidebar here never collapses, and the
+listener took the browser's own shortcut away on every page (Firefox opens its bookmarks with it).
 
 **Revert when:** never for (1) while §7.2 stands. (2) is already the registry's own controlled shape, so it folds back
 the moment a future version drops the cookie. (3) reverts only if the Astro sidebar is remeasured.

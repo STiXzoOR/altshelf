@@ -40,7 +40,7 @@ export function SegmentedLinks(props: SegmentedLinksProps) {
             keepsFocus
             aria-current={option.value === props.value ? 'page' : undefined}
             className={cn(
-              'inline-flex items-center justify-center whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30',
+              'inline-flex items-center justify-center whitespace-nowrap outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
               SEGMENT,
               'aria-[current=page]:font-semibold aria-[current=page]:material-thumb'
             )}

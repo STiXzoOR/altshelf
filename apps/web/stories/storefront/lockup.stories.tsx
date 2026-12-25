@@ -42,7 +42,7 @@ export const Default: Story = {}
 export const TheLinkAlone: Story = { args: { action: undefined } }
 
 /** The size under a page's title, where the app is what the page is about. */
-export const AsAHeading: Story = { args: { size: 64, heading: true, morph: true } }
+export const AsAHeading: Story = { args: { size: 64, heading: true } }
 
 /** The size in a card, one line under the name. */
 export const InACard: Story = { args: { size: 48 } }

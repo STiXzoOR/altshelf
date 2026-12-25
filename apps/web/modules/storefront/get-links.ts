@@ -1,4 +1,12 @@
-import type { AppView, CarrierView, Listing, SourceView, StoreId, Trust } from '@altshelf/constants/catalog'
+import type {
+  AppView,
+  CarrierView,
+  Listing,
+  SourceContents,
+  SourceView,
+  StoreId,
+  Trust
+} from '@altshelf/constants/catalog'
 import { canAddSource, clientFor, getModeFor, kindsFor, STORE_IDS } from '@altshelf/constants/stores'
 import { acceptsUrl, addSourceLink, installLink } from '@altshelf/core/deep-links'
 import type { Kind } from '@altshelf/core/kinds'
@@ -38,8 +46,8 @@ export function appTarget(listing: Listing, source?: string): AppTarget {
   }
 }
 
-/** One source's copy of an app. */
-export interface GetCopy {
+/** One source's copy of an app, and what else is in that source. */
+export interface GetCopy extends SourceContents {
   slug: string
   sourceName: string
   /** The recommended copy, whose words and artwork the app's page shows. */
@@ -70,10 +78,9 @@ export interface ResolvedApp extends ResolvedHead {
 }
 
 /** A source to add. */
-export interface ResolvedSource extends ResolvedHead {
+export interface ResolvedSource extends ResolvedHead, SourceContents {
   kind: 'source'
   feedUrl: string
-  hasPalApp: boolean
   appCount: number
   trust: Trust
 }
@@ -94,6 +101,8 @@ export function resolvedApp(app: AppView, pagePath: string, carriers: readonly C
       sourceName: carrier.source.name,
       canonical: carrier.canonical,
       feedUrl: carrier.feedUrl,
+      hasPalApp: carrier.hasPalApp,
+      hasOtherApp: carrier.hasOtherApp,
       kinds: carrier.kinds,
       ...(carrier.version === undefined ? {} : { version: carrier.version }),
       ...(carrier.downloadUrl === undefined ? {} : { downloadUrl: carrier.downloadUrl }),
@@ -103,9 +112,9 @@ export function resolvedApp(app: AppView, pagePath: string, carriers: readonly C
 }
 
 /** What a source's own page knows of it. */
-interface SourceFacts extends Pick<SourceView, 'slug' | 'name' | 'iconUrl' | 'iconHealthy' | 'trust' | 'appCount'> {
+interface SourceFacts
+  extends Pick<SourceView, 'slug' | 'name' | 'iconUrl' | 'iconHealthy' | 'trust' | 'appCount'>, SourceContents {
   feedUrl: string
-  hasPalApp: boolean
   sensitive?: boolean | undefined
 }
 
@@ -118,6 +127,7 @@ export function resolvedSource(source: SourceFacts): ResolvedSource {
     ...(source.sensitive === undefined ? {} : { sensitive: source.sensitive }),
     feedUrl: source.feedUrl,
     hasPalApp: source.hasPalApp,
+    hasOtherApp: source.hasOtherApp,
     appCount: source.appCount,
     trust: source.trust
   }
@@ -138,20 +148,33 @@ function canInstallFrom(store: StoreId, url: string): boolean {
   return (protocol === 'https:' || protocol === 'http:') && acceptsUrl(clientFor(store), url)
 }
 
-const sourceLink = (store: StoreId, feedUrl: string): string | null =>
-  canInstallFrom(store, feedUrl) ? addSourceLink(clientFor(store), feedUrl) : null
+interface AddedSource extends SourceContents {
+  feedUrl: string
+}
 
-function linkForCopy(store: StoreId, copy: GetCopy): string | null {
+/** The link that adds a source, or `null` for a store that would refuse it. */
+const sourceLink = (store: StoreId, source: AddedSource): string | null =>
+  canAddSource(store, source) && canInstallFrom(store, source.feedUrl)
+    ? addSourceLink(clientFor(store), source.feedUrl)
+    : null
+
+/** What of a copy decides which stores take it. */
+type CopyFacts = Pick<GetCopy, 'downloadUrl' | 'feedUrl' | 'hasOtherApp' | 'hasPalApp' | 'kinds'>
+
+function linkForCopy(store: StoreId, copy: CopyFacts): string | null {
   if (!kindsFor(store).some((kind) => copy.kinds.includes(kind))) {
     return null
   }
   if (getModeFor(store) === 'source') {
-    return sourceLink(store, copy.feedUrl)
+    return sourceLink(store, copy)
   }
   return copy.downloadUrl !== undefined && canInstallFrom(store, copy.downloadUrl)
     ? installLink(clientFor(store), copy.downloadUrl)
     : null
 }
+
+/** Whether a store can be handed this copy. */
+export const canTakeCopy = (store: StoreId, copy: CopyFacts): boolean => linkForCopy(store, copy) !== null
 
 /** The copy a store is handed: the recommended one where the store takes it, else the first it does. */
 export function copyFor(store: StoreId, target: ResolvedApp): GetCopy | null {
@@ -163,7 +186,7 @@ export function copyFor(store: StoreId, target: ResolvedApp): GetCopy | null {
 /** The link into a store, or `null` when the store cannot take what there is to hand over. */
 export function linkFor(store: StoreId, target: ResolvedTarget): string | null {
   if (target.kind === 'source') {
-    return canAddSource(store, target) ? sourceLink(store, target.feedUrl) : null
+    return sourceLink(store, target)
   }
   const copy = copyFor(store, target)
 
@@ -175,6 +198,10 @@ export function storesOf(target: ResolvedTarget): readonly StoreId[] {
   return STORE_IDS.filter((store) => linkFor(store, target) !== null)
 }
 
+/** Whether it is known what installs an app, and still no store takes it: each refuses the source, or the address. */
+export const hasRefusedCopy = (target: ResolvedTarget): boolean =>
+  target.kind === 'app' && target.copies.some((copy) => copy.kinds.length > 0) && storesOf(target).length === 0
+
 /** Whether a reader's store has a link, which for every store means that some store has. */
 export const isForStore = (target: ResolvedTarget, store: StoreId | 'all'): boolean =>
   store === 'all' ? storesOf(target).length > 0 : linkFor(store, target) !== null
@@ -182,6 +209,17 @@ export const isForStore = (target: ResolvedTarget, store: StoreId | 'all'): bool
 /** The recommended copy, or the first there is. */
 export function recommendedOf(target: ResolvedTarget): GetCopy | null {
   return target.kind === 'source' ? null : (target.copies.find((copy) => copy.canonical) ?? target.copies[0] ?? null)
+}
+
+/**
+ * Whether a reader loses nothing by a Get that insists on one source's copy, beside one that may take any: each store
+ * that takes some copy takes this one too, or the reader's own store does, where one is chosen. Nothing is lost either
+ * where no copy is for the store.
+ */
+export function isCopyEnough(target: ResolvedApp, source: string, store: StoreId | 'all'): boolean {
+  const own = { ...target, copies: target.copies.filter((copy) => copy.slug === source) }
+
+  return (store === 'all' ? STORE_IDS : [store]).every((id) => isForStore(own, id) || !isForStore(target, id))
 }
 
 /** The recommended copy, when it has an archive that a computer can download and install. A marketplace app has none. */

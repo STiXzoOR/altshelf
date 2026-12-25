@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsrs --pretty --noEmit",
     "ui:baseline": "node scripts/shadcn-baseline.ts",
-    "cn:build": "node scripts/cn-tables.ts"
+    "cn:build": "node scripts/cn-tables.ts",
+    "wordmark:build": "node scripts/wordmark.ts"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "catalog:",
@@ -34,10 +35,12 @@
     "@testing-library/user-event": "catalog:",
     "@types/culori": "catalog:",
     "@types/node": "catalog:",
+    "@types/opentype.js": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "catalog:",
     "culori": "catalog:",
+    "opentype.js": "catalog:",
     "shadcn": "catalog:",
     "storybook": "catalog:",
     "tailwindcss": "catalog:",
@@ -55,6 +58,8 @@
     "./brand/mark": "./src/brand/mark.ts",
     "./brand/palette": "./src/brand/palette.ts",
     "./brand/logo-mark": "./src/brand/logo-mark.tsx",
-    "./brand/icon": "./src/brand/icon.ts"
+    "./brand/icon": "./src/brand/icon.ts",
+    "./brand/wordmark": "./src/brand/wordmark.tsx",
+    "./brand/wordmark-path": "./src/brand/wordmark-path.ts"
   }
 }

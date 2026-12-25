@@ -230,14 +230,6 @@ describe('lockup', () => {
         view.unmount()
       }
     })
-
-    it('names the icon for the view transition only when asked to', () => {
-      const named = render(<Lockup listing={DELTA} size={64} labelWords={LABEL_WORDS} morph />)
-      const plain = render(<Lockup listing={DELTA} size={64} labelWords={LABEL_WORDS} />)
-
-      expect(slotIn(named.container, 'app-icon').style.viewTransitionName).toBeTruthy()
-      expect(slotIn(plain.container, 'app-icon').style.viewTransitionName).toBe('')
-    })
   })
 
   it('on colour, its words are white and its labels translucent white', () => {
@@ -250,6 +242,9 @@ describe('lockup', () => {
     expect(slotIn(view.container, 'lockup-subtitle')).not.toHaveClass('text-muted-foreground')
     expect(slotIn(view.container, 'lockup-label')).toHaveClass('bg-white/12', 'text-white')
     expect(slotIn(view.container, 'lockup-label')).not.toHaveClass('bg-muted')
+    // The tile of an app without artwork, which is black on black there in the page's own colours.
+    expect(slotIn(view.container, 'app-icon')).toHaveClass('bg-white/20', '**:data-[slot=app-icon-fallback]:text-white')
+    expect(slotIn(view.container, 'app-icon')).not.toHaveClass('bg-muted')
     // On a publisher's colour a warning is as white as the rest: amber would be a third colour nobody chose.
     const warned = render(
       <Lockup
@@ -264,6 +259,13 @@ describe('lockup', () => {
     expect(slotIn(warned.container, 'lockup-label')).toHaveClass('bg-white/12', 'text-white')
     expect(slotIn(warned.container, 'lockup-label')).not.toHaveClass('text-warning')
     warned.unmount()
+  })
+
+  it('lets a name and its line run in the direction of their own script', () => {
+    const view = render(<Lockup listing={DELTA} size={56} labelWords={LABEL_WORDS} href='/apps/a' />)
+
+    expect(slotIn(view.container, 'lockup-name')).toHaveAttribute('dir', 'auto')
+    expect(slotIn(view.container, 'lockup-subtitle')).toHaveAttribute('dir', 'auto')
   })
 
   it('has no axe violations, with an action, with labels and with a mature icon', async () => {

@@ -3,11 +3,11 @@
 Date: 2026-10-19. Status: draft, for the user's approval. Written at the end of the redesign conversation of 2026-10-17
 to 2026-10-19.
 
-Mockups: the Claude Design canvas "AltShelf layouts", `https://claude.ai/artifact/L8qoZtbhbcwjMoCQDkKEbC` (private to
-the maintainer). It holds every page and state on iPhone (390 px), iPad (1180 px landscape) and desktop (1440 px), each
-in light and dark, plus the final logo. Board names are given below as `PhoneApp`, `PadGet`, `DeskSearch` and so on; a
-board's dark twin is the same name with `Dark` appended. The canvas is the visual reference; this document is the
-contract. Where they disagree, this document wins and the canvas is wrong.
+Mockups: the Claude Design canvas "AltShelf layouts", which is private to the maintainer. It holds every page and state
+on iPhone (390 px), iPad (1180 px landscape) and desktop (1440 px), each in light and dark, plus the final logo. Board
+names are given below as `PhoneApp`, `PadGet`, `DeskSearch` and so on; a board's dark twin is the same name with `Dark`
+appended. The canvas is the visual reference; this document is the contract. Where they disagree, this document wins and
+the canvas is wrong.
 
 This document amends `docs/specs/2026-09-02-altshelf-design.md`. §9 below lists exactly what it supersedes.
 
@@ -276,9 +276,10 @@ index time becomes a separate decision for the user.
 ### 4.4 Motion
 
 Spring-like and short. Sheets and popovers scale from their trigger and fade their content; the tab bar's selection pill
-slides between tabs; a pushed page slides in on the phone and iPad through the View Transitions API where the browser
-supports it (`view-transition` is already a house component). Everything honours `prefers-reduced-motion: reduce` by
-cross-fading instead. The exact curves are the builder's.
+slides between tabs where the browser has the View Transitions API. A page is there at once, on every device (amended
+2026-12-24: a pushed page was to slide in, and Safari drops what lies behind the clock and the address bar while one
+does). Everything honours `prefers-reduced-motion: reduce`; the selection then does not move. The exact curves are the
+builder's.
 
 ## 5. Pages and states
 
@@ -458,9 +459,11 @@ What AltShelf does with them (my calls, from that research):
 - **Get on an app.**
   - AltStore PAL, AltStore Classic and SideStore keep today's behaviour: add the source, so updates keep flowing.
   - Feather and LiveContainer get the app directly through their `install` links. A source link would land the reader on
-    a list, not the app. For Feather, any source holding one PAL app would also fail to load.
-- **Add on a source page.** LiveContainer always. Feather only when no app in the source has a `marketplace_id`; the
-  column already exists. Otherwise Add is not offered for Feather.
+    a list, not the app. A source holding one PAL app would also fail to load in Feather.
+- **Add on a source page, and a Get that adds the source.** LiveContainer always. AltStore Classic, SideStore and
+  Feather only when no app in the source has a `marketplace_id`, and AltStore PAL only when every app has one: each
+  refuses the whole source otherwise (ADR 0046 names the versions this was read in). A reader whose store refuses it is
+  told "Not available on …", with a switch to each store that takes it.
 - **`deep-links.ts`.**
   - Gains an `installLink` builder beside `addSourceLink`.
   - Gains Feather's path-style, unencoded form.
@@ -550,7 +553,7 @@ This follows the user's direction to look at how AltStore and the other store ap
 | **New & Updated**                                | AltStore's rule: the twelve newest versions (ten until 2026-12-24, which left one app alone in a desktop's last column) across the catalogue, at most one per source; lockups with Get and their labels. It replaces "Recently updated".                                                                                                                                                                                                                                                                |
 | **A source's picks** (list card, recipe D)       | A source that is not mature, neither the feature's nor the spotlight's, with three or more apps the store installs. When three or more of its `featuredApps` resolve: "Picks from <source>", the first five. When not: "Apps from <source>", its five newest, because it chose nothing (amended 2026-12-24: only one vouched-for source features three, and it had the card every day). A store's own source takes turns with the others that are vouched for.                                          |
 | **Carried by the most sources**                  | As today, ranked by a fact AltShelf holds.                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| **Top sources**                                  | "Sources to start with": working ones first, and among them a store's own, then the others that are vouched for, then the rest, each by how many apps it carries, each name once and with its flags. Never a mature one. Apps shows the same list, without numbers.                                                                                                                                                                                                                                     |
+| **Top sources**                                  | "Sources to start with": working ones first, and among them a store's own, then the others that are vouched for, then the rest, each by how many apps it carries, each name once and with its flags. Never a mature one. Apps shows the same list, without numbers, and with those the reader's store refuses.                                                                                                                                                                                          |
 | **News**                                         | Every source's news, newest first, de-duplicated by title and date across mirror feeds, with labels. "See All" leads to `/news`.                                                                                                                                                                                                                                                                                                                                                                        |
 
 **Vouched for first** (the maintainer's ruling, 2026-12-24). On the real catalogue the rules above chose strip games for
@@ -559,9 +562,17 @@ for (CONTEXT.md) are asked first for every card and for the sources to start wit
 candidate or to fill up a list. A store's own source shares the turn on the app card, the picks and the spotlight, where
 alone it would stand for good; it goes first only in an order or a choice between two. It is an order and not a filter:
 tweaked and jailbreak apps stay in every shelf with their labels. The feature is the newest story of its tier and takes
-no turn among thirty days. Where the story's source does not say how its copy of the app installs, the card offers the
-catalogue's recommended copy. A story that mirrors repeat is credited to a store's own source first, then to one that is
-vouched for, here and in News, no app stands on two cards, and a card takes one source of each name.
+no turn among thirty days. Get on the card, and on the story's own page, takes the story's own copy only where that
+loses the reader nothing (corrected 2026-12-25): with a store chosen, where that store can install it from the story's
+source; with none, where every store that has a Get for the app elsewhere on the hub has one for this copy too.
+Otherwise, and where the story's source does not say how its copy installs, it is the hub's usual Get: the recommended
+copy, or the first that the store can install. Where the chosen store can install none, it stays with the story's own.
+With a store chosen, a source which that store refuses (§7.2) is neither a candidate for the spotlight nor among the
+sources to start with on Today, because both offer Add (2026-12-25). The picks offer Get, so they hold only the apps the
+store can get from that source, by the same rules, and a source with fewer than three is no candidate: Feather signs the
+apps of a source it would not add. Apps lists every source still, because no Add stands there. A story that mirrors
+repeat is credited to a store's own source first, then to one that is vouched for, here and in News, no app stands on
+two cards, and a card takes one source of each name.
 
 The canvas's **story card is dropped**: nothing in the feeds supports a story. The per-category shelves that Today
 carries now move to the Apps page, where they belong.
@@ -805,6 +816,13 @@ Asked of the user on 2026-10-19, after an independent builder check of this docu
   registry entry to review; it is not a redesign task.
 - The local `apps/web/catalogue.db` was last fetched on 2026-09-07. Measurements here use the published snapshot of
   2026-10-18.
+- Feeds give a size for 337 of 9335 screenshots. The app's page takes any other for a phone's until it comes, so a wide
+  one moves the shelf as it arrives. **Milestone 8:** the indexer records the size of each screenshot when it checks it.
+- A source's Apps page is searched in the sidebar's field, which a phone has not. There the list is narrowed only by an
+  address that has the words already. **Milestone 8:** a phone gets a field over the list.
+- **A right-to-left name inside a sentence of ours** is not kept apart from it: an Arabic app's name before "3 sources"
+  can pull the number to its other side. **Milestone 8:** one helper puts U+2068 and U+2069 around such a value, and
+  cards and metadata go without them.
 
 ## Appendix A: the canvas's values
 

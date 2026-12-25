@@ -5,7 +5,8 @@ import { withSerwist } from '@serwist/turbopack'
 import { withBotId } from 'botid/next/config'
 import { IMAGE_PATTERNS } from './lib/image-hosts.ts'
 import { revisionOf } from './lib/revision.ts'
-import { SHARE_FONT } from './lib/share-font.ts'
+import { SECURITY_HEADERS } from './lib/security-headers.ts'
+import { SHARE_FONTS } from './lib/share-font.ts'
 import { EDGE_HEADERS, SITEMAP_REWRITE, STORE_ICON_HEADERS, STORE_REWRITES } from './lib/store-routes.ts'
 // Imported for its side effect: it validates the secrets, so a build without one fails here, in the deploy log,
 // naming the variable — rather than on the first request that happened to need it.
@@ -41,12 +42,19 @@ const revision = (process.env['ALTSHELF_REVISION'] ??= revisionOf(
  */
 const nextConfig: NextConfig = {
   ...(deploymentId === undefined ? {} : { deploymentId }),
-  env: { ALTSHELF_REVISION: revision },
+  env: {
+    ALTSHELF_REVISION: revision,
+    // For `/api/health`, which says which deployment it is where nothing else could tell it.
+    ...(deploymentId === undefined ? {} : { ALTSHELF_DEPLOYMENT_ID: deploymentId })
+  },
   /**
    * The catalogue travels with the function that reads it (ADR 0044). Next traces what a module imports; the
    * snapshot is opened by path rather than imported, so it is named here or the deployment ships without it.
    */
-  outputFileTracingIncludes: { '/**': ['./catalogue.db'], '/**/opengraph-image': [`./${SHARE_FONT}`] },
+  outputFileTracingIncludes: {
+    '/**': ['./catalogue.db'],
+    '/**/opengraph-image': SHARE_FONTS.map((font) => `./${font.path}`)
+  },
   /**
    * Cache Components is off since 2026-09-07 (ADR 0044).
    *
@@ -54,7 +62,7 @@ const nextConfig: NextConfig = {
    * local file now: nothing a page reads is slow, and the only thing the boundaries it demanded still bought was
    * the skeleton a reader saw for a quarter of a second.
    */
-  headers: async () => [...EDGE_HEADERS, STORE_ICON_HEADERS],
+  headers: async () => [SECURITY_HEADERS, ...EDGE_HEADERS, STORE_ICON_HEADERS],
   /**
    * Every document waits for its metadata. Next would otherwise send the 200 first and stream the metadata after it, and
    * an error in it would be kept by the edge until the next deployment (ADR 0048). The metadata is a read of a local

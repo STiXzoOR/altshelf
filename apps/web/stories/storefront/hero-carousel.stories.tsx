@@ -24,6 +24,9 @@ const meta: Meta<typeof HeroCarousel> = {
     hrefFor: (bundleId) => `/apps/${bundleId}`,
     actionLabel: 'Get',
     labelWords: LABEL_WORDS,
+    shelfWords: { previous: 'Scroll back', next: 'Scroll forward' },
+    pagesLabel: 'Pages',
+    pageLabel: (page: number) => `Page ${page}`,
     revealLabel: 'Show this artwork'
   }
 }

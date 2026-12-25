@@ -2,8 +2,8 @@
  * The only definition of a design token in this repository (spec §8.3, §20).
  *
  * The vocabulary is shadcn's: the thirty-two names the registry's own theme declares less the five `--chart-*`,
- * plus `--radius`, plus five of our own with a record behind each — the publisher pair (ADR 0040), the footer
- * ground and the ribbon's figures (ADR 0042), and the scrim (redesign, Appendix A). The values are the App Store's: on 2026-09-05 `apps.apple.com`'s
+ * plus `--radius`, plus our own, each with a record behind it — the publisher pair (ADR 0040), the footer ground and
+ * the ribbon's figures (ADR 0042), the scrim (redesign, Appendix A) and what warns (ADR 0036). The values are the App Store's: on 2026-09-05 `apps.apple.com`'s
  * stylesheet was read and its grounds, label alphas, dividers, materials, breakpoints, radii, shadows and type roles became this theme (ADR
  * 0042, spec §20). The two things that are AltStore's are the key colour (ADR 0031) and the publisher pair. The key
  * colour, the card, the popover, the border, the two quiet fills and the secondary label are the redesign's, as
@@ -282,7 +282,6 @@
  */
 @theme {
   --font-sans: system-ui, -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --font-wordmark: 'Chakra Petch', system-ui, sans-serif;
 
   /* Where apps.apple.com breaks: the sidebar from `sm`, the footer's slots side by side from `md`, shelf paddles
      and the 40px gutter from `lg`, Today-card rows and the dots from `xl`, one more shelf column at each of the
@@ -439,6 +438,50 @@
   *:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
+  }
+}
+
+/**
+ * Forced colours, as Windows's contrast themes are. They take away every shadow, and a ring is one, and every ground, which
+ * is how a switch says that it is on and a list which of it is chosen. So the focus is an outline there, and what is
+ * chosen has the reader's own colour for it. In no layer, so that no utility has the last word.
+ */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  /* What is around one of these clips. */
+  [class*='ring-inset']:focus-visible {
+    outline-offset: -2px;
+  }
+
+  [data-slot='switch'][data-checked],
+  [data-slot='segmented-item'][aria-pressed='true'],
+  [data-slot='segmented-item'][aria-current='page'],
+  [data-slot='tab-bar-tab'][aria-current='page'],
+  [data-slot='sidebar-menu-button'][data-active],
+  [data-slot='tab-bar-search'][aria-current='page'],
+  [data-slot='autocomplete-item'][data-highlighted] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+
+    /* Every one of them, however deep: a faint word or a ground of its own is lost on `Highlight`. */
+    & * {
+      background: none;
+      color: inherit;
+    }
+  }
+
+  [data-slot='switch-thumb'],
+  [data-slot='shelf-dot'] > span {
+    background: ButtonText;
+  }
+
+  [data-slot='switch'][data-checked] > [data-slot='switch-thumb'] {
+    background: HighlightText;
   }
 }
 
@@ -952,4 +995,31 @@ button:not(:disabled),
       }
     }
   }
+}
+
+/*
+ * The tab bar's selection, from one page to the next (redesign §4.4, amended 2026-12-24). It is the only thing a view
+ * transition pictures, and `tab-selection.tsx` names it for as long as it moves. The page has no name, so it is there at
+ * once and stays the reader's: pictured, a page loses what lies behind the clock and the address bar in Safari.
+ */
+:root {
+  view-transition-name: none;
+}
+
+::view-transition-group(.tab-selection) {
+  animation-duration: 380ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+::view-transition-old(.tab-selection) {
+  display: none;
+}
+
+::view-transition-new(.tab-selection) {
+  animation: none;
+}
+
+/* A sheet still on its way out is under the picture. */
+:root:has([data-slot$='-overlay'])::view-transition-group(.tab-selection) {
+  animation: none;
 }

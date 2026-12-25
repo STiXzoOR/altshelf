@@ -1,11 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/nextjs-vite'
-import { FRINGE, SOURCES, STIX } from '@altshelf/constants/test-support/catalog'
+import { FRINGE, LABEL_WORDS, SOURCES, STIX } from '@altshelf/constants/test-support/catalog'
 import { SourceCard } from '@/components/storefront/source-card'
 
-/** A publisher in the hub's directory: a Top Charts card. The mark is round, where an app's icon is a squircle. */
+/** A publisher in the hub's directory: a Top Charts card. */
 const TRUST = { official: 'Official', developer: 'Developer', community: 'Community', unverified: 'Unverified' }
 const HEALTH = { healthy: 'Updating normally', degraded: 'Last update failed', unreachable: 'Feed unreachable' }
-const FLAGS = { nsfw: 'Adult', tweaked: 'Tweaked', jailbreak: 'Jailbreak' }
 
 const meta: Meta<typeof SourceCard> = {
   title: 'Storefront/Source card',
@@ -17,7 +16,8 @@ const meta: Meta<typeof SourceCard> = {
     appCountLabel: '42 apps',
     trustLabels: TRUST,
     healthLabels: HEALTH,
-    flagLabels: FLAGS
+    labelWords: LABEL_WORDS,
+    actionLabel: 'View'
   }
 }
 
@@ -41,7 +41,8 @@ export const AsADirectory: Story = {
           appCountLabel={source.appCount === 1 ? '1 app' : `${source.appCount} apps`}
           trustLabels={TRUST}
           healthLabels={HEALTH}
-          flagLabels={FLAGS}
+          labelWords={LABEL_WORDS}
+          actionLabel='View'
           rank={index + 1}
         />
       ))}

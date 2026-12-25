@@ -14,10 +14,12 @@ You need Node 24 (see `.node-version`) and pnpm 12.
 git clone git@github.com:STiXzoOR/altshelf.git
 cd altshelf
 pnpm install
-pnpm dev
+ALTSHELF_SNAPSHOT="$PWD/apps/web/catalogue.db" pnpm snapshot:build --limit 20
+SKIP_ENV_VALIDATION=1 pnpm dev
 ```
 
-That serves the site at `http://localhost:3000`. Two other things you will want:
+The second line reads twenty feeds into a catalogue of your own, and the third starts the site without the secrets that
+only the submit form needs. It is then at `http://localhost:3000`. Two other things you will want:
 
 ```bash
 pnpm storybook   # the component gallery, at http://localhost:6006
@@ -26,7 +28,7 @@ pnpm check       # the gate: lint, format and typecheck across every workspace
 
 ## Environment
 
-The site checks four variables while it is starting, so a missing one stops `pnpm dev` and names itself instead of
+The site checks three variables while it is starting, so a missing one stops `pnpm dev` and names itself instead of
 breaking the one page that needed it. They go in `apps/web/.env.local`, which is never committed.
 
 - The catalogue is a file, not a connection (ADR 0044). Both commands below write it to `ALTSHELF_SNAPSHOT` and stop
@@ -72,7 +74,8 @@ before you push. The full set:
 | `pnpm size:copies` | which modules are copied from chunk to chunk       |
 
 Commits are Conventional Commits, enforced by commitlint: `type(scope): subject`, subject at most 100 characters, and
-the scope must be one of `web`, `ui`, `core`, `db`, `indexer`, `registry`, `cli`, `stix`, `docs`, `ci`, `lint`.
+the scope must be one of `web`, `ui`, `core`, `db`, `indexer`, `registry`, `cli`, `constants`, `stix`, `docs`, `ci`,
+`lint`, `deps`, `release`, `repo`.
 
 Types are checked by `tsrs`, a port of TypeScript 7. If you doubt one of its answers, `docs/patterns/code-style.md` §12
 says how to ask `tsc`.

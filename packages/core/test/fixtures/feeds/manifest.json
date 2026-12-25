@@ -10,7 +10,7 @@
       "file": "adp.salupovteam.com%2Faltrepo.json.json.gz",
       "expected": {
         "apps": 2,
-        "kind": "classic",
+        "kind": "pal",
         "warnings": ["date-format", "screenshot-shape"]
       }
     },
@@ -88,7 +88,7 @@
       "file": "alt.stux.me%2Frepo.json.json.gz",
       "expected": {
         "apps": 7,
-        "kind": "classic",
+        "kind": "pal",
         "warnings": ["date-format", "screenshot-shape"]
       }
     },
@@ -179,7 +179,7 @@
       "file": "altstore.ignitedemulator.com.json.gz",
       "expected": {
         "apps": 1,
-        "kind": "classic",
+        "kind": "pal",
         "warnings": ["date-format", "screenshot-shape"]
       }
     },
@@ -257,7 +257,7 @@
       "file": "app.bifab.se%2Faltstore%2Fsource.json.json.gz",
       "expected": {
         "apps": 2,
-        "kind": "classic",
+        "kind": "pal",
         "warnings": ["date-format", "screenshot-shape"]
       }
     },
@@ -270,7 +270,7 @@
       "file": "app.bmverse.bruu.eu.json.gz",
       "expected": {
         "apps": 1,
-        "kind": "classic",
+        "kind": "pal",
         "warnings": ["date-format", "screenshot-shape", "unknown-key"]
       }
     },
@@ -283,7 +283,7 @@
       "file": "app.scumm.it%2Findex.json.json.gz",
       "expected": {
         "apps": 1,
-        "kind": "classic",
+        "kind": "pal",
         "warnings": ["date-format", "screenshot-shape"]
       }
     },
@@ -405,7 +405,7 @@
       "file": "apps.v0.si%2Fios%2Frepo.json.json.gz",
       "expected": {
         "apps": 1,
-        "kind": "classic",
+        "kind": "pal",
         "warnings": ["date-format", "json5", "unknown-key"]
       }
     },
@@ -659,7 +659,7 @@
       "file": "cranci.me%2Fpal.json.json.gz",
       "expected": {
         "apps": 1,
-        "kind": "classic",
+        "kind": "pal",
         "warnings": ["date-format", "screenshot-shape", "unknown-key"]
       }
     },
@@ -1375,7 +1375,7 @@
       "file": "inmystream.it%2Fappstore%2Finmystream.json.json.gz",
       "expected": {
         "apps": 2,
-        "kind": "classic",
+        "kind": "pal",
         "warnings": ["category", "date-format", "screenshot-shape", "unknown-key"]
       }
     },
@@ -1603,7 +1603,7 @@
       "file": "pal.getutm.app%2Fconfig.json.json.gz",
       "expected": {
         "apps": 1,
-        "kind": "classic",
+        "kind": "pal",
         "warnings": ["date-format", "screenshot-shape"]
       }
     },
@@ -1818,7 +1818,7 @@
       "file": "raw.githubusercontent.com%2Fauties00%2Fartemis%2Frefs%2Fheads%2Fmain%2Fsource_pal.json.json.gz",
       "expected": {
         "apps": 1,
-        "kind": "classic",
+        "kind": "pal",
         "warnings": ["date-format", "tint-no-hash"]
       }
     },
@@ -1909,7 +1909,7 @@
       "file": "raw.githubusercontent.com%2Fchutespyro%2Fchutspyroaltsources%2Frefs%2Fheads%2Fmain%2Fchutspyroaltsource.json.gz",
       "expected": {
         "apps": 1,
-        "kind": "classic",
+        "kind": "pal",
         "warnings": ["date-format", "json5", "screenshot-shape"]
       }
     },
@@ -2176,7 +2176,7 @@
       "file": "raw.githubusercontent.com%2Fmichael-128%2Fqbitcontrol-releases%2Fmain%2Fsource.json.json.gz",
       "expected": {
         "apps": 1,
-        "kind": "classic",
+        "kind": "pal",
         "warnings": ["date-format", "screenshot-shape"]
       }
     },
@@ -2547,7 +2547,7 @@
       "file": "rotaro.apesofthoth.com%2Fsource.json.json.gz",
       "expected": {
         "apps": 1,
-        "kind": "classic",
+        "kind": "pal",
         "warnings": ["date-format", "screenshot-shape", "unknown-key"]
       }
     },
@@ -2855,7 +2855,7 @@
       "file": "xitrix.github.io%2Fitorrent%2Faltstoreeu.json.json.gz",
       "expected": {
         "apps": 1,
-        "kind": "classic",
+        "kind": "pal",
         "warnings": ["date-format", "legacy-and-versions", "screenshot-shape", "tint-no-hash"]
       }
     }

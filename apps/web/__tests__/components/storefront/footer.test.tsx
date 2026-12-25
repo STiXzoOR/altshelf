@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { axe } from 'vitest-axe'
 import { Footer } from '@/components/storefront/footer'
@@ -11,8 +11,8 @@ import { render } from '../../helpers/render'
  */
 
 const LOCALES = [
-  { label: 'English (UK)', href: '/', current: true },
-  { label: 'Deutsch', href: '/de' }
+  { label: 'English (UK)', href: '/sources', locale: 'en-GB', current: true },
+  { label: 'Ελληνικά', href: '/sources', locale: 'el', current: false }
 ]
 const LINKS = [
   { label: 'About', href: '/about' },
@@ -40,15 +40,36 @@ describe('footer', () => {
     expect(screen.getByRole('contentinfo')).not.toHaveClass('sm:block')
   })
 
+  it('keeps what the reader searched for or filtered in the other language', () => {
+    window.history.replaceState(null, '', '/sources?trust=developer&q=a+b')
+    render(
+      <Footer note='A note.' localesLabel='Language' locales={[{ label: 'Deutsch', href: '/sources', locale: 'de' }]} />
+    )
+    const link = screen.getByRole('link', { name: 'Deutsch' })
+    // As the server sends it: the page is the same for every address.
+    expect(link).toHaveAttribute('href', '/de/sources')
+
+    fireEvent.pointerDown(link)
+    expect(link).toHaveAttribute('href', '/de/sources?trust=developer&q=a+b')
+
+    // The next page is reached without this one going away.
+    window.history.replaceState(null, '', '/sources')
+    fireEvent.focus(link)
+    expect(link).toHaveAttribute('href', '/de/sources')
+    window.history.replaceState(null, '', '/')
+  })
+
   it('lists the locales first, marking the current one, each a link to the same page in that language', () => {
     render(<Footer note='A note.' localesLabel='Language' locales={LOCALES} />)
     const list = screen.getByRole('list', { name: 'Language' })
     const links = within(list).getAllByRole('link')
 
-    expect(links.map((link) => link.textContent)).toEqual(['English (UK)', 'Deutsch'])
+    expect(links.map((link) => link.textContent)).toEqual(['English (UK)', 'Ελληνικά'])
     expect(links[0]).toHaveAttribute('data-current', 'true')
     expect(links[0]).not.toHaveAttribute('aria-current')
-    expect(links[1]).toHaveAttribute('href', '/de')
+    expect(links[1]).toHaveAttribute('href', '/el/sources')
+    // Its own letters, in its own voice.
+    expect(links[1]).toHaveAttribute('lang', 'el')
     expect(screen.getByRole('contentinfo').firstElementChild?.contains(list)).toBe(true)
   })
 

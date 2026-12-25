@@ -5,6 +5,7 @@ import { catalog, type SearchSort } from '../../src/repository/catalog.ts'
 import { termsOf } from '../../src/repository/similar.ts'
 import { appsTable } from '../../src/schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../../src/schema/catalog.ts'
+import { fetchLogTable } from '../../src/schema/fetch-log.ts'
 import { sourcesTable } from '../../src/schema/sources.ts'
 import { type VersionInsert, versionsTable } from '../../src/schema/versions.ts'
 import { type TestDatabase, withTestDb } from '../../src/test.ts'
@@ -13,7 +14,7 @@ import { recomputeCatalog } from '../../src/write/recompute-catalog.ts'
 type Trust = 'official' | 'developer' | 'community' | 'unverified'
 
 const givenSource = async (db: TestDatabase, id: string, trust: Trust = 'unverified') =>
-  db.insert(sourcesTable).values({ id, slug: id.replace(/\./g, '-'), url: `https://${id}`, trust })
+  db.insert(sourcesTable).values({ id, slug: id.replaceAll('.', '-'), url: `https://${id}`, trust })
 
 const givenApp = async (db: TestDatabase, sourceId: string, bundleId: string, name: string, developer?: string) =>
   db.insert(appsTable).values({ sourceId, bundleId, name, developer: developer ?? null, category: 'utilities' })
@@ -326,6 +327,82 @@ describe('catalog.carriers', () => {
     })
   })
 
+  it('orders the others by the rule that recommends one, so the first that fits is the best that does', async () => {
+    await withTestDb(async (db) => {
+      const app = { bundleId: 'com.delta', name: 'Delta' }
+      const early = new Date('2026-01-01T00:00:00.000Z')
+      const late = new Date('2026-06-01T00:00:00.000Z')
+      for (const [id, trust, latestDate, kinds] of [
+        ['a-unverified.example', 'unverified', late, ['ipa']],
+        ['b-old.example', 'community', early, ['ipa']],
+        ['c-new.example', 'community', late, ['ipa']],
+        ['d-developer.example', 'developer', early, []],
+        ['e-official.example', 'official', early, ['pal']],
+        ['f-newest.example', 'community', new Date('2026-07-01T00:00:00.000Z'), []]
+      ] as const) {
+        await givenSource(db, id, trust)
+        await db.insert(appsTable).values({ ...app, sourceId: id, latestDate, kinds: [...kinds] })
+      }
+      await recomputeCatalog(db, ['com.delta'])
+
+      expect((await catalog.carriers(db, 'com.delta')).map((row) => row.source.id)).toEqual([
+        'e-official.example',
+        'd-developer.example',
+        'c-new.example',
+        'b-old.example',
+        'f-newest.example',
+        'a-unverified.example'
+      ])
+    })
+  })
+
+  it('puts a source silent for more than a week after one that answers, by the time of the last run', async () => {
+    await withTestDb(async (db) => {
+      const run = new Date('2026-12-23T20:45:00.000Z')
+      const app = { bundleId: 'com.delta', name: 'Delta', kinds: ['ipa'] }
+      for (const [id, reached, latestDate] of [
+        ['a-official.example', run, new Date('2026-01-01T00:00:00.000Z')],
+        ['b-silent.example', new Date('2026-12-16T20:44:00.000Z'), new Date('2026-06-01T00:00:00.000Z')],
+        ['c-answers.example', new Date('2026-12-16T20:46:00.000Z'), new Date('2026-02-01T00:00:00.000Z')]
+      ] as const) {
+        await givenSource(db, id, id === 'a-official.example' ? 'official' : 'community')
+        await db.insert(appsTable).values({ ...app, sourceId: id, latestDate })
+        await db.insert(fetchLogTable).values({ sourceId: id, at: reached, status: 'ok' })
+      }
+      // The week alone tells the two apart: both have failed twice since.
+      await db.update(sourcesTable).set({ lastFetchedAt: run, consecutiveFailures: 2 })
+      await recomputeCatalog(db, ['com.delta'])
+
+      expect((await catalog.carriers(db, 'com.delta')).map((row) => row.source.id)).toEqual([
+        'a-official.example',
+        'c-answers.example',
+        'b-silent.example'
+      ])
+    })
+  })
+
+  it('puts a copy dated in the future after a real one, as the recommendation does', async () => {
+    await withTestDb(async (db) => {
+      const app = { bundleId: 'com.delta', name: 'Delta', kinds: ['ipa'] }
+      for (const [id, latestDate] of [
+        ['a-official.example', '2026-01-01'],
+        ['b-ahead.example', '2099-01-01'],
+        ['c-real.example', '2026-12-16']
+      ] as const) {
+        await givenSource(db, id, id === 'a-official.example' ? 'official' : 'community')
+        await db.insert(appsTable).values({ ...app, sourceId: id, latestDate: new Date(latestDate) })
+      }
+      await db.update(sourcesTable).set({ lastFetchedAt: new Date('2026-12-23T20:45:00.000Z') })
+      await recomputeCatalog(db, ['com.delta'])
+
+      expect((await catalog.carriers(db, 'com.delta')).map((row) => row.source.id)).toEqual([
+        'a-official.example',
+        'c-real.example',
+        'b-ahead.example'
+      ])
+    })
+  })
+
   const givenVersion = async (db: TestDatabase, version: Omit<VersionInsert, 'bundleId'>) =>
     db.insert(versionsTable).values({ bundleId: 'com.delta', ...version })
 
@@ -355,6 +432,27 @@ describe('catalog.carriers', () => {
       })
 
       expect((await catalog.carriers(db, 'com.delta'))[0]?.downloadUrl).toBeNull()
+    })
+  })
+
+  it('says of each carrier’s source what else is in it, which can keep a store away from the app', async () => {
+    await withTestDb(async (db) => {
+      await givenSource(db, 'mixed.example', 'official')
+      await givenSource(db, 'plain.example', 'community')
+      const app = { bundleId: 'com.example.app', name: 'Example', kinds: ['ipa'] }
+      const pal = { bundleId: 'com.example.pal', name: 'Pal', kinds: ['pal'], marketplaceId: '1234567890' }
+      await db.insert(appsTable).values([
+        { ...app, sourceId: 'mixed.example' },
+        { ...pal, sourceId: 'mixed.example' },
+        { ...app, sourceId: 'plain.example' }
+      ])
+      await recomputeCatalog(db, ['com.example.app'])
+
+      const rows = await catalog.carriers(db, 'com.example.app')
+      expect(rows.map((row) => [row.source.id, row.hasPalApp, row.hasOtherApp])).toEqual([
+        ['mixed.example', true, true],
+        ['plain.example', false, true]
+      ])
     })
   })
 
@@ -742,7 +840,17 @@ describe('a word still being typed', () => {
 /** Everything one key can type, and what a paste can bring beside it. */
 const CHARACTERS = [
   ...Array.from({ length: 128 }, (_unused, code) => String.fromCharCode(code)),
-  ...['“', '”', '’', '–', '\uD800', '\uFEFF', '\u202E', '漫', '🎮', 'é', '%00']
+  '“',
+  '”',
+  '’',
+  '–',
+  '\uD800',
+  '\uFEFF',
+  '\u202E',
+  '漫',
+  '🎮',
+  'é',
+  '%00'
 ]
 
 describe('a pasted article', () => {

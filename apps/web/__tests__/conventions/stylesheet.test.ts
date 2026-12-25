@@ -318,10 +318,10 @@ describe('what the stylesheet must not contain', () => {
     // colour: a line rather than a depth. A material's depth (redesign §4.2) is declared once, inside its utility, as
     // locals that change with the scheme, so a `--shadow-*` token would be a second place to decide it; it paints
     // through Tailwind's own list, and the test below says what it may put there.
-    const ALLOWED = ['inset 0 0 0 0.5px var(--border)', COMPOSED]
+    const ALLOWED = new Set(['inset 0 0 0 0.5px var(--border)', COMPOSED])
     for (const value of uses) {
       expect(
-        value.startsWith('var(--shadow') || ALLOWED.includes(value),
+        value.startsWith('var(--shadow') || ALLOWED.has(value),
         `box-shadow: ${value} is not a declared shadow token`
       ).toBe(true)
     }
@@ -457,7 +457,6 @@ describe("the token vocabulary is shadcn's", () => {
         'breakpoint-2xl',
         'breakpoint-3xl',
         'font-sans',
-        'font-wordmark',
         'radius-xs',
         'radius-sm',
         'radius-md',
@@ -814,6 +813,38 @@ describe('the toasts', () => {
 
   it('do so on a phone, and only where the page has the bar', () => {
     expect(corner).toContain("@variant phone { :root:has([data-slot='product-bar']) & {")
+  })
+})
+
+/**
+ * The one view transition there is: the fill in the tab bar goes from tab to tab (redesign §4.4, amended 2026-12-24).
+ * `motion.spec.ts` holds the rest of it, that the page is there at once and stays the reader's.
+ */
+describe('the tab bar’s selection, from one page to the next', () => {
+  it('moves over 380 ms on iOS’s curve, as one fill that does not fade', () => {
+    expect(flat(declarations)).toContain(
+      '::view-transition-group(.tab-selection) { animation-duration: 380ms; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }'
+    )
+    expect(flat(declarations)).toContain('::view-transition-old(.tab-selection) { display: none; }')
+    expect(flat(declarations)).toContain('::view-transition-new(.tab-selection) { animation: none; }')
+  })
+
+  it('does not move over an open sheet, which it would be drawn above', () => {
+    expect(flat(declarations)).toContain(
+      ":root:has([data-slot$='-overlay'])::view-transition-group(.tab-selection) { animation: none; }"
+    )
+  })
+
+  it('is all that is pictured: the page has no name, and neither has anything on it', () => {
+    expect(flat(declarations)).toContain(':root { view-transition-name: none; }')
+    expect(declarations.match(/view-transition-name/g)).toHaveLength(1)
+
+    const written = ['apps/web/components', 'apps/web/modules', 'apps/web/app', 'packages/ui/src'].flatMap((tree) =>
+      readdirSync(join(root, tree), { recursive: true, encoding: 'utf8' })
+        .filter((file) => /\.tsx?$/.test(file))
+        .filter((file) => /viewTransitionName|view-transition-name/.test(readFileSync(join(root, tree, file), 'utf8')))
+    )
+    expect(written).toEqual([])
   })
 })
 

@@ -30,8 +30,7 @@ async function ask<Body>(path: string): Promise<Body> {
   if (!response.ok) {
     throw new Error(`${path} answered ${response.status}`)
   }
-  const body: Body = await response.json()
-  return body
+  return (await response.json()) as Body
 }
 
 async function resolveApp(target: AppTarget): Promise<ResolvedApp> {
@@ -52,6 +51,8 @@ async function resolveApp(target: AppTarget): Promise<ResolvedApp> {
       sourceName: carrier.name,
       canonical: carrier.canonical,
       feedUrl: carrier.feedUrl,
+      hasPalApp: carrier.hasPalApp,
+      hasOtherApp: carrier.hasOtherApp,
       kinds: carrier.kinds,
       ...(carrier.version === undefined ? {} : { version: carrier.version }),
       ...(carrier.downloadUrl === undefined ? {} : { downloadUrl: carrier.downloadUrl }),
@@ -69,8 +70,10 @@ async function resolveSource(target: SourceTarget): Promise<ResolvedSource> {
     name: target.name,
     pagePath: `/sources/${target.slug}`,
     ...(source.iconUrl === undefined ? {} : { iconUrl: source.iconUrl }),
+    ...(source.sensitive === undefined ? {} : { sensitive: source.sensitive }),
     feedUrl: source.feedUrl,
     hasPalApp: source.hasPalApp,
+    hasOtherApp: source.hasOtherApp,
     appCount: source.appCount,
     trust: source.trust
   }

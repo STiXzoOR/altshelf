@@ -68,6 +68,9 @@ export function DeferredImages() {
         fail(event.target)
       }
     }
+    const stopListening = () => {
+      document.removeEventListener('error', onError, true)
+    }
     document.addEventListener('error', onError, true)
     for (const image of document.images) {
       if (failedAlready(image)) {
@@ -79,9 +82,7 @@ export function DeferredImages() {
       for (const image of document.querySelectorAll<HTMLImageElement>(SELECTOR)) {
         reveal(image)
       }
-      return () => {
-        document.removeEventListener('error', onError, true)
-      }
+      return stopListening
     }
 
     const observer = new IntersectionObserver(
@@ -117,7 +118,7 @@ export function DeferredImages() {
     additions.observe(document.body, { childList: true, subtree: true })
 
     return () => {
-      document.removeEventListener('error', onError, true)
+      stopListening()
       additions.disconnect()
       observer.disconnect()
     }

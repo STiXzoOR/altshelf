@@ -6,11 +6,13 @@ import { cn } from '@altshelf/ui/lib/utils'
 const buttonVariants = cva(
   // Luma's base, less its press translate: on the App Store nothing moves under a press, the ground darkens
   // (spec §20.7).
-  "group/button inline-flex shrink-0 items-center justify-center rounded-4xl border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-4xl border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:not-focus-visible:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:not-focus-visible:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground hover:bg-primary/80',
+        /** Its ground is the ring's colour, so the ring stands off it, as on `filled` and `tinted`. */
+        default:
+          'bg-primary text-primary-foreground hover:bg-primary/80 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
         outline:
           'border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:bg-transparent dark:hover:bg-input/30',
         secondary:
@@ -18,7 +20,7 @@ const buttonVariants = cva(
         ghost:
           'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50',
         destructive:
-          'bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40',
+          'bg-destructive/10 text-destructive hover:bg-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30',
         link: 'text-primary underline-offset-4 hover:underline',
         /**
          * Get, and every pill on a row: the key colour as words on 12 % of itself, 16 under the pointer, 14 pressed, and
@@ -28,13 +30,16 @@ const buttonVariants = cva(
         pill: 'rounded-full bg-primary/12 font-bold text-primary transition-[background-color] duration-150 ease-out hover:bg-primary/16 hover:duration-200 active:bg-primary/14 dark:bg-primary/17 dark:hover:bg-primary/21 dark:active:bg-primary/19',
         /** `.get-button.blue`: the key colour under white, a shade darker under the pointer and pressed. */
         filled:
-          'rounded-full bg-primary font-bold text-primary-foreground transition-[background-color] duration-150 ease-out hover:bg-[color-mix(in_srgb,var(--primary),black_3%)] hover:duration-200 active:bg-[color-mix(in_srgb,var(--primary),black_6%)]',
-        /** Clear glass under white words, for a publisher's artwork. The light moves under the pointer, never the glass. */
+          'rounded-full bg-primary font-bold text-primary-foreground transition-[background-color] duration-150 ease-out hover:bg-[color-mix(in_srgb,var(--primary),black_3%)] hover:duration-200 focus-visible:ring-offset-2 focus-visible:ring-offset-background active:bg-[color-mix(in_srgb,var(--primary),black_6%)]',
+        /**
+         * Clear glass under white words, for a publisher's artwork, where the ring is white too. The light moves under the
+         * pointer, never the glass.
+         */
         glass:
-          'rounded-full font-bold text-white material-clear transition-[filter] duration-150 ease-out hover:brightness-110 active:brightness-95',
+          'rounded-full font-bold text-white material-clear transition-[filter] duration-150 ease-out hover:brightness-110 focus-visible:border-white focus-visible:ring-white active:brightness-95',
         /** The key colour as glass: the primary action. */
         tinted:
-          'rounded-full font-semibold material-tinted transition-[filter] duration-150 ease-out hover:brightness-105 active:brightness-95'
+          'rounded-full font-semibold material-tinted transition-[filter] duration-150 ease-out hover:brightness-105 focus-visible:ring-offset-2 focus-visible:ring-offset-background active:brightness-95'
       },
       size: {
         default: 'h-9 gap-1.5 px-3 has-data-[icon=inline-end]:pe-2.5 has-data-[icon=inline-start]:ps-2.5',

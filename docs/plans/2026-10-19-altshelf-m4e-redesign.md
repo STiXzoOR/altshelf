@@ -155,10 +155,10 @@ task below that says otherwise is out of date: follow this section.
     and is there without one where the browser has none. Task 34 builds it.
 26. **The desktop Get** also offers "Download the app file" ("For AltServer or Sideloadly", with the size) when the
     recommended copy has an https archive, and "Copy link". A PAL app has no file to offer.
-27. **Motion.** A pushed page glides in from 28 px over 380 ms on `cubic-bezier(0.32, 0.72, 0, 1)`, and comes from the
-    other side on the way back. It never fades, because fading a parent switches its glass off. The animation fills
-    backwards only: a finished `translate` would still contain the page's fixed bars. Reduced motion shows the page at
-    once.
+27. **Motion** (withdrawn by amendment 42). A pushed page glides in from 28 px over 380 ms on
+    `cubic-bezier(0.32, 0.72, 0, 1)`, and comes from the other side on the way back. It never fades, because fading a
+    parent switches its glass off. The animation fills backwards only: a finished `translate` would still contain the
+    page's fixed bars. Reduced motion shows the page at once.
 28. **A floating sheet** is lifted 8 px with `transform`; UI SDK drives `translate` and leaves a bottom margin out of
     the sheet's resting place.
 29. **Icons**, all Hugeicons: Today `News01Icon`, Apps `Layers01Icon`, Games `GameController03Icon`, Sources
@@ -221,6 +221,11 @@ task below that says otherwise is out of date: follow this section.
     registry's feeds, and icons and screenshots mostly live elsewhere: 27.6 % of the catalogue's icons and 6.7 % of its
     first screenshots went through the image route, and the rest arrived at full size from their own hosts. It ranks the
     hosts of the catalogue's own artwork now, which covers 98.5 % and 98.6 % within the same fifty patterns.
+42. **A page has no transition** (2026-12-24, after Task 38a). It is there at once, on every device. A page that slid
+    lost what lies behind the clock and the address bar in Safari on iOS 27, on every push, and an app's page was empty
+    until it ended. The slide also needed names on the bars and a way to hand on presses, covered toasts, and left an
+    icon behind on a desktop. The tab bar's selection still moves from tab to tab, and is all that is pictured. This
+    withdraws amendment 27, and redesign §4.4 says so. The app icon has no view-transition name any more.
 
 ## Global Constraints
 
@@ -309,7 +314,7 @@ Moved here from Task 63, so nothing is migrated only to be deleted.
 **Files.** Delete from `packages/ui/src/components/`: `aspect-ratio`, `avatar`, `checkbox`, `collapsible`, `command`,
 `confirm-dialog`, `direction`, `scroll-area`, `select` and `sonner`, with their stories, tests and `docs/ui-drift`
 entries, and the dependencies only they used (`cmdk`, `sonner`). Keep `popover`, `spinner`, `switch` and
-`view-transition`: later tasks use them.
+`view-transition`: later tasks use them. (Task 38a removed `view-transition`: nothing had come to use it.)
 
 - [x] Confirm each has no importer outside itself (`rg "components/<name>'"`, the stories and the app). One that has an
       importer stays, and is migrated in Task 1b or 1c.
@@ -371,16 +376,21 @@ rendering two trees. Overlays render in the browser's top layer, never inside th
 The maintainer asked for both on 2026-12-23. The upgrade branch left them out, because each has to be measured and
 nothing is measured on the maintainer's Mac (amendment 33).
 
-- [ ] On a branch of its own, a temporary workflow runs `tsc` and `tsrs` over every workspace and prints what only one
+- [x] On a branch of its own, a temporary workflow runs `tsc` and `tsrs` over every workspace and prints what only one
       of them reports, with both times. `tsrs` replaces `tsc` in the `typecheck` scripts when they agree. From oxlint
       1.92 an installed `tsrs` also takes over type-aware linting, so the same run compares the findings of
       `lint:check`.
-- [ ] The same workflow runs Cloudflare's preset beside ours and prints its findings per rule and per workspace. Take
+- [x] The same workflow runs Cloudflare's preset beside ours and prints its findings per rule and per workspace. Take
       every rule that agrees with `docs/patterns/code-style.md`, and fix what it finds. A rule that contradicts the
       written style is listed in `oxlint.config` with the section it contradicts. The house plugin stays: the preset has
       nothing for §4 or §5. No finding is silenced with a comment.
-- [ ] Remove the workflow. Commit `chore(lint): Cloudflare's preset under the house rules, and tsrs for types`;
+- [x] Remove the workflow. Commit `chore(lint): Cloudflare's preset under the house rules, and tsrs for types`;
       `pnpm plan:status`.
+
+**2026-12-24:** done, measured on the Mac with the maintainer's leave, since Actions had no minutes. `tsrs` 7.1.0 gave
+the answers of `tsc` in half the time. The preset is at 0.3.0; sixteen of its rules are left out in `oxlint.config.ts`,
+each with its reason. `text-encoding-identifier-case` is one of them because its fix rewrites a word of GitHub's API.
+`docs/patterns/code-style.md` §12 and §13 say how to go back and how to add a rule.
 
 ---
 
@@ -777,9 +787,14 @@ The openings are cut at the shelves' edges on the drawn curve, so the 8 scanline
 
 ### Task 9: `LogoMark` and the wordmark
 
-**Split on 2026-12-23.** The palette, `LogoMark`, their tests and their stories are done. The wordmark waits, and with
-it the font, its script, the swap of both lockups and the end of `--font-wordmark`: the font has to be downloaded, and
-that is for the maintainer to allow.
+**Done in two parts.** The palette, `LogoMark`, their tests and their stories on 2026-12-23, the wordmark on 2026-12-24,
+once the maintainer had allowed the font. What differs from the steps below:
+
+- The menu bar had gone by then, so the sidebar's is the only lockup.
+- The word is 15 px tall in it (`h-3.75`), not `h-5`: the design approved on 2026-12-23 sets it in 20 px type, and the
+  outline is 0.76 of its em.
+- `opentype.js` is 2.0.2, with `@types/opentype.js`, because it brings no types.
+- The share cards draw the same outline (`apps/web/modules/hub/og-card.ts`).
 
 **Files.**
 
@@ -857,7 +872,7 @@ The palette's oklch values come from the canvas's `BrandFinal` board:
 With `title` it is `role="img"` with that `aria-label`; without, `aria-hidden`. Both components carry `data-slot`
 (`logo-mark`, `brand-wordmark`).
 
-- [ ] Failing tests:
+- [x] Failing tests:
   - **The palette.** Each `hex` equals culori's sRGB hex of its `oklch` (the `og-tint` pattern).
   - **`LogoMark`:**
     - `size={28}` renders the small variant's `frame`, at `width` and `height` 28.
@@ -871,16 +886,16 @@ With `title` it is `role="img"` with that `aria-label`; without, `aria-hidden`. 
   - **The sidebar and menu bar** render `[data-slot="logo-mark"]` and `[data-slot="brand-wordmark"]` in place of
     `[data-slot="wordmark"]`.
   - **The `@theme` list** has no `font-wordmark`.
-- [ ] Run `pnpm --filter @altshelf/ui test __tests__/brand __tests__/scripts/wordmark.test.ts` and
+- [x] Run `pnpm --filter @altshelf/ui test __tests__/brand __tests__/scripts/wordmark.test.ts` and
       `pnpm --filter @altshelf/web test __tests__/components/storefront __tests__/conventions/stylesheet.test.ts`. They
       fail.
-- [ ] Vendor the font:
+- [x] Vendor the font:
   - Take M PLUS Rounded 1c ExtraBold from the Google Fonts release (`ofl/mplusrounded1c`) and subset it to basic Latin
     with
     `pyftsubset MPLUSRounded1c-ExtraBold.ttf --unicodes=U+0020-007E --output-file=m-plus-rounded-1c-800.subset.ttf`.
   - Commit it with its `OFL.txt`.
   - It is read only by the script, never served.
-- [ ] Write `scripts/wordmark.ts`:
+- [x] Write `scripts/wordmark.ts`:
   - `export function buildWordmark(): string`.
   - It parses the subset with `opentype.js` and lays out "AltShelf" at size 100 with kerning and
     `letterSpacing: -0.025`, then writes the path with `toPathData(2)`.
@@ -888,17 +903,17 @@ With `title` it is `role="img"` with that `aria-label`; without, `aria-hidden`. 
     `export const WORDMARK = { viewBox, d } as const`, with the viewBox from the path's bounding box.
   - Run as `main`, it writes `wordmark-path.ts`.
   - Run `pnpm wordmark:build`.
-- [ ] Implement `palette.ts`, `logo-mark.tsx` and `wordmark.tsx`. Swap the lockups in `sidebar.tsx` and `menu-bar.tsx`
+- [x] Implement `palette.ts`, `logo-mark.tsx` and `wordmark.tsx`. Swap the lockups in `sidebar.tsx` and `menu-bar.tsx`
       for `<LogoMark size={28} tone='key' />` plus `<Wordmark className='h-5' />`; the link keeps its `aria-label`.
       Delete the storefront `Wordmark`, its story and its test, then `--font-wordmark`.
-- [ ] Write `brand.stories.tsx`:
+- [x] Write `brand.stories.tsx`:
   - `LogoMark` at 16, 28, 64 and 256 in every tone;
   - `Wordmark` at three heights;
   - in both schemes.
-- [ ] Run everything again. It passes.
-- [ ] `pnpm design:sync` (the frontmatter's `typography.wordmark` goes), `pnpm check`, `pnpm test`.
-- [ ] Commit `feat(ui): the cabinet mark and the AltShelf wordmark as components`.
-- [ ] Run `pnpm plan:status`.
+- [x] Run everything again. It passes.
+- [x] `pnpm design:sync` (the frontmatter's `typography.wordmark` goes), `pnpm check`, `pnpm test`.
+- [x] Commit `feat(ui): the cabinet mark and the AltShelf wordmark as components`.
+- [x] Run `pnpm plan:status`.
 
 ### Task 10: the icon and the raster assets
 
@@ -1446,9 +1461,9 @@ from. The preview was left for Vercel to expire.
     comment at the head of both workflows.
 - [x] Edit the workflows and `vercel.json`. Push over SSH, because the `gh` token has no `workflow` scope.
 - [ ] (Ticked by mistake, reopened 2026-12-23. `deploy.yml` has run on a push; the scheduled index run that calls it is
-      first due on 2026-12-24.) Run `index.yml` by hand. It deploys production prebuilt, and the deployment's build log
-      shows no build step. The next day, `vercel usage --from <yesterday>` shows no new Build CPU Minutes for
-      production.
+      first due on 2026-12-24.) Run `index.yml` by hand, with `deploy` ticked. It deploys production prebuilt, and the
+      deployment's build log shows no build step. The next day, `vercel usage --from <yesterday>` shows no new Build CPU
+      Minutes for production.
 - [x] Commit: `ci: production is built in Actions and deployed prebuilt; previews skip docs-only pushes`. Then run
       `pnpm plan:status`.
 
@@ -2069,7 +2084,7 @@ does.
 is a tenth of the label colour in both, because the accent leaves its glyph at 2.6:1 in dark; the quiet words and the
 placeholder are the label colour at 75 %, because the secondary label is short of AA on glass. Rows are 34 and 30 px
 under a pointer and 44 under a finger. `VisibleCategoriesProvider` takes the counts and `useCategoryGroup` puts them in
-words, for both chromes. The Wordmark is the one the site has until Task 9's face is chosen.
+words, for both chromes. The Wordmark is Task 9's.
 
 ### Task 28: `settings-sheet` holds the preferences on every device
 
@@ -2553,7 +2568,18 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
 - Produces: `auditGlass(page: Page): Promise<readonly GlassFinding[]>`, with
   `GlassFinding { selector: string; agreement: number; excused?: 'self-masked' | 'covered' }`.
 
-- [ ] Write the audit:
+**As built (2026-12-24),** where the measure asked for more than the steps below:
+
+- What lies over a pane is asked every 16 px and not at nine points, between which a small menu fits.
+- A pixel that is nearly its own opposite does not count, and a pane over middle grey is asked for black instead.
+- A pane inside an element with a `clip-path` fails without a picture: Chromium puts its frost out in most frames, not
+  in all.
+- What is in a pane goes by its opacity. Hidden, a field loses the focus and its suggestions close.
+- A view names the panes that may go unjudged, and any other that does fails. Glass on a pseudo-element fails too.
+- The spec tests the measure as well, on panes put out in each of these ways. An iPad is among the screens.
+- It found no fault in the pages of this date. An app's page and Sources are to be run again once `m4e/product` is in.
+
+- [x] Write the audit:
   - Mark every element whose computed `backdrop-filter` is not `none`.
   - For each element, hide its children, make its own ground, border and shadow transparent, and capture its inner box
     twice: once with `backdrop-filter: none` and once with `invert(1)`. The inner box is inset by
@@ -2561,15 +2587,15 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
   - `agreement` is the share of pixels where the second capture equals 255 minus the first, per channel, within 28.
   - **Self-masked** means the element's own `mask-image` is not `none`. **Covered** means `elementFromPoint` at nine
     interior points does not always land inside it.
-- [ ] Write `glass.spec.ts`, Chromium only:
+- [x] Write `glass.spec.ts`, Chromium only:
       `test.skip(({ browserName }) => browserName !== 'chromium', 'WebKit does not paint backdrop-filter in screenshots')`.
   - It visits `/apps`, `/sources`, an app page, a source page and `/`.
   - It runs at 1440×900 (mouse) and at 390×844 (touch) in both schemes.
   - Overlays are opened: the store menu, the settings sheet, and the suggestions with "emu" typed.
   - It asserts every unexcused finding has `agreement >= 0.9`, naming the selector on failure.
-- [ ] Run `pnpm e2e glass.spec.ts`. Any failure is a layering bug: fix it in the component that owns it, by rule 1, 2 or
+- [x] Run `pnpm e2e glass.spec.ts`. Any failure is a layering bug: fix it in the component that owns it, by rule 1, 2 or
       3, until it passes. The spec says the audit caught every broken element in the canvas.
-- [ ] `pnpm check`; commit `test(web): every glass element frosts what is behind it`; `pnpm plan:status`.
+- [x] `pnpm check`; commit `test(web): every glass element frosts what is behind it`; `pnpm plan:status`.
 
 ### Task 38a: motion, and the affordances that need a mouse
 
@@ -2585,7 +2611,14 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
   - `apps/web/__tests__/components/storefront/tab-bar.test.tsx`;
   - `apps/web/__tests__/components/storefront/shelf.test.tsx`.
 
-- [ ] Failing tests:
+**As built (2026-12-24),** where the amended section or the browser asked for something else:
+
+- Pages slid at first. That is gone (amendment 42), and with it the first test below and what it asks of `globals.css`.
+- The tab bar's selection is all that moves, by a `ViewTransition` of its own in `tab-selection.tsx`. React names it for
+  as long as it moves, and a press ends the move.
+- `packages/ui`'s `view-transition` wrapper asked React for a name it no longer has, and nothing used it. It is gone.
+
+- [x] Failing tests:
   - `stylesheet.test.ts`, `'pushed pages slide on phone and tablet and cross-fade with reduced motion'`. Under `phone:`
     and `tablet:`, `::view-transition-old(root)` and `::view-transition-new(root)` run a horizontal slide. Under
     `desktop:` and in `@media (prefers-reduced-motion: reduce)` they run a plain cross-fade.
@@ -2594,19 +2627,19 @@ own room under the title and then stays in sight, under every bar. `alert.tsx` i
     (spec §4.2 rule 4 binds glass only).
   - `shelf.test.tsx`, `'shows paddles only where there is a mouse'`. The paddles' wrapper is `hidden desktop:flex`, so
     it has no `tablet:` or `phone:` display class, and an iPad never shows paddles (spec §4.1).
-- [ ] Run
+- [x] Run
       `pnpm --filter @altshelf/web test __tests__/conventions/stylesheet.test.ts __tests__/components/storefront/tab-bar.test.tsx __tests__/components/storefront/shelf.test.tsx`;
       they fail.
-- [ ] Implement:
+- [x] Implement:
   - the view-transition rules in `globals.css`, with the durations and curves of spec §20.7;
   - the selection's transition name in `TabBar`;
   - the paddles' device class in `Shelf`.
 
   Sheets and popovers already scale from their trigger without fading their glass (Task 35).
 
-- [ ] Run them and see them pass. Then check the phone and tablet push and the tab morph in Chromium with reduced motion
+- [x] Run them and see them pass. Then check the phone and tablet push and the tab morph in Chromium with reduced motion
       on and off.
-- [ ] `pnpm check`. Commit:
+- [x] `pnpm check`. Commit:
       `feat(web): pushed pages slide and the tab selection morphs, and only a mouse gets     paddles`. Then run
       `pnpm plan:status`.
 
@@ -3202,107 +3235,92 @@ the index run, is the fix when one does.
 
 ### Task 49: the sources directory and the source page
 
+**Amended on 2026-12-24.** Built after Task 50, which made the parts both pages share: `HealthLine`, `lastReachedAt`,
+`CopyLinkButton` and the ribbon. The directory's second group is "More sources" and not "Community", because nearly all
+of the sources in it are unverified. A card says "Featured by" only where the publisher chose the app.
+
 **Files.**
 
-- Create: `apps/web/components/storefront/health-line.tsx` and its story.
+- Create: `apps/web/components/storefront/source-row.tsx` and its story.
 - Modify:
-  - `packages/db/src/repository/sources.ts` (`lastReachedAt`)
-  - `apps/web/data/types.ts` (`SourceDetail.lastReachedAt`)
-  - `apps/web/data/repository.ts` or the source reader it uses
-  - `apps/web/modules/hub/directory-results.tsx` and `apps/web/modules/hub/directory-filter.tsx`
+  - `packages/db/src/repository/sources.ts` (`directory` finds by words and can put the official ones first)
+  - `packages/constants/src/catalog.ts` (`SourceView.subtitle` and `sensitive`)
+  - `apps/web/data/db/hub.ts`, `apps/web/data/types.ts`
+  - `apps/web/modules/hub/directory-params.ts`, `directory-filter.tsx` and `directory-results.tsx`
   - `apps/web/modules/storefront/source-detail.tsx`
-  - `apps/web/app/[locale]/(hub)/sources/page.tsx` and `apps/web/app/[locale]/(hub)/sources/[slug]/page.tsx`
-  - the `source` messages
-- Test:
-  - `packages/db/__tests__/repository/sources.test.ts`
-  - `apps/web/__tests__/components/storefront/health-line.test.tsx`
-  - `apps/web/__tests__/app/sources/directory.test.tsx` and `apps/web/__tests__/app/sources/source.test.tsx`
+  - `apps/web/app/[locale]/[store]/(hub)/sources/page.tsx` and `sources/[slug]/page.tsx`
+- Test: `packages/db/__tests__/repository/sources.test.ts`, `apps/web/__tests__/app/sources/directory.test.tsx` and
+  `source.test.tsx`, `apps/web/__tests__/components/storefront/source-row.test.tsx`, and
+  `apps/web/__e2e-tests__/storefront.spec.ts`
 
 **Interfaces.**
 
 - Produces:
-  - `sources.lastReachedAt(db: Db, sourceId: string): Promise<Date | null>`, the newest `fetch_log.at` with
-    `status = 'ok'`.
-  - `HealthLine(props: { health: Health; sinceLabel: string | null })`, which renders nothing when `healthy`.
+  - `DirectoryQuery.query` and `isTiered`, and the address `/sources?trust=&q=&page=`.
+  - `SourceRow`, whose Add is beside its link and never in it.
 
-- [ ] Failing tests:
-  - `sources.test.ts`: "`lastReachedAt` is the newest successful fetch, not the newest attempt".
-  - `health-line.test.tsx`: "a degraded or unreachable source says
-    `This source hasn't responded since 3 October. Showing what it last said.`; a healthy one says nothing".
-  - `directory.test.tsx`: "the trust filter keeps today's five options (All, Official, Developer, Community, Unverified)
-    as a segmented control, and every row's Add is a Get flow button"; "Submit a source ends the list".
-  - `source.test.tsx`: "the source page is the recipe C + D header with Add and Share in clear glass, the ribbon, the
-    featured card, the apps as lockups, betas, news, about and Report; the health line under the ribbon when the source
-    is not healthy". axe clean.
-- [ ] Run them and see them fail.
-- [ ] `lastReachedAt` is one query on `fetch_log`. `SourceDetail` gains `lastReachedAt?: string`, formatted on the page
-      with `getFormatter().dateTime(…, { day: 'numeric', month: 'long' })`.
-  - `DirectoryFilter` renders `segmented` with the existing `TRUST_FILTERS`.
-  - The source hero is Task 34's recipe C over the source icon, with `fourCornerGradient` of its apps' tints at 60 %,
-    and no z-index wrapper.
-- [ ] Messages: `source.notResponding` "This source hasn't responded since {date}. Showing what it last said."
-- [ ] Run them and see them pass; the story; `pnpm check`.
-- [ ] Commit: `feat(web): the source page in the new header, and a quiet line when a source stops answering`, then run
+- [x] Failing tests, then the directory: how many sources there are, a search that is a form before the page is ready,
+      the five trust filters as a segmented control, the official ones in a group of their own, a row or a card for each
+      with its own Add, a way to submit one that is not listed, and the health of them all.
+- [x] Failing tests, then the source page: the header with whose source it is, Add and Copy link; the ribbon; its
+      labels; the health line; one featured card; nine apps; news; about; Information with who runs it; Report.
+- [x] Run them and see them pass; the story; the end-to-end tests in both browsers; `pnpm check`.
+- [x] Commit: `feat(web): the source page in the new header, and a quiet line when a source stops answering`, then run
       `pnpm plan:status`.
 
 ### Task 50: the app page, and version history as a dialog or a pushed page
 
+**Amended on 2026-12-24.** An intercepting route cannot open the dialog here: Next matches an interception against the
+address as it was sent, before our rewrites add the store to it, so it never fires. "Version History" is a real link to
+the real page instead, followed on a phone and an iPad and by any modified press, and on a desktop a plain press opens
+the dialog in place, with the list from `GET /api/versions`.
+
+**Reviewed on 2026-12-24.** The header's Get is for whatever any copy installs with (`modules/hub/canonical-target.ts`),
+because the recommended copy alone may be of no known kind, and the other copies come in the order that recommends one.
+A screenshot of no known size is a phone's until it comes; the sizes themselves are milestone 8's (redesign doc §12).
+
 **Files.**
 
 - Create:
-  - `apps/web/app/[locale]/(hub)/apps/[bundleId]/layout.tsx`
-  - `apps/web/app/[locale]/(hub)/apps/[bundleId]/@modal/default.tsx`
-  - `apps/web/app/[locale]/(hub)/apps/[bundleId]/@modal/(.)versions/page.tsx`
-  - the same three under `apps/web/app/[locale]/(hub)/sources/[slug]/apps/[bundleId]/`
-  - `apps/web/components/storefront/versions-overlay.tsx` and its story
+  - `apps/web/app/api/versions/route.ts`
+  - `apps/web/components/storefront/versions-overlay.tsx` and `health-line.tsx`, and their stories
+  - `apps/web/components/storefront/copy-link-button.tsx`, in place of `share-button.tsx`
+  - `apps/web/modules/storefront/version-history.tsx`, `trust-words.ts`
 - Modify:
-  - `apps/web/modules/storefront/app-detail.tsx`
-  - `apps/web/app/[locale]/(hub)/apps/[bundleId]/page.tsx` and
-    `apps/web/app/[locale]/(hub)/sources/[slug]/apps/[bundleId]/page.tsx`
-  - `apps/web/components/storefront/ribbon.tsx` (the label badges)
-- Test:
-  - `apps/web/__tests__/app/apps/canonical.test.tsx` and `apps/web/__tests__/app/apps/versions.test.tsx`
-  - `apps/web/__tests__/components/storefront/versions-overlay.test.tsx`
-  - `apps/web/__e2e-tests__/storefront.spec.ts`
+  - `packages/db/src/repository/sources.ts` (`lastReachedAt`, which Task 49 uses as well)
+  - `apps/web/modules/storefront/app-detail.tsx`, `version-list.tsx` and `get-actions.tsx`
+  - `apps/web/app/[locale]/[store]/(hub)/apps/[bundleId]/page.tsx` and
+    `apps/web/app/[locale]/[store]/(hub)/sources/[slug]/apps/[bundleId]/page.tsx`, and both `versions/page.tsx`
+  - `apps/web/components/storefront/`: `ribbon`, `screenshots`, `lightbox`, `whats-new`, `available-from`, `info-grid`
+- Test: the same names under `apps/web/__tests__/`, and `apps/web/__e2e-tests__/storefront.spec.ts`
 
 **Interfaces.**
 
 - Consumes:
   - Task 22's `AppView.labels`, with `labelWordsOf`.
-  - `HealthLine` (Task 49) and `GetButton` (Task 40).
+  - `GetButton` (Task 40).
   - Task 35's `useDeviceClass`.
   - Task 35's dialog.
-- Produces: `VersionsOverlay(props: { title: string; closeLabel: string; children: ReactNode })`, a client component
-  that closes with `router.back()`.
+- Produces:
+  - `VersionsOverlay(props: { open; onOpenChange; title; description; closeLabel; opener; children })`, the dialog.
+  - `VersionHistory(props: { href; section; app; sourceSlug?; description })`, the link that opens it on a desktop.
+  - `HealthLine(props: { health; line })`, where `line` is the whole sentence. It renders nothing when healthy.
 
-- [ ] A failing test, then the fix: a landscape screenshot is asked for at the width it is drawn at. `screenshots.tsx`
+- [x] A failing test, then the fix: a landscape screenshot is asked for at the width it is drawn at. `screenshots.tsx`
       asks for 256 px whatever the shape, so wide ones are soft on every screen.
-- [ ] A failing test first: a mature app's screenshots, in the strip and in the lightbox, are blurred by `Sensitive`
+- [x] A failing test first: a mature app's screenshots, in the strip and in the lightbox, are blurred by `Sensitive`
       until the reader reveals them. They never were (found on 2026-12-23; spec §7.8 blurs "icon, screenshots and
       artwork").
-- [ ] Failing tests:
-  - `canonical.test.tsx`: "the product page is, in order:
-    - the header (recipe C), with the glowing icon, name, subtitle, the source · trust link, Get with
-      `Opens in AltStore PAL` under it when a store is chosen, and Share;
-    - the ribbon, with the label badges;
-    - the Notices line;
-    - the health line when the recommended source is not healthy;
-    - screenshots, What's New with Version History, About, permissions, Available from (lockup rows with their own Get),
-      More from, and the Report link".
-  - `versions-overlay.test.tsx`: "on a desktop it is a glass dialog titled Version History; on a phone or tablet a
-    full-height pushed panel with a floating back button; both close with `router.back()`". axe clean.
-  - `versions.test.tsx`: "the full page still renders on a hard load".
-- [ ] Run them and see them fail.
-- [ ] The intercepting route renders `VersionList` inside `VersionsOverlay`.
-  - `layout.tsx` renders `{children}{modal}`; `default.tsx` returns `null`.
-  - The ribbon's "Content" badge words come from `labels` (Task 22), replacing the hand-built `flagKeys` map.
-  - The "Opens in …" line is `settings`' store name under `app.opensIn`.
-- [ ] Messages: `app.opensIn` "Opens in {store}".
-- [ ] E2e `storefront.spec.ts`:
+- [x] Failing tests, then the page, in order: the header with the source and its trust mark, the developer, Get with
+      what it opens beside it, and Copy link; the ribbon; the labels of the recommended copy on a line of their own; the
+      Notices line; the health line when the recommended source is not healthy; Preview; What's New with Version History
+      beside About; Available from; Information; More from; the Report link.
+- [x] Failing tests, then the dialog. The full page still renders on a hard load.
+- [x] E2e `storefront.spec.ts`:
   - "on a desktop, Version History opens a dialog over the app page and Escape returns to it".
   - "on a phone it pushes a page with a back button".
-- [ ] Run them and see them pass; the story; `pnpm check`.
-- [ ] Commit: `feat(web): the product page in the new header, version history as a dialog or a pushed page`, then run
+- [x] Run them and see them pass; the stories; `pnpm check`.
+- [x] Commit: `feat(web): the product page in the new header, version history as a dialog or a pushed page`, then run
       `pnpm plan:status`.
 
 ### Task 51: the Search tab, and an empty search that helps
@@ -4131,4 +4149,89 @@ open popover for as long as the page is, and the `translate` on the fixed produc
       `pnpm size-limit`. All are green.
 - [ ] Set this plan's `**Status:**` to `complete` and run `pnpm plan:status`. `plan-progress.test.ts` passes.
 - [ ] Commit: `docs: milestone 4e complete`. Then follow `superpowers:finishing-a-development-branch` for
-      `feat/m4e-redesign`.
+      `feat/m4e-redesign`, with the sequence below.
+
+#### The first hours, step by step
+
+Written on 2026-12-24 from the review of the data and the server. Follow it in this order, and write down what differed.
+
+**Before the merge**
+
+- [ ] After that day's scheduled Index run has ended, and while none is running, keep a copy of the catalogue outside
+      the release: `gh release download snapshot --pattern catalogue.db`. The new `index.yml` keeps the file it
+      replaces, but the one in place until the merge does not.
+- [ ] Note the live deployment on Vercel, to return to.
+- [ ] `m4e/kinds` is merged into the branch. Its new kinds need every feed read again, and only the first upgrade of the
+      old file asks for that.
+- [ ] `check` runs again and is green: the rule on `main` asks for it, and a revert needs it as much as the merge does.
+      Leave CI on until the launch has settled.
+- [ ] Actions minutes are left. Without them neither the deployment nor the index run starts, and the old site stays.
+- [ ] A preview with the six languages, whose router is the only one that reads the proxy's patterns as they will be
+      read (ADR 0050):
+  - `/apps` asked for with `accept-language: el-GR` and `it-IT,en;q=0.9,fr;q=0.8`: a 307 to `/el/apps`, and the English
+    page. With `EL-gr`, an empty header and one of 8 KB: write down what comes. In the logs, the proxy ran for the first
+    and for no English reader.
+  - `/about` asked for as each language in turn, with and without the cookie, twice: the second round answers from the
+    edge, each in its own language, and the 307 itself is never a `HIT`.
+  - `/el/guide/opengraph-image` has Greek letters and not the plainer card, whose only trace is an error in the log.
+    Note the size of the function and how long its first answer takes.
+- [ ] The firewall has its rules: `/api`, the pages without `/api`, `/_next` and `/.well-known`, and `submit`.
+
+**The merge**
+
+- [ ] Merge. The push starts Deploy and Release, and CI and E2E if they are on. Release renews its "version packages"
+      pull request and publishes nothing.
+- [ ] Deploy pulls the old catalogue, upgrades its copy, builds, and ends only when the site names this deployment. If
+      the download or the build fails, the old site stays and the run is red. If it succeeds, the domain has changed.
+- [ ] Open `/`, an app, a source and `/submit`, on a phone and on a desktop. On the old data most apps stand under
+      Other, there is no Emulators shelf, and labels are joined from every copy, so a developer's own app can read
+      "Tweaked". Nothing mature is shown unblurred that was blurred before.
+
+**The new catalogue, at once**
+
+- [ ] `gh workflow run index.yml --ref main -f deploy=true`. It upgrades the published file, reads every feed in full,
+      asks the App Store about nearly every app, publishes, and then deploys. Expect about four minutes before the
+      deployment.
+  - It failed before "Publish the snapshot": nothing has changed. Run it again.
+  - It failed in that step: the release still has `catalogue.db` or `catalogue-previous.db`, and the next run starts
+    from whichever was uploaded whole. A deployment needs `catalogue.db`, so run Index first. If
+    `gh release view snapshot --json assets` shows an asset in the state `starter`, its upload broke: delete it first,
+    with `gh release delete-asset snapshot <its name>`.
+  - Its log says "starting from an empty one": cancel it, and put the copy from the first step back with
+    `gh release upload snapshot catalogue.db --clobber`.
+- [ ] Health runs after it, on the snapshot it published. Only sources that do not answer are missing from Today's
+      cards.
+- [ ] Look at the site again. `/api/health` gives the new date and the new deployment, the number of apps is about what
+      it was, and far fewer stand under Other: that says whether the App Store answered. An icon of a source that keeps
+      its pictures on a host of its own loads.
+- [ ] The purge between the two deployments: `/about`, `/sources` and `/api/v1/sources` answer `x-vercel-cache: MISS`
+      first and `HIT` after. `/api/health` cannot show this, because it is never kept.
+- [ ] The limit on submissions: the sixth within an hour is refused. Send the address of a source that is already
+      listed, which opens nothing. If it is not refused, the site is safe without the limit: BotID stands in front of
+      the form, and every submission is a pull request that somebody reads. The form's own address can be limited at the
+      firewall instead. The maintainer decides whether to do that or to leave it at BotID.
+- [ ] The three checks of the languages on the preview, again on the site itself. Facebook's Sharing Debugger on
+      `/el/apps/<id>` shows the Greek card and the Greek address.
+- [ ] For a week: the ISR writes and the invocations by language, `/de`, `/el`, `/es`, `/fr` and `/pt-BR` beside the
+      addresses without one. ADR 0050 says what they may cost and when to think again.
+- [ ] The next scheduled Index run is the first of the new workflow to deploy without being asked. Look at it, and at
+      the Health job in it, that day.
+
+**The way back**
+
+- **At once:** Vercel's rollback to the deployment noted above. It carries its own catalogue. By Vercel's documentation
+  new production deployments then do not take the domain until one is promoted, so every Deploy run ends red after
+  fifteen minutes, as it should, and the cure has to be promoted by hand. (Read, not tried.)
+- **It does not take the service worker back.** The version before this one has no `/serwist/sw.js`, so a device that
+  has visited keeps the new worker. That worker asks the network first, so readers do get the old site. But the old
+  store switch does not tell it to drop its pages, and on a slow or lost network it can show another store's page. So
+  the rollback is a stopgap.
+- **To stay back:** a deployment of the old site that keeps `app/serwist/[path]/route.ts` with a worker that withdraws
+  itself, as that file describes, and without the provider in the layout. It is a commit on `main`, so it needs `check`.
+  The old code reads the new catalogue. A plain revert takes the workflows back too, and with them the copy `index.yml`
+  keeps: download one first.
+- **Forward again after a revert:** the old code stored the feeds that changed meanwhile without the new columns, and
+  the upgrade will not ask for them again. Clear `content_hash`, `etag` and `last_modified` of every source in the
+  published file before the first new run.
+- `CRON_SECRET` is no longer read, but the old site does not start without it. Take it out of Vercel only when nobody
+  will go back.

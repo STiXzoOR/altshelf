@@ -41,7 +41,13 @@ describe('sidebar-panel', () => {
     renderPanel()
     const toggle = screen.getByRole('button', { name: 'Show sidebar' })
 
-    expect(toggle).toHaveClass('size-12', 'rounded-full', 'material-bar', 'focus-visible:ring-3')
+    expect(toggle).toHaveClass(
+      'size-12',
+      'rounded-full',
+      'material-bar',
+      'focus-visible:ring-2',
+      'focus-visible:ring-ring'
+    )
     expect(toggle).toHaveAttribute('aria-haspopup', 'dialog')
   })
 

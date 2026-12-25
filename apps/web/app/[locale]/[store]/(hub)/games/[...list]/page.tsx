@@ -78,13 +78,13 @@ export default async function GamesListPage(props: PageProps<'/[locale]/[store]/
       </div>
       <JsonLd
         data={[
-          collection({
+          collection(params.locale, {
             path: canonicalOf(GAMES_LIST, place),
             name: t('allGames'),
             description: t('allGamesLede'),
             items: appLinks(apps.listings)
           }),
-          breadcrumbs([
+          breadcrumbs(params.locale, [
             { name: t('games'), path: GAMES_HREF },
             { name: t('allGames'), path: canonicalOf(GAMES_LIST, { order: 'sources', page: 1 }) }
           ])
