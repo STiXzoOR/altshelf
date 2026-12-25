@@ -13,6 +13,24 @@ interface Connection {
 
 const savesData = (): boolean => (navigator as Navigator & { connection?: Connection }).connection?.saveData === true
 
+/** Runs it once the page is on the screen, at once where it is, and returns what takes that back. */
+function whenVisible(run: () => void): () => void {
+  if (document.visibilityState === 'visible') {
+    run()
+    return () => {}
+  }
+  const waiting = new AbortController()
+  document.addEventListener(
+    'visibilitychange',
+    () => {
+      waiting.abort()
+      run()
+    },
+    { signal: waiting.signal }
+  )
+  return () => waiting.abort()
+}
+
 /** The start page last: a visit mostly begins there. */
 const IN_TURN = [...TAB_HREFS.slice(1), SEARCH_HREF, ...TAB_HREFS.slice(0, 1)]
 
@@ -41,8 +59,12 @@ export function useTabsAhead(): void {
         })
       }
     }
-    fetchFrom(0)
+    // A tab in the background is one that may never be looked at.
+    const forgetWaiting = whenVisible(() => fetchFrom(0))
 
-    return () => stop()
+    return () => {
+      forgetWaiting()
+      stop()
+    }
   }, [router, hasBar, pathname])
 }

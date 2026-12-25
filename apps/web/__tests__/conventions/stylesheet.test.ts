@@ -837,32 +837,21 @@ describe('the toasts', () => {
 })
 
 /**
- * The one view transition there is: the fill in the tab bar goes from tab to tab (redesign §4.4, amended 2026-12-24).
- * `motion.spec.ts` holds the rest of it, that the page is there at once and stays the reader's.
+ * React holds the next page back until a view transition is over, and a tap under one can be lost (ADR 0051). The tab
+ * bar's fill was the last there was.
  */
-describe('the tab bar’s selection, from one page to the next', () => {
-  it('moves over 380 ms on iOS’s curve, as one fill that does not fade', () => {
-    expect(flat(declarations)).toContain(
-      '::view-transition-group(.tab-selection) { animation-duration: 380ms; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }'
-    )
-    expect(flat(declarations)).toContain('::view-transition-old(.tab-selection) { display: none; }')
-    expect(flat(declarations)).toContain('::view-transition-new(.tab-selection) { animation: none; }')
-  })
-
-  it('does not move over an open sheet, which it would be drawn above', () => {
-    expect(flat(declarations)).toContain(
-      ":root:has([data-slot$='-overlay'])::view-transition-group(.tab-selection) { animation: none; }"
-    )
-  })
-
-  it('is all that is pictured: the page has no name, and neither has anything on it', () => {
-    expect(flat(declarations)).toContain(':root { view-transition-name: none; }')
-    expect(declarations.match(/view-transition-name/g)).toHaveLength(1)
+describe('view transitions', () => {
+  it('are nowhere', () => {
+    expect(declarations).not.toContain('view-transition')
 
     const written = ['apps/web/components', 'apps/web/modules', 'apps/web/app', 'packages/ui/src'].flatMap((tree) =>
       readdirSync(join(root, tree), { recursive: true, encoding: 'utf8' })
         .filter((file) => /\.tsx?$/.test(file))
-        .filter((file) => /viewTransitionName|view-transition-name/.test(readFileSync(join(root, tree, file), 'utf8')))
+        .filter((file) =>
+          /viewTransitionName|<React\.ViewTransition|startViewTransition/.test(
+            readFileSync(join(root, tree, file), 'utf8')
+          )
+        )
     )
     expect(written).toEqual([])
   })

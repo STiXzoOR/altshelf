@@ -42,11 +42,15 @@ times slower:
   by a tap as many as its device shows, and the rest comes when the shelf is near the screen.
 - **Every press shows something at once** (`modules/shell/coming-page.ts`), because a page that is cold takes a second
   and more and the router shows nothing until all of it is there. An app and a source have their head, of what the row
-  knows: the icon, the name and Get. A tab has its title, if it is not there within 100 ms. The head stands in the
-  page's own place, with the page it was pressed on hidden. Not on a desktop, whose sidebar is part of the page. Any
-  other link looks pressed until its page comes. The hidden page's scroll position is kept by the layout, because the
-  browser takes a document that has become short to be at its top.
-- **A press on a button before React listens is held and repeated** (`components/early-press-script.tsx`). It was lost.
+  knows: the icon and the name. Get comes with the page, because a sheet that opened from the head would shut with it. A
+  tab has its title, if it is not there within 100 ms. The head stands in the page's own place, with the page it was
+  pressed on hidden. Not on a desktop, whose sidebar is part of the page. Any other link looks pressed until its page
+  comes. The hidden page's scroll position is kept by the layout, because the browser takes a document that has become
+  short to be at its top.
+- **A page that is on its way is asked for once, and the last press wins** (`i18n/asking.tsx`). The router begins anew
+  at every press, so a reader who pressed again waited from the start.
+- **A press before React listens is held and repeated until it gets through** (`components/early-press-script.tsx`). On
+  a button it was lost, and on a link the browser loaded the site anew.
 - **The service worker leaves the router's requests alone.** After three seconds it had failed them, and the browser
   then loaded the site anew.
 
@@ -57,6 +61,8 @@ times slower:
 - A tab open for days shows what it showed when it was fetched, for as long as nobody taps. A tap more than an hour
   after that asks the server again, and an answer from another deployment makes the browser load the site anew. So a
   reader sees an old page for an hour of tapping at most, and the first tap after a night waits for the network.
+- A failed render of `/apps` or `/sources` can reach the router as a good answer (ADR 0048), and is then kept for the
+  hour as well: the tab shows the error until it is asked to try again or the page is reloaded.
 - Only the tabs are kept. The pages inside them have no end, and the stylesheet asks of the document whether it has a
   product's bar.
 - A hidden tab gives up its name, `main`, or the skip link would lead into it.

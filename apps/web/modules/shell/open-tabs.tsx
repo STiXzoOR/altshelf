@@ -143,7 +143,7 @@ function useComing(pathname: string | null, search: Place['search']): ComingPage
     }, 50)
 
     return () => clearTimeout(over)
-  }, [pathname])
+  }, [pathname, search])
 
   // It has come: another page, or the same one with another query.
   React.useLayoutEffect(() => forgetComing, [pathname, search])

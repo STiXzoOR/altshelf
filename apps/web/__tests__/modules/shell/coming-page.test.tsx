@@ -79,6 +79,30 @@ describe('an app that is on its way', () => {
     expect(window.scrollY).toBe(0)
   })
 
+  it('has no Get, because a sheet that opened from it would shut as the page comes', () => {
+    render(siteAt('/apps'))
+    idle()
+    press()
+
+    expect(head()).toBeVisible()
+    expect(document.querySelector('[data-slot="coming-head"] button')).toBeNull()
+  })
+
+  it('stays while a tab is asked for instead, until that is due, and the reader’s place with it', () => {
+    render(siteAt('/apps'))
+    idle()
+    press()
+    act(() => announce({ kind: 'tab', href: '/games', title: 'Games' }))
+    expect(head()).toBeVisible()
+    act(() => {
+      vi.advanceTimersByTime(100)
+    })
+    expect(screen.getByRole('heading', { level: 1, name: 'Games' })).toBeVisible()
+
+    act(() => forgetComing())
+    expect(window.scrollY).toBe(900)
+  })
+
   it('gives its place to the page once that has come', () => {
     const view = render(siteAt('/apps'))
     idle()

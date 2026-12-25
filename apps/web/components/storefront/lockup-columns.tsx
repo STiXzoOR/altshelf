@@ -2,6 +2,7 @@ import type { Listing } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
 import { LockupStrip, type StripRow } from '@/components/storefront/lockup-strip'
 import type { ShelfWords } from '@/components/storefront/shelf'
+import { headerTop } from '@/lib/page-top'
 import { tintPair } from '@/lib/tint'
 
 /**
@@ -43,7 +44,10 @@ const GAP = 'shelf-gap-5 desktop:shelf-gap-7'
 function rowOf(listing: Listing, href: string): StripRow {
   const { screenshots, tint, beta, ...app } = listing.app
 
-  return { listing: { app, kinds: listing.kinds }, href, ground: tintPair(tint)?.tint }
+  const hasArt = app.sensitive !== true && app.iconHealthy !== false && (app.iconUrl ?? '') !== ''
+  const top = headerTop({ tint, hasArt, colours: [] })
+
+  return { listing: { app, kinds: listing.kinds }, href, ground: tintPair(tint)?.tint, top }
 }
 
 export function LockupColumns(props: LockupColumnsProps) {

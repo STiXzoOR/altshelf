@@ -19,6 +19,8 @@ export type PressedPage =
       source?: string | undefined
       /** The publisher's colour as a header paints it, where the row was sent it. */
       ground?: string | undefined
+      /** What that header is at its very top, for the area behind an iPhone's clock. */
+      top?: string | undefined
     }
   | { kind: 'source'; source: SourceView }
   | { kind: 'tab'; title: string }
@@ -57,12 +59,16 @@ function set(next: ComingPage | undefined): void {
   }
 }
 
-/** The reader has asked for something else, or it has come. */
-export function forgetComing(): void {
+function forgetAsking(): void {
   asked = undefined
   clearTimeout(late)
   pending?.removeAttribute('data-pending')
   pending = undefined
+}
+
+/** The reader has asked for something else, or it has come. */
+export function forgetComing(): void {
+  forgetAsking()
   set(undefined)
 }
 
@@ -75,12 +81,14 @@ export function askFor(href: string, address: string): void {
 }
 
 export function announce(page: PressedPage & Address): void {
-  forgetComing()
+  // What is shown of the page asked for before stays until this one's is due, or the page under it would flash.
+  forgetAsking()
   if (withoutLocale(window.location.pathname) === page.href) {
+    set(undefined)
     return
   }
   asked = { href: page.href, at: Date.now() }
-  const show = () => set({ ...page, from: window.location.pathname, scrolled: window.scrollY })
+  const show = () => set({ ...page, from: window.location.pathname, scrolled: coming?.scrolled ?? window.scrollY })
   if (page.kind === 'tab') {
     late = setTimeout(show, LATE_MS)
   } else {

@@ -86,6 +86,20 @@ describe('the tabs a reader has not opened yet', () => {
     expect(asked()).toEqual([])
   })
 
+  it('wait while the page is in a background tab', () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden')
+    open()
+    idle()
+    idle()
+    expect(asked()).toEqual([])
+
+    visibility.mockReturnValue('visible')
+    document.dispatchEvent(new Event('visibilitychange'))
+    idle()
+    expect(asked()).toEqual(['/apps'])
+    visibility.mockRestore()
+  })
+
   it('are not asked for on a desktop, which has no tab bar', () => {
     stubScreen({ width: 1440 })
     open()

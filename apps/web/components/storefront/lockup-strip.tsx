@@ -23,6 +23,8 @@ export interface StripRow {
   href: string
   /** The publisher's colour as a header paints it, for the head a press shows. */
   ground?: string | undefined
+  /** What that header is at its very top. */
+  top?: string | undefined
 }
 
 interface LockupStripProps {
@@ -107,6 +109,7 @@ export function LockupStrip(props: LockupStripProps) {
                 href={row.href}
                 sourceSlug={props.sourceSlug}
                 ground={row.ground}
+                top={row.top}
                 rank={props.ranked === true ? columnIndex * ROWS_PER_COLUMN + rowIndex + 1 : undefined}
                 rule={rowIndex < column.length - 1}
                 labelWords={props.labelWords}

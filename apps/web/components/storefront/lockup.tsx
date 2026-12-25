@@ -43,6 +43,8 @@ interface LockupProps {
   sourceSlug?: string | undefined
   /** The publisher's colour as a header paints it, for the head a press shows. */
   ground?: string | undefined
+  /** What that header is at its very top. */
+  top?: string | undefined
   className?: string | undefined
 }
 
@@ -182,7 +184,7 @@ export function Lockup(props: LockupProps) {
         // A version's row leads to its history, which has no such head.
         opens={
           props.href.endsWith(`/apps/${encodeURIComponent(app.bundleId)}`)
-            ? { kind: 'app', listing: props.listing, source: props.sourceSlug, ground: props.ground }
+            ? { kind: 'app', listing: props.listing, source: props.sourceSlug, ground: props.ground, top: props.top }
             : undefined
         }
       />
