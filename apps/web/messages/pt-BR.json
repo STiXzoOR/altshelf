@@ -34,7 +34,7 @@
     "categoryEmptyBody": "Nenhum app em {category} pode ser instalado com a loja que você escolheu. Para ver todos, escolha todas as lojas.",
     "sortLabel": "Ordenar",
     "sortSources": "Mais fontes",
-    "sortRecent": "Atualizados recentemente",
+    "sortRecent": "Mais recentes",
     "sortName": "A–Z",
     "sourcesWith": "Fontes com {category}",
     "sourcesTitle": "Fontes",

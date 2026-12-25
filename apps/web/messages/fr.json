@@ -34,7 +34,7 @@
     "categoryEmptyBody": "Aucune app de la catégorie {category} ne peut être installée avec le store choisi. Choisissez tous les stores pour toutes les voir.",
     "sortLabel": "Trier",
     "sortSources": "Nombre de sources",
-    "sortRecent": "Mises à jour récentes",
+    "sortRecent": "Plus récentes",
     "sortName": "A–Z",
     "sourcesWith": "Sources : {category}",
     "sourcesTitle": "Sources",
