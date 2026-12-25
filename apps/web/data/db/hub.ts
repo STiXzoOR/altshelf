@@ -25,6 +25,7 @@ import { pickDaily, pickDailyApart } from '@/lib/daily'
 import { CATEGORY_MINIMUM_APPS } from '@/modules/hub/categories'
 import { reasonOf } from '@/modules/hub/health-reasons'
 import type { StoreFilter } from '@/modules/shell/preferences'
+import { isCopyEnough, resolvedApp } from '@/modules/storefront/get-links'
 import { handle } from '../database.ts'
 import {
   type CanonicalApp,
@@ -420,6 +421,39 @@ function newestOf(candidates: readonly FeatureCandidate[], day: string): Feature
   )
 }
 
+/**
+ * The app a story is about as the catalogue has it, where a Get that insists on the copy of the story's own source would
+ * lose a reader something; `null` where that copy will do (redesign spec §7.6). It has the kinds of every copy, because
+ * Get takes another where the recommended one is not for the store.
+ */
+async function insteadOfOwn(slug: string, bundleId: string, store: StoreFilter): Promise<Listing | null> {
+  const db = handle()
+  const row = await catalog.byBundleId(db, bundleId)
+  if (row === undefined) {
+    return null
+  }
+  const listing = toCatalogListing(row)
+  const carriers = (await catalog.carriers(db, bundleId)).map((carrier) => toCarrierView(carrier, bundleId))
+
+  return isCopyEnough(resolvedApp(listing.app, `/apps/${encodeURIComponent(bundleId)}`, carriers), slug, store)
+    ? null
+    : { ...listing, kinds: [...new Set(carriers.flatMap((carrier) => carrier.kinds))] }
+}
+
+/** The app of a story as Get takes it where the story's own copy is not the one; `null` where it is. */
+async function otherCopyFor(
+  story: Pick<FeatureCandidate, 'recommended'>,
+  slug: string,
+  app: AppRow | null,
+  store: StoreFilter
+): Promise<Listing | null> {
+  if (story.recommended !== null) {
+    return toCatalogListing(story.recommended)
+  }
+
+  return app === null ? null : insteadOfOwn(slug, app.bundleId, store)
+}
+
 /** One item with the app it is about, which has a Get for the reader's store or is not named. */
 export async function storyOf(slug: string, id: string, store: StoreFilter): Promise<HubStory | null> {
   const row = await news.bySlug(handle(), slug, id, scopeOf(store) ?? INSTALLABLE)
@@ -428,12 +462,13 @@ export async function storyOf(slug: string, id: string, store: StoreFilter): Pro
     return null
   }
 
-  const listing = row.recommended === null ? item.listing : toCatalogListing(row.recommended)
+  const other = await otherCopyFor(row, slug, row.app, store)
+  const listing = other ?? item.listing
   const original = await news.original(handle(), row)
 
   return {
     ...item,
-    ...(item.listing === undefined ? {} : { getFrom: item.sourceSlug }),
+    ...(item.listing === undefined || other !== null ? {} : { getFrom: item.sourceSlug }),
     // The catalogue's copy may be mature where this source's says nothing of it, as on the app's own page.
     ...(listing === undefined ? {} : { listing: row.known === null ? listing : withRowBlur(listing, row.known) }),
     original: { slug: original.sourceSlug, id: original.identifier }
@@ -497,6 +532,7 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
       ) ?? group.find((candidate) => !isTaken(candidate))
   )
 
+  const other = feature === undefined ? null : await otherCopyFor(feature, feature.source.slug, feature.app, store)
   const headerUrl = spotlight?.source.headerUrl ?? null
   const line = spotlight?.source.subtitle ?? spotlight?.source.description ?? null
   const tint = feature?.item.tint ?? feature?.app.tint ?? feature?.source.tint ?? null
@@ -519,9 +555,9 @@ async function cardsOf(now: Date, day: string, store: StoreFilter): Promise<Toda
       : {
           feature: {
             item,
-            ...(feature.recommended === null
+            ...(other === null
               ? { listing: toListing(feature.app, feature.source), getFrom: feature.source.slug }
-              : { listing: toCatalogListing(feature.recommended) }),
+              : { listing: other }),
             ...(tint === null ? {} : { tint })
           }
         }),

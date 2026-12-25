@@ -205,6 +205,17 @@ export function recommendedOf(target: ResolvedTarget): GetCopy | null {
   return target.kind === 'source' ? null : (target.copies.find((copy) => copy.canonical) ?? target.copies[0] ?? null)
 }
 
+/**
+ * Whether a reader loses nothing by a Get that insists on one source's copy, beside one that may take any: each store
+ * that takes some copy takes this one too, or the reader's own store does, where one is chosen. Nothing is lost either
+ * where no copy is for the store.
+ */
+export function isCopyEnough(target: ResolvedApp, source: string, store: StoreId | 'all'): boolean {
+  const own = { ...target, copies: target.copies.filter((copy) => copy.slug === source) }
+
+  return (store === 'all' ? STORE_IDS : [store]).every((id) => isForStore(own, id) || !isForStore(target, id))
+}
+
 /** The recommended copy, when it has an archive that a computer can download and install. A marketplace app has none. */
 export function fileOf(target: ResolvedTarget): GetCopy | null {
   const copy = recommendedOf(target)

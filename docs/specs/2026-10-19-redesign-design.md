@@ -562,9 +562,13 @@ for (CONTEXT.md) are asked first for every card and for the sources to start wit
 candidate or to fill up a list. A store's own source shares the turn on the app card, the picks and the spotlight, where
 alone it would stand for good; it goes first only in an order or a choice between two. It is an order and not a filter:
 tweaked and jailbreak apps stay in every shelf with their labels. The feature is the newest story of its tier and takes
-no turn among thirty days. Where the story's source does not say how its copy of the app installs, the card offers the
-catalogue's recommended copy. A story that mirrors repeat is credited to a store's own source first, then to one that is
-vouched for, here and in News, no app stands on two cards, and a card takes one source of each name.
+no turn among thirty days. Get on the card, and on the story's own page, takes the story's own copy only where that
+loses the reader nothing (corrected 2026-12-25): with a store chosen, where that store can install it from the story's
+source; with none, where every store that has a Get for the app elsewhere on the hub has one for this copy too.
+Otherwise, and where the story's source does not say how its copy installs, it is the hub's usual Get: the recommended
+copy, or the first that the store can install. Where the chosen store can install none, it stays with the story's own. A
+story that mirrors repeat is credited to a store's own source first, then to one that is vouched for, here and in News,
+no app stands on two cards, and a card takes one source of each name.
 
 The canvas's **story card is dropped**: nothing in the feeds supports a story. The per-category shelves that Today
 carries now move to the Apps page, where they belong.
