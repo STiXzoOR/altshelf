@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next'
 import { hub } from '@/data/hub'
 import type { Change } from '@/data/hub-types'
-import { addressesOf } from '@/i18n/offered'
+import { addressesOf, alternatesOf } from '@/i18n/offered'
 import { siteUrl } from '@/lib/site'
 import { categoryHref, listedCategories } from '@/modules/hub/categories'
 import { storyHref } from '@/modules/hub/news-view'
@@ -38,20 +38,18 @@ const OWN = [
   '/status'
 ]
 
-/**
- * One entry for each address the page has. Where there are several, each names them all, itself included, or a search
- * engine believes none of them. `x-default` is the address that sends a reader on to their own language.
- */
+/** One entry for each address the page has. Where there are several, each names them all. */
 function entries(path: string, changed?: string): MetadataRoute.Sitemap {
-  const languages = Object.fromEntries(
-    Object.entries(addressesOf(path)).map(([locale, address]) => [locale, siteUrl(address)])
-  )
-  const addresses = Object.values(languages)
+  const alternates = alternatesOf(path)
+  const languages =
+    alternates === undefined
+      ? undefined
+      : Object.fromEntries(Object.entries(alternates).map(([locale, address]) => [locale, siteUrl(address)]))
 
-  return addresses.map((url) => ({
-    url,
+  return Object.values(addressesOf(path)).map((address) => ({
+    url: siteUrl(address),
     ...(changed === undefined ? {} : { lastModified: changed }),
-    ...(addresses.length === 1 ? {} : { alternates: { languages: { ...languages, 'x-default': siteUrl(path) } } })
+    ...(languages === undefined ? {} : { alternates: { languages } })
   }))
 }
 

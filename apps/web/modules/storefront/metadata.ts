@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { getLocale } from 'next-intl/server'
-import { addressIn } from '@/i18n/offered'
+import { addressIn, alternatesOf, inLanguage } from '@/i18n/offered'
 import { shareImage } from '@/modules/hub/og-address'
 import { descriptionText, titleText } from '@/modules/seo/text'
 
@@ -53,7 +53,8 @@ async function sharePreview(page: PageMetadata): Promise<Pick<Metadata, 'openGra
       siteName: 'AltShelf',
       title,
       description,
-      url: addressIn(locale, page.canonical),
+      // The page's own, in its language. Facebook follows it, and takes the title, the text and the picture from there.
+      url: inLanguage(locale, page.canonical),
       // Named here, because the address Next would write for the file has the store in it.
       images: [shareImage({ title, description, path: page.picture ?? page.canonical, locale })]
     },
@@ -69,12 +70,20 @@ async function sharePreview(page: PageMetadata): Promise<Pick<Metadata, 'openGra
  * take the whole site for one of its kind. `adult` is the word its guidance gives.
  */
 export async function pageMetadata(page: PageMetadata): Promise<Metadata> {
+  const languages = alternatesOf(page.canonical)
+
   return {
     title: titleText(page.title),
     description: descriptionText(page.description),
     ...(page.isLeftOut === true
       ? { robots: { index: false, follow: true } }
-      : { alternates: { canonical: addressIn(await getLocale(), page.canonical) } }),
+      : {
+          alternates: {
+            canonical: addressIn(await getLocale(), page.canonical),
+            // Here and not in the sitemap alone, which has the first page of each list.
+            ...(languages === undefined ? {} : { languages })
+          }
+        }),
     ...(page.isMature === true ? { other: { rating: 'adult' } } : {}),
     ...(await sharePreview(page))
   }

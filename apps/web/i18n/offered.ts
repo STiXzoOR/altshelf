@@ -10,15 +10,27 @@ import { type Locale, routing } from './routing.ts'
  */
 const OF_A_PUBLISHER = /^\/(?:apps|sources|news)\/./
 
-const inLanguage = (locale: string, path: string): string => localePath(locale, path === '/' ? '' : path) || '/'
+/** Whether a page's words are a publisher's. */
+export const isPublishers = (path: string): boolean => OF_A_PUBLISHER.test(path)
+
+/** A page's own address in a language, whether or not a search engine is given it. */
+export const inLanguage = (locale: string, path: string): string => localePath(locale, path === '/' ? '' : path) || '/'
 
 /** Every address of a page, by its language. `path` has no language in it. */
 export function addressesOf(path: string): Partial<Record<Locale, string>> {
-  const locales = OF_A_PUBLISHER.test(path) ? [routing.defaultLocale] : routing.locales
+  const locales = isPublishers(path) ? [routing.defaultLocale] : routing.locales
 
   return Object.fromEntries(locales.map((locale) => [locale, inLanguage(locale, path)]))
 }
 
+/**
+ * What each of a page's addresses says of all of them, itself included, or a search engine believes none. `x-default` is
+ * the one that sends a reader on to their own language. Nothing for a page with one address.
+ */
+export function alternatesOf(path: string): Readonly<Record<string, string>> | undefined {
+  return isPublishers(path) ? undefined : { ...addressesOf(path), 'x-default': path }
+}
+
 /** The address that stands for a page read in a language: its own there, or the English one. */
 export const addressIn = (locale: string, path: string): string =>
-  OF_A_PUBLISHER.test(path) ? path : inLanguage(locale, path)
+  isPublishers(path) ? path : inLanguage(locale, path)

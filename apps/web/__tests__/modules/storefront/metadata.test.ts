@@ -32,21 +32,41 @@ describe('what a page tells a search engine', () => {
   it('has an address of its own in each language, where its words are ours', async () => {
     request.locale = 'el'
 
-    expect((await pageMetadata(NEWS)).alternates).toEqual({ canonical: '/el/news' })
-    expect((await pageMetadata({ ...NEWS, canonical: '/' })).alternates).toEqual({ canonical: '/el' })
+    expect((await pageMetadata(NEWS)).alternates).toMatchObject({ canonical: '/el/news' })
+    expect((await pageMetadata({ ...NEWS, canonical: '/' })).alternates).toMatchObject({ canonical: '/el' })
     expect((await pageMetadata(NEWS)).openGraph).toMatchObject({
       url: '/el/news',
       images: [{ url: '/el/news/opengraph-image' }]
     })
   })
 
-  it('has the English address in every language, where its words are a publisher’s, and a picture in its own', async () => {
+  it('names its other languages, on the further pages of a list too, which no sitemap has', async () => {
+    const list = { ...NEWS, canonical: '/categories/utilities/sources/2' }
+    const languages = {
+      'en-GB': '/categories/utilities/sources/2',
+      de: '/de/categories/utilities/sources/2',
+      el: '/el/categories/utilities/sources/2',
+      es: '/es/categories/utilities/sources/2',
+      fr: '/fr/categories/utilities/sources/2',
+      'pt-BR': '/pt-BR/categories/utilities/sources/2',
+      'x-default': '/categories/utilities/sources/2'
+    }
+
+    // The same from each of them, or a search engine believes none.
+    for (const locale of ['en-GB', 'de', 'pt-BR'] as const) {
+      request.locale = locale
+      expect((await pageMetadata(list)).alternates).toEqual({ canonical: languages[locale], languages })
+    }
+  })
+
+  it('has the English address in every language, where its words are a publisher’s', async () => {
     request.locale = 'pt-BR'
     const app = { ...NEWS, canonical: '/apps/com.rileytestut.Delta' }
 
     expect((await pageMetadata(app)).alternates).toEqual({ canonical: '/apps/com.rileytestut.Delta' })
     expect((await pageMetadata(app)).openGraph).toMatchObject({
-      url: '/apps/com.rileytestut.Delta',
+      // Its own: Facebook takes the title, the text and the picture from there, and not from the page it was given.
+      url: '/pt-BR/apps/com.rileytestut.Delta',
       images: [{ url: '/pt-BR/apps/com.rileytestut.Delta/opengraph-image' }]
     })
   })
