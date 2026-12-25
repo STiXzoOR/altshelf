@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Listing } from '@altshelf/constants/catalog'
 import { LABEL_WORDS } from '@altshelf/constants/test-support/catalog'
@@ -69,6 +69,18 @@ describe('a shelf’s columns', () => {
 
   it('are in the server’s markup as far as the widest screen shows them, because it knows no device', () => {
     expect(renderOnServer(shelf()).match(/data-slot="lockup"/g)).toHaveLength(12)
+  })
+
+  it('are not drawn between a touch and its click, which Safari would then leave out', async () => {
+    stubScreen({ width: 390, hasTouch: true })
+    render(shelf())
+    const drawn = names().length
+    fireEvent.touchStart(document.body)
+    act(() => tell(true))
+    expect(names()).toHaveLength(drawn)
+
+    fireEvent.click(document.body)
+    await waitFor(() => expect(names()).toHaveLength(15))
   })
 
   it('come to the browser as what a row draws, and nothing else of the app', () => {

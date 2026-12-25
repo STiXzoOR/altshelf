@@ -26,9 +26,6 @@ interface Host {
 
 const HostContext = React.createContext<Host | undefined>(undefined)
 
-/** A bar that changes hands under a finger loses its click. */
-const isPressed = (): boolean => document.querySelector('[data-slot="tab-bar"] a:active') !== null
-
 interface LastingTabBarProps {
   children: React.ReactNode
 }
@@ -52,17 +49,7 @@ export function LastingTabBar(props: LastingTabBarProps) {
     if (!isPageHere) {
       return undefined
     }
-    let stop = () => {}
-    const take = () => {
-      if (isPressed()) {
-        stop = whenIdle(take)
-      } else {
-        setIsDrawing(true)
-      }
-    }
-    stop = whenIdle(take)
-
-    return () => stop()
+    return whenIdle(() => setIsDrawing(true))
   }, [isPageHere])
 
   return (

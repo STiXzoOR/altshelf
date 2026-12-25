@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { Layers01Icon, News01Icon } from '@hugeicons/core-free-icons'
-import { act, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LastingTabBar, PageTabBar } from '@/modules/shell/lasting-tab-bar'
 import { render, renderOnServer } from '../../helpers/render'
@@ -91,11 +91,11 @@ describe('the tab bar that outlives the page', () => {
   it('does not change hands under a finger', () => {
     render(siteAt('/'), { device: 'phone' })
     const own = screen.getByRole('navigation')
-    const query = vi.spyOn(document, 'querySelector').mockReturnValue(own)
+    fireEvent.touchStart(own)
     idle()
     expect(screen.getByRole('navigation')).toBe(own)
 
-    query.mockReturnValue(null)
+    fireEvent.click(own)
     idle()
     expect(screen.getByRole('navigation')).not.toBe(own)
   })

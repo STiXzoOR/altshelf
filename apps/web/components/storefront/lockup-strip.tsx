@@ -8,6 +8,7 @@ import { useDeviceClass } from '@altshelf/ui/hooks/use-device-class'
 import { GetButton } from '@/components/storefront/get-flow'
 import { Lockup } from '@/components/storefront/lockup'
 import { Shelf, type ShelfWords } from '@/components/storefront/shelf'
+import { whenLifted } from '@/lib/finger'
 import { appTarget } from '@/modules/storefront/get-links'
 
 /**
@@ -72,17 +73,22 @@ export function LockupStrip(props: LockupStripProps) {
     if (isWhole || strip === null) {
       return undefined
     }
+    let forget = () => {}
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          React.startTransition(() => setIsWhole(true))
+          // In one go and not as a transition, which a finger could land in the middle of.
+          forget = whenLifted(() => setIsWhole(true))
         }
       },
       { rootMargin: NEAR }
     )
     observer.observe(strip)
 
-    return () => observer.disconnect()
+    return () => {
+      observer.disconnect()
+      forget()
+    }
   }, [isWhole])
 
   return (
