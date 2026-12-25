@@ -8,12 +8,35 @@ import type { DeviceClass } from './support/stylesheet'
  * that element and nothing else, and then it is a sharp tint over the page. No class name shows that, and an eye misses
  * it, so this asks the pixels.
  *
+ * And only what floats over a page that moves may frost at all: a phone makes every pane again for each frame of a scroll.
+ * `FLOATING` names those. Glass that stands still on its ground has the same fill, rim and shadow and no filter, and one
+ * that gets a filter again fails here.
+ *
  * To put a page under it, add a view.
  */
 test.skip(({ browserName }) => browserName !== 'chromium', 'WebKit does not paint backdrop-filter in screenshots')
 
 const FROSTED = 0.9
 const SCHEMES = ['light', 'dark'] as const
+
+/** The slots whose glass may frost: the bars, what opens over the page, and a shelf's paddles, which cards pass under. */
+const FLOATING = [
+  'tab-bar-tabs',
+  'tab-bar-search',
+  'sidebar-panel-toggle',
+  'storefront-sidebar',
+  'product-bar',
+  'shelf-arrow',
+  'offline-banner-capsule',
+  'toast',
+  'sidebar-panel',
+  'drawer-popup',
+  'dialog-content',
+  'alert-dialog-content',
+  'popover-content',
+  'store-menu',
+  'autocomplete-content'
+]
 
 interface GlassView {
   name: string
@@ -77,9 +100,7 @@ const VIEWS: readonly GlassView[] = [
       await page.evaluate(() => window.scrollTo({ top: 500, behavior: 'instant' }))
       await expect(page.locator('[data-slot="product-bar"]')).toBeVisible()
     },
-    has: { phone: ['product-bar'] },
-    // The hero's own way back has gone up under the bar.
-    excuses: ['back-link']
+    has: { phone: ['product-bar'] }
   },
   {
     name: 'a shelf with its paddles',
@@ -190,6 +211,10 @@ const unexpected = (findings: readonly GlassFinding[], excuses: GlassView['excus
         (finding) => finding.excused !== undefined && !excuses.some((slot) => slotOf(finding).includes(`"${slot}"`))
       )
 
+/** What frosts and doesn't float. */
+const still = (findings: readonly GlassFinding[]) =>
+  findings.map(slotOf).filter((slot) => !FLOATING.some((name) => slot.includes(`"${name}"`)))
+
 const sharp = (findings: readonly GlassFinding[]) =>
   findings.filter((finding) => finding.excused === undefined && finding.agreement < FROSTED)
 
@@ -199,7 +224,7 @@ for (const screen of DEVICE_CLASSES.filter((device) => device.name === device.is
 
     for (const scheme of SCHEMES) {
       for (const view of VIEWS.filter((candidate) => candidate.on?.includes(screen.is) ?? true)) {
-        test(`${view.name} has only glass that frosts the page, in ${scheme}`, async ({ page }) => {
+        test(`${view.name} has a frost only on what floats, and it frosts the page, in ${scheme}`, async ({ page }) => {
           await page.emulateMedia({ colorScheme: scheme })
           await page.goto(view.path, { waitUntil: 'load' })
           await view.open?.(page, screen)
@@ -211,6 +236,7 @@ for (const screen of DEVICE_CLASSES.filter((device) => device.name === device.is
           for (const slot of view.has[screen.is] ?? []) {
             expect(measured, `${slot} was measured`).toContainEqual(expect.stringContaining(`[data-slot="${slot}"]`))
           }
+          expect(still(findings), 'only what floats over the page has a filter').toEqual([])
           expect(sharp(findings)).toEqual([])
           expect(unexpected(findings, view.excuses), 'every pane left unjudged is one the view names').toEqual([])
         })

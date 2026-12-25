@@ -38,7 +38,9 @@ describe('the edges of an iPhone’s screen', () => {
     expect(frames.replaceAll(/\s+/g, ' ').trim()).toBe(
       'from { background-color: var(--page-top, var(--background)); } to { background-color: var(--background); }'
     )
-    expect(body).toContain('animation: page-top linear both;')
+    // In one step, half way. The body's colour is the canvas under the whole page, so for each colour of a fade a phone
+    // paints the page again, and a page covers the body for all of that way.
+    expect(body).toContain('animation: page-top steps(2, jump-none) both;')
     expect(body).toContain('animation-timeline: scroll(root);')
     // As the header leaves and not before: an iPad's toolbar is this colour, over the header, until then.
     // A page that ends sooner is on its ground by its end, which is the body's colour too.

@@ -75,7 +75,7 @@ const STRIP =
  * is never animated on glass: the frost goes out while it fades.
  */
 const PADDLE =
-  'absolute top-1/2 z-10 hidden h-16 w-7 -translate-y-1/2 scale-0 items-center justify-center rounded-sm text-muted-foreground material-glass transition-[scale,filter,color] duration-250 ease-linear outline-none group-hover/shelf:not-disabled:scale-100 group-focus-within/shelf:not-disabled:scale-100 hover:brightness-95 focus-visible:scale-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:brightness-90 active:text-foreground disabled:cursor-default disabled:scale-0 motion-reduce:transition-none desktop:flex'
+  'absolute top-1/2 z-10 hidden h-16 w-7 -translate-y-1/2 scale-0 items-center justify-center rounded-sm text-muted-foreground material-bar transition-[scale,filter,color] duration-250 ease-linear outline-none group-hover/shelf:not-disabled:scale-100 group-focus-within/shelf:not-disabled:scale-100 hover:brightness-95 focus-visible:scale-100 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset active:brightness-90 active:text-foreground disabled:cursor-default disabled:scale-0 motion-reduce:transition-none desktop:flex'
 
 const ROWS = { 1: 'shelf-rows-1', 2: 'shelf-rows-2', 3: 'shelf-rows-3' } as const
 
@@ -116,8 +116,11 @@ export function Shelf(props: ShelfProps) {
   const window = Math.max(0, Math.min(current - Math.floor(DOTS_IN_VIEW / 2), count - DOTS_IN_VIEW))
 
   // Assigned rather than `scrollTo`, which jsdom lacks; the list's `scroll-smooth` makes the assignment glide.
+  // Not as it mounts, where it is there already: to write a scroll position the browser lays the page out first.
+  const scrolledTo = React.useRef(0)
   React.useEffect(() => {
-    if (dotsRef.current !== null) {
+    if (dotsRef.current !== null && scrolledTo.current !== window) {
+      scrolledTo.current = window
       dotsRef.current.scrollLeft = window * DOT
     }
   }, [window])
@@ -178,10 +181,14 @@ export function Shelf(props: ShelfProps) {
         rest = setTimeout(() => report(index), REST)
       }
     }
-    follow()
     list.addEventListener('scroll', follow, { passive: true })
+    // The observer calls once the strip has been laid out, and for one that is far down the page only when it is near.
+    // Measured here instead, each strip of a page would have the browser lay it out by itself, off the screen as well.
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(follow)
     observer?.observe(list)
+    if (observer === undefined) {
+      follow()
+    }
     return () => {
       clearTimeout(rest)
       list.removeEventListener('scroll', follow)

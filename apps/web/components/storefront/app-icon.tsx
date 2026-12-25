@@ -96,14 +96,6 @@ export function AppIcon(props: AppIconProps) {
       data-size={size}
       className={cn('group/icon', appIconVariants({ size }), props.className)}
     >
-      {/* The name is beside it, so a reader told "D Delta" has been told the same thing twice. */}
-      <span
-        aria-hidden='true'
-        data-slot='app-icon-fallback'
-        className='text-xl font-semibold text-muted-foreground group-has-[img[data-loaded]:not([data-broken])]/icon:invisible group-data-[size=hero]/icon:text-4xl group-data-[size=hero]/icon:text-tint-foreground'
-      >
-        {initial}
-      </span>
       {artwork === undefined ? null : isOptimisableImage(artwork) ? (
         <Image
           data-slot='app-icon-image'
@@ -115,7 +107,7 @@ export function AppIcon(props: AppIconProps) {
           // `deferred-images` may retry a failed icon with the file as published before the streamed tree around
           // it has hydrated, and React would then find an address it did not render.
           suppressHydrationWarning
-          className={cn('object-cover', BROKEN_IMAGE)}
+          className={cn('peer/art object-cover', BROKEN_IMAGE)}
         />
       ) : (
         // A host the optimiser cannot reach serves the file as published — a megabyte for a 64px tile from some
@@ -124,9 +116,18 @@ export function AppIcon(props: AppIconProps) {
           slot='app-icon-image'
           src={artwork}
           alt=''
-          className={cn('absolute inset-0 size-full object-cover', BROKEN_IMAGE)}
+          className={cn('peer/art absolute inset-0 size-full object-cover', BROKEN_IMAGE)}
         />
       )}
+      {/* The name is beside it, so a reader told "D Delta" has been told the same thing twice. It comes after the picture,
+          which lies over it all the same, so that one that loads restyles the initial and nothing else on the page. */}
+      <span
+        aria-hidden='true'
+        data-slot='app-icon-fallback'
+        className='text-xl font-semibold text-muted-foreground peer-[[data-loaded]:not([data-broken])]/art:invisible group-data-[size=hero]/icon:text-4xl group-data-[size=hero]/icon:text-tint-foreground'
+      >
+        {initial}
+      </span>
     </span>
   )
 

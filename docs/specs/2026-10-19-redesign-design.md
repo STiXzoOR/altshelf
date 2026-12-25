@@ -203,6 +203,10 @@ pill is `rounded-full`, and the phone sheet's 38 px is one more named step. Ever
 
 The exact values are in Appendix A, taken from the canvas.
 
+**Amended 2026-12-25:** glass blurs only what is behind something that floats over a moving page: the bars, the
+overlays, the product bar, the offline banner and a shelf's paddles. The rest keeps its fill, edge, rim and shadow, and
+has no filter. Apps had 37 panes that blurred, 17 of them on an iPhone's screen, and two are left.
+
 **Tokens and ADR 0036.** `globals.css` already has a family of material utilities (`backdrop-material`, `-thick`,
 `-bar`, `-card`, `-hero`), and `button.tsx` has a `glass` variant. The four materials replace that family as `@utility`
 classes (for example `material-glass`, `material-clear`, `material-tinted`, plus the card treatment on the vendored

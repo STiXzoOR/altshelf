@@ -7,7 +7,7 @@ import { IMAGE_PATTERNS } from './lib/image-hosts.ts'
 import { revisionOf } from './lib/revision.ts'
 import { SECURITY_HEADERS } from './lib/security-headers.ts'
 import { SHARE_FONTS } from './lib/share-font.ts'
-import { EDGE_HEADERS, SITEMAP_REWRITE, STORE_ICON_HEADERS, STORE_REWRITES } from './lib/store-routes.ts'
+import { EDGE_HEADERS, HOME_REWRITES, SITEMAP_REWRITE, STORE_ICON_HEADERS, STORE_REWRITES } from './lib/store-routes.ts'
 // Imported for its side effect: it validates the secrets, so a build without one fails here, in the deploy log,
 // naming the variable — rather than on the first request that happened to need it.
 import './env.ts'
@@ -71,9 +71,13 @@ const nextConfig: NextConfig = {
   htmlLimitedBots: /.*/,
   /**
    * The store in the path (ADR 0048). After the files, so BotID's own rewrites, which `withBotId` puts before them, are
-   * asked first.
+   * asked first. The start page alone goes before them, and `HOME_REWRITES` says why.
    */
-  rewrites: async () => ({ beforeFiles: [], afterFiles: [SITEMAP_REWRITE, ...STORE_REWRITES], fallback: [] }),
+  rewrites: async () => ({
+    beforeFiles: [...HOME_REWRITES],
+    afterFiles: [SITEMAP_REWRITE, ...STORE_REWRITES],
+    fallback: []
+  }),
   /**
    * The Open Graph renderer is a native binary, and a bundler has nothing to do with one.
    *

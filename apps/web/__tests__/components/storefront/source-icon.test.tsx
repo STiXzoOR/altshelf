@@ -41,10 +41,14 @@ describe('source-icon', () => {
   it('takes the initial away once the picture is there, which may be see-through', () => {
     const view = render(<SourceIcon source={STIX} />)
 
-    expect(view.container.querySelector('[data-slot="source-icon"]')).toHaveClass('group/icon')
     expect(view.container.querySelector('[data-slot="source-icon-fallback"]')).toHaveClass(
-      'group-has-[img[data-loaded]:not([data-broken])]/icon:invisible'
+      'peer-[[data-loaded]:not([data-broken])]/art:invisible'
     )
+    // The rule reads the sibling before it.
+    expect(
+      view.container.querySelector('[data-slot="source-icon-image"] ~ [data-slot="source-icon-fallback"]')
+    ).not.toBeNull()
+    expect(view.container.querySelector('[data-slot="source-icon-image"]')).toHaveClass('peer/art')
   })
 
   it('shows the initial of a mature source and asks for no picture, since nothing here lifts a blur', () => {

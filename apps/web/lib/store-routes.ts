@@ -60,12 +60,32 @@ function byStore(source: string, locale: string, rest: string): Rewrite[] {
   ]
 }
 
-export const STORE_REWRITES: readonly Rewrite[] = routing.locales.flatMap((locale) => [
-  shareImages(locale),
-  ...(locale === routing.defaultLocale
-    ? [...byStore('/', locale, ''), ...byStore(`/:path(${UNPREFIXED})`, locale, '/:path')]
-    : [...byStore(`/${locale}`, locale, ''), ...byStore(`/${locale}/:path(${UNDER_A_LOCALE})`, locale, '/:path')])
-])
+/**
+ * The start page, which goes before the files and every other page after them.
+ *
+ * The router asks for a page's update with a header, and Vercel makes that the end of the path, `/apps.rsc`, between the
+ * two. At `/` there is nothing to put an end on, so Vercel takes it off again, and a rewrite after the files was answered
+ * with a whole document: every tap on Today loaded the site anew (2026-12-25). `next start` does none of this.
+ */
+export const HOME_REWRITES: readonly Rewrite[] = byStore('/', routing.defaultLocale, '')
+
+/**
+ * Every other page. The languages with a prefix come first: to the pattern without one, `/de.rsc` is a page like any
+ * other, and it would be looked for in English.
+ */
+export const STORE_REWRITES: readonly Rewrite[] = [
+  ...routing.locales.flatMap((locale) =>
+    locale === routing.defaultLocale
+      ? []
+      : [
+          shareImages(locale),
+          ...byStore(`/${locale}`, locale, ''),
+          ...byStore(`/${locale}/:path(${UNDER_A_LOCALE})`, locale, '/:path')
+        ]
+  ),
+  shareImages(routing.defaultLocale),
+  ...byStore(`/:path(${UNPREFIXED})`, routing.defaultLocale, '/:path')
+]
 
 /**
  * A file of the sitemap, at the root. One in a folder speaks only for the addresses under that folder, until somebody

@@ -1,10 +1,7 @@
 import type * as React from 'react'
-import { Search01Icon } from '@hugeicons/core-free-icons'
 import type { IconSvgElement } from '@hugeicons/react'
-import { Icon } from '@altshelf/ui/components/icon'
 import { cn } from '@altshelf/ui/lib/utils'
-import { TabSelection } from '@/components/storefront/tab-selection'
-import { Link } from '@/i18n/navigation'
+import { TabBarTabs } from '@/components/storefront/tab-bar-tabs'
 
 /**
  * iOS 26's floating tab bar (redesign §7.1): a glass capsule holding the site's destinations, with Search as a round
@@ -15,7 +12,8 @@ import { Link } from '@/i18n/navigation'
  * and says it is current in its weight, because the key colour is short of AA as a word on glass; the glyph carries the
  * key colour.
  *
- * It places itself and nothing more. Which device it is on is the caller's to say, through `className`.
+ * It places itself and nothing more: what its destinations do when they are pressed is in `tab-bar-tabs.tsx`. Which device
+ * it is on is the caller's to say, through `className`.
  */
 export interface TabLink {
   href: string
@@ -27,7 +25,7 @@ export interface TabItem extends TabLink {
   icon: IconSvgElement
 }
 
-interface TabBarProps {
+export interface TabBarProps {
   placement: 'bottom' | 'top'
   tabs: readonly TabItem[]
   search: TabLink
@@ -53,21 +51,7 @@ const PLACEMENT = {
   top: 'pointer-events-none inset-x-0 top-[max(var(--spacing)*5,env(safe-area-inset-top))] justify-center gap-3 *:pointer-events-auto'
 }
 
-// The tabs are as wide as each other, but none is narrower than its word: "Aujourd’hui" on the narrowest phone.
-const CAPSULE = { bottom: 'h-15.5 min-w-0 flex-1', top: 'h-12 gap-0.5' }
-
-const TAB = {
-  // The footnote's size until it stops fitting.
-  bottom: 'h-13.5 flex-col justify-center gap-0.5 text-[length:min(0.625rem*var(--rem-scale),12px)] leading-[1.2]',
-  // 40px drawn, 44 to the finger.
-  top: "h-10 px-4.5 text-body after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-['']"
-}
-
-const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-ring'
-
 export function TabBar(props: TabBarProps) {
-  const isBottom = props.placement === 'bottom'
-
   return (
     <nav
       data-slot='tab-bar'
@@ -81,53 +65,7 @@ export function TabBar(props: TabBarProps) {
         </div>
       )}
 
-      <ul
-        data-slot='tab-bar-tabs'
-        className={cn('flex items-center rounded-full px-1 material-bar', CAPSULE[props.placement])}
-      >
-        {props.tabs.map((tab) => (
-          <li key={tab.href} className={cn(isBottom && 'min-w-fit flex-1')}>
-            <Link
-              href={tab.href}
-              aria-current={tab.current ? 'page' : undefined}
-              data-slot='tab-bar-tab'
-              className={cn(
-                'relative isolate flex items-center rounded-full whitespace-nowrap text-foreground',
-                TAB[props.placement],
-                tab.current ? 'font-semibold' : 'font-medium',
-                FOCUS
-              )}
-            >
-              {tab.current ? <TabSelection placement={props.placement} tab={tab.href} /> : null}
-              {isBottom ? (
-                <Icon
-                  icon={tab.icon}
-                  size={24}
-                  strokeWidth={tab.current ? 2 : 1.7}
-                  {...(tab.current ? { className: 'text-primary' } : {})}
-                />
-              ) : null}
-              <span data-slot='tab-bar-label'>{tab.label}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-
-      <Link
-        href={props.search.href}
-        aria-label={props.search.label}
-        aria-current={props.search.current ? 'page' : undefined}
-        data-slot='tab-bar-search'
-        className={cn(
-          // Its ring is inside, on its own glass: any page may scroll behind it.
-          'flex shrink-0 items-center justify-center rounded-full material-bar focus-visible:ring-inset',
-          isBottom ? 'size-15.5' : 'size-12',
-          props.search.current ? 'text-primary' : 'text-foreground',
-          FOCUS
-        )}
-      >
-        <Icon icon={Search01Icon} size={isBottom ? 24 : 20} strokeWidth={2} />
-      </Link>
+      <TabBarTabs placement={props.placement} tabs={props.tabs} search={props.search} />
     </nav>
   )
 }

@@ -180,6 +180,37 @@ test.describe('on a phone', () => {
     await expect(page).toHaveURL(/com\.rileytestut\.Delta$/)
   })
 
+  test('a tab shows the touch within 100 ms, though its page does not come', async ({ page }) => {
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    // Every way the router has to the page, a prefetch included.
+    await page.route(/\/apps\?/, () => new Promise(() => {}))
+    const shown = page.evaluate(
+      () =>
+        new Promise<number>((resolve) => {
+          document.addEventListener(
+            'pointerdown',
+            (event) => {
+              const look = () => {
+                const lit = document.querySelector('[data-placement="bottom"] a[href="/apps"] svg.text-primary')
+                if (lit === null) {
+                  requestAnimationFrame(look)
+                } else {
+                  resolve(performance.now() - event.timeStamp)
+                }
+              }
+              requestAnimationFrame(look)
+            },
+            { capture: true, once: true }
+          )
+        })
+    )
+    await tab(page, 'Apps').tap()
+
+    expect(await shown).toBeLessThan(100)
+    await expect(page).toHaveURL('/')
+  })
+
   test.describe('with less motion', () => {
     test.use({ contextOptions: { reducedMotion: 'reduce' } })
 

@@ -18,8 +18,8 @@ import { washArt } from '@/lib/wash-art'
  * Today, and what a source features.
  *
  * Bottom to top: the publisher's colour, a wash of the app's own icon, the pictures whole and uncropped, and the
- * words on a shade that rises from the foot. The shade is a gradient and not a frost. The wash under it is already
- * blurred, and the clear pill in the lockup is then the only thing in the card that blurs what is behind it.
+ * words on a shade that rises from the foot. The shade is a gradient and not a frost, and the clear pill in the lockup
+ * has no filter either: the wash under both is blurred already.
  *
  * The headline is the card's one link, stretched over the card, so the lockup is words to a pointer and its Get lies
  * over the link beside it. A mature app is the exception: its link keeps to the words, because the control that lifts
