@@ -184,7 +184,7 @@ describe('a link that looks pressed', () => {
     const view = render(
       <SearchParamsContext.Provider value={new URLSearchParams()}>{siteAt('/apps')}</SearchParamsContext.Provider>
     )
-    act(() => markPending(link))
+    act(() => markPending(link, link.pathname + link.search))
     expect(link).toHaveAttribute('data-pending')
     view.rerender(
       <SearchParamsContext.Provider value={new URLSearchParams('page=2')}>
@@ -197,7 +197,7 @@ describe('a link that looks pressed', () => {
 
   it('does not where it leads to the very page the reader is on', () => {
     const link = linkTo('/apps')
-    act(() => markPending(link))
+    act(() => markPending(link, link.pathname + link.search))
 
     expect(link).not.toHaveAttribute('data-pending')
   })

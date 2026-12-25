@@ -1,10 +1,10 @@
 import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import { GameController03Icon, Layers01Icon } from '@hugeicons/core-free-icons'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, createEvent, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DELTA } from '@altshelf/constants/test-support/catalog'
 import { TabBar } from '@/components/storefront/tab-bar'
-import { announce, comingNow } from '@/modules/shell/coming-page'
+import { announce, comingNow, forgetComing } from '@/modules/shell/coming-page'
 import { render } from '../../helpers/render'
 
 /** A tab shows the touch, whatever the network does: the next page can be seconds away, and says nothing until then. */
@@ -29,6 +29,7 @@ beforeEach(() => {
   vi.useFakeTimers()
 })
 afterEach(() => {
+  act(() => forgetComing())
   vi.useRealTimers()
 })
 
@@ -50,6 +51,20 @@ describe('a pressed tab', () => {
 
     fireEvent.click(link('Games'))
     expect(filled()).toBe('Games')
+  })
+
+  it('asks once for a tab that is on its way, however often it is pressed, and another one still counts', () => {
+    render(barAt('/apps'))
+    const games = createEvent.click(link('Games'))
+    const again = createEvent.click(link('Games'))
+    fireEvent(link('Games'), games)
+    fireEvent(link('Games'), again)
+    expect(again.defaultPrevented).toBe(true)
+    expect(filled()).toBe('Games')
+
+    fireEvent.click(link('Apps'))
+    expect(filled()).toBe('Apps')
+    act(() => forgetComing())
   })
 
   it('takes back the app that was asked for before', () => {

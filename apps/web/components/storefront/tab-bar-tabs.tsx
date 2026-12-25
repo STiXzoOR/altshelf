@@ -7,7 +7,7 @@ import { cn } from '@altshelf/ui/lib/utils'
 import type { TabBarProps } from '@/components/storefront/tab-bar'
 import { TabSelection } from '@/components/storefront/tab-selection'
 import { Link, usePathname } from '@/i18n/navigation'
-import { announce } from '@/modules/shell/coming-page'
+import { announce, isAskedFor } from '@/modules/shell/coming-page'
 
 /**
  * The bar's destinations, which answer the touch.
@@ -102,7 +102,12 @@ function usePressed(current: string | undefined): Pressed {
       onClick: (event) => {
         clearTimeout(lifting.current)
         setTouched(undefined)
-        if (staysInThisTab(event)) {
+        if (!staysInThisTab(event)) {
+          return
+        }
+        if (isAskedFor(href)) {
+          event.preventDefault()
+        } else {
           announce({ kind: 'tab', href, title })
           setClicked(href)
         }

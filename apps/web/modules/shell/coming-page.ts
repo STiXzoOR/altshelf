@@ -38,7 +38,12 @@ export type ComingPage = PressedPage & Address & PressedAt
 /** A tab that was fetched or is open comes sooner than this, and its title alone would only flash before it. */
 const LATE_MS = 100
 
+/** After this a press asks again, whatever has become of the first. */
+const ASKS_AGAIN_MS = 10_000
+
 let coming: ComingPage | undefined
+/** What was asked for, and when. */
+let asked: { href: string; at: number } | undefined
 let late: ReturnType<typeof setTimeout> | undefined
 let pending: HTMLElement | undefined
 const listeners = new Set<() => void>()
@@ -54,6 +59,7 @@ function set(next: ComingPage | undefined): void {
 
 /** The reader has asked for something else, or it has come. */
 export function forgetComing(): void {
+  asked = undefined
   clearTimeout(late)
   pending?.removeAttribute('data-pending')
   pending = undefined
@@ -65,6 +71,7 @@ export function announce(page: PressedPage & Address): void {
   if (withoutLocale(window.location.pathname) === page.href) {
     return
   }
+  asked = { href: page.href, at: Date.now() }
   const show = () => set({ ...page, from: window.location.pathname, scrolled: window.scrollY })
   if (page.kind === 'tab') {
     late = setTimeout(show, LATE_MS)
@@ -73,13 +80,21 @@ export function announce(page: PressedPage & Address): void {
   }
 }
 
+/**
+ * Whether a page is on its way that a press asks for. The router throws a navigation away for the next one and does not
+ * look whether both lead to the same page, so each press of a reader who waits would have them wait from the start
+ * (measured in Safari, 2026-12-25).
+ */
+export const isAskedFor = (href: string): boolean => asked?.href === href && Date.now() - asked.at < ASKS_AGAIN_MS
+
 /** Has a link look pressed until its page comes. */
-export function markPending(link: HTMLAnchorElement): void {
+export function markPending(link: HTMLAnchorElement, href: string): void {
   forgetComing()
   // Nothing would come to take the mark away.
   if (link.href === window.location.href) {
     return
   }
+  asked = { href, at: Date.now() }
   pending = link
   link.setAttribute('data-pending', '')
 }

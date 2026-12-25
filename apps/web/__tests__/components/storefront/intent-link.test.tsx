@@ -44,6 +44,7 @@ const router: AppRouterInstance = {
 const show = (ui: React.ReactNode) => render(<AppRouterContext.Provider value={router}>{ui}</AppRouterContext.Provider>)
 
 afterEach(() => {
+  forgetComing()
   prefetch.mockClear()
   told.clear()
 })
@@ -124,11 +125,44 @@ describe('a link that prefetches on intent', () => {
   it('looks pressed until its page comes, where nothing is known of that page', () => {
     show(<IntentLink href='/news'>News</IntentLink>)
     const link = screen.getByRole('link', { name: 'News' })
-    link.addEventListener('click', (event) => event.preventDefault())
+    window.addEventListener('click', (event) => event.preventDefault(), { once: true })
     fireEvent.click(link)
     expect(link).toHaveAttribute('data-pending')
 
     act(() => forgetComing())
     expect(link).not.toHaveAttribute('data-pending')
+  })
+
+  it('asks once for a page that is on its way, however often it is pressed, and again after ten seconds', () => {
+    vi.useFakeTimers()
+    show(<IntentLink href='/news'>News</IntentLink>)
+    const link = screen.getByRole('link', { name: 'News' })
+    // Whether the router's link would follow the press.
+    const isFollowed = () => {
+      const press = new MouseEvent('click', { bubbles: true, cancelable: true })
+      let isLeft = true
+      window.addEventListener(
+        'click',
+        (event) => {
+          isLeft = !event.defaultPrevented
+          event.preventDefault()
+        },
+        { once: true }
+      )
+      act(() => {
+        link.dispatchEvent(press)
+      })
+      return isLeft
+    }
+
+    expect(isFollowed()).toBe(true)
+    expect(isFollowed()).toBe(false)
+    expect(link).toHaveAttribute('data-pending')
+    vi.advanceTimersByTime(10_000)
+    expect(isFollowed()).toBe(true)
+    act(() => forgetComing())
+    expect(isFollowed()).toBe(true)
+    act(() => forgetComing())
+    vi.useRealTimers()
   })
 })

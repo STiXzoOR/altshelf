@@ -80,7 +80,8 @@ describe('a shelf’s columns', () => {
   it('say which app a press asks for, with its colour as a header paints it, and a press for another tab does not', () => {
     render(shelf())
     const row = screen.getByRole('link', { name: /App 2/ })
-    row.addEventListener('click', (event) => event.preventDefault())
+    const stay = (event: Event) => event.preventDefault()
+    window.addEventListener('click', stay)
     fireEvent.click(row, { metaKey: true })
     expect(comingNow()).toBeUndefined()
 
@@ -91,5 +92,6 @@ describe('a shelf’s columns', () => {
       ground: expect.stringMatching(/^oklch/)
     })
     act(() => forgetComing())
+    window.removeEventListener('click', stay)
   })
 })
