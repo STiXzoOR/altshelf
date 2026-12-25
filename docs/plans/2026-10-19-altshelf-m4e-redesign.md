@@ -4125,15 +4125,15 @@ open popover for as long as the page is, and the `translate` on the fixed produc
 
 ### Task 62a: the repository's front page
 
-- [ ] `README.md` shows the new design: Today and an app page on a desktop, and four iPhone screens, light and dark
+- [x] `README.md` shows the new design: Today and an app page on a desktop, and four iPhone screens, light and dark
       through `<picture>`, from the built site by the capture script, with
       `pnpm --filter @altshelf/web capture --readme`. Under 1.5 MB together.
 - [x] It says what AltShelf is, links altshelf.app, and covers adding a source, running it, the workspaces, the API and
       the licence, in that order. "Status: foundation" goes.
-- [ ] Owed by Task 58a: the seven pictures of the install dialog, from the finished site with the real catalogue, with
+- [x] Owed by Task 58a: the seven pictures of the install dialog, from the finished site with the real catalogue, with
       `pnpm --filter @altshelf/web capture:install`. Look at each, and commit them with the list the script writes.
 - [ ] The repository's social preview is the share card. Setting it is the maintainer's step, in GitHub's settings.
-- [ ] Commit `docs: a front page that shows the site`; `pnpm plan:status`.
+- [x] Commit `docs: a front page that shows the site`; `pnpm plan:status`.
 
 ### Task 63: the milestone gate
 

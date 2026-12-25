@@ -12,7 +12,7 @@ comes from the publisher, and AltShelf is not affiliated with AltStore, SideStor
   <a href="https://altshelf.app">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/readme/today-desktop-dark.webp">
-      <img src="docs/readme/today-desktop-light.webp" alt="Today on a desktop: a story about the game emulator Delta across the top, and under it a developer tool and a list of apps, each with a Get button">
+      <img src="docs/readme/today-desktop-light.webp" alt="Today on a desktop: a story about the video app PeerTube across the top, and under it a developer tool and three apps from AltStore, each with a Get button">
     </picture>
   </a>
 </p>
@@ -21,7 +21,7 @@ comes from the publisher, and AltShelf is not affiliated with AltStore, SideStor
   <a href="https://altshelf.app/apps/com.rileytestut.Delta">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/readme/app-desktop-dark.webp">
-      <img src="docs/readme/app-desktop-light.webp" alt="Delta's page on a desktop: its icon and Get on a purple header, then who publishes it, the version, the size and the screenshots">
+      <img src="docs/readme/app-desktop-light.webp" alt="The page of the emulator Delta on a desktop: its icon and Get on a purple header, then the source, the version, the size and its screenshots">
     </picture>
   </a>
 </p>
@@ -30,7 +30,7 @@ comes from the publisher, and AltShelf is not affiliated with AltStore, SideStor
   <a href="https://altshelf.app">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/readme/today-iphone-dark.webp">
-      <img src="docs/readme/today-iphone-light.webp" width="160" alt="Today on an iPhone, with a story about Delta and the tab bar at the bottom">
+      <img src="docs/readme/today-iphone-light.webp" width="160" alt="Today on an iPhone, with a story about PeerTube and the tab bar at the bottom">
     </picture>
   </a>
   <a href="https://altshelf.app/apps/com.rileytestut.Clip">
@@ -45,10 +45,10 @@ comes from the publisher, and AltShelf is not affiliated with AltStore, SideStor
       <img src="docs/readme/search-iphone-light.webp" width="160" alt="A search for altstore on an iPhone, which found apps and sources">
     </picture>
   </a>
-  <a href="https://altshelf.app/sources?trust=official">
+  <a href="https://altshelf.app/sources">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/readme/sources-iphone-dark.webp">
-      <img src="docs/readme/sources-iphone-light.webp" width="160" alt="The list of sources on an iPhone, showing the official ones">
+      <img src="docs/readme/sources-iphone-light.webp" width="160" alt="The list of sources on an iPhone, which begins with the official ones, each with an Add button">
     </picture>
   </a>
 </p>
@@ -63,7 +63,8 @@ comes from the publisher, and AltShelf is not affiliated with AltStore, SideStor
 - **See what you are getting.** Every source says who publishes it, as far as a reviewer could tell, and modified,
   jailbreak and mature apps are labelled.
 - **Install the site as an app** on a phone or a computer. Pages you have opened stay readable without a connection.
-- **Read it in English or German.** Some of the longer texts are still in English only.
+- **Read it in your language:** English, German, Greek, Spanish, French or Brazilian Portuguese. What a publisher wrote
+  stays as they wrote it.
 
 ## Add a source
 
