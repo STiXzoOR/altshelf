@@ -26,7 +26,22 @@ const dotsFor = (count: number) => ({
   pages: Array.from({ length: count }, (_, index) => `Page ${index + 1}`)
 })
 
-beforeEach(() => stubMatchMediaAtWidth(1280))
+/** A browser's own tells of an element once it is laid out. The one these tests have otherwise tells of nothing. */
+class LaidOutAtOnce {
+  readonly #tell: () => void
+  constructor(tell: () => void) {
+    this.#tell = tell
+  }
+  observe(): void {
+    this.#tell()
+  }
+  disconnect(): void {}
+}
+
+beforeEach(() => {
+  stubMatchMediaAtWidth(1280)
+  vi.stubGlobal('ResizeObserver', LaidOutAtOnce)
+})
 afterEach(() => {
   vi.useRealTimers()
   vi.restoreAllMocks()
@@ -42,6 +57,41 @@ describe('shelf', () => {
     )
 
     expect(listIn(view.container)).toHaveTextContent('Delta')
+  })
+
+  it('reads and writes no layout as it mounts: a page has a dozen strips, and each would lay the page out anew', () => {
+    const touched: string[] = []
+    for (const name of ['scrollWidth', 'clientWidth', 'scrollLeft'] as const) {
+      vi.spyOn(Element.prototype, name, 'get').mockImplementation(() => {
+        touched.push(name)
+        return 0
+      })
+    }
+    vi.spyOn(Element.prototype, 'scrollLeft', 'set').mockImplementation(() => {
+      touched.push('scrollLeft =')
+    })
+    let measure = () => {}
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          measure = callback
+        }
+        observe() {}
+        disconnect() {}
+      }
+    )
+    render(
+      <Shelf label='Featured' words={SHELF_WORDS} columns='shelf-cols-1' dots={dotsFor(2)}>
+        <div>One</div>
+        <div>Two</div>
+      </Shelf>
+    )
+    expect(touched).toEqual([])
+
+    // The browser calls it once the strip is laid out, which one that is far down the page is not.
+    act(() => measure())
+    expect(touched).toContain('scrollWidth')
   })
 
   it('scrolls by one full column of the strip when an arrow is pressed', async () => {
