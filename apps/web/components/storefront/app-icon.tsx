@@ -3,6 +3,7 @@ import type { AppView } from '@altshelf/constants/catalog'
 import { cn, cva, type VariantProps } from '@altshelf/ui/lib/utils'
 import { DeferredImage } from '@/components/storefront/deferred-image'
 import { Sensitive } from '@/components/storefront/sensitive'
+import { iconWidths } from '@/lib/icon-widths'
 import { isOptimisableImage } from '@/lib/image-hosts'
 
 /**
@@ -16,7 +17,7 @@ import { isOptimisableImage } from '@/lib/image-hosts'
  * A URL the indexer has already marked unreachable renders no image element at all. A failed request per row is a
  * failed request per row, on every visit, for a URL we already know is dead.
  *
- * `next/image` owns the rest: lazy loading, the `sizes` hint, the blur placeholder from `apps.icon_blur`, and the
+ * `next/image` owns the rest: lazy loading, the widths (`icon-widths`), the blur placeholder from `apps.icon_blur`, and the
  * AVIF/WebP transform where the host is one the registry knows. Anywhere else it passes the file through
  * untouched rather than throwing, because a publisher may serve artwork from a CDN their feed does not name.
  */
@@ -54,17 +55,6 @@ const appIconVariants = cva(
   }
 )
 
-/** What each size is actually painted at, so a phone never downloads a desktop asset. */
-const SIZES = {
-  row: '64px',
-  list: '56px',
-  card: '48px',
-  hero: '(min-width: 1000px) 194px, 128px',
-  tile: '64px',
-  // 45 on a phone, 82 on a tablet, 61 at 1440: the optimiser's 96 covers the largest.
-  chart: '96px'
-} as const
-
 interface AppIconProps extends VariantProps<typeof appIconVariants> {
   app: AppView
   /**
@@ -101,13 +91,12 @@ export function AppIcon(props: AppIconProps) {
           data-slot='app-icon-image'
           src={artwork}
           alt=''
-          fill
-          sizes={SIZES[size]}
+          {...iconWidths(size === 'hero')}
           {...placeholder}
           // `deferred-images` may retry a failed icon with the file as published before the streamed tree around
           // it has hydrated, and React would then find an address it did not render.
           suppressHydrationWarning
-          className={cn('peer/art object-cover', BROKEN_IMAGE)}
+          className={cn('peer/art absolute inset-0 size-full object-cover', BROKEN_IMAGE)}
         />
       ) : (
         // A host the optimiser cannot reach serves the file as published — a megabyte for a 64px tile from some

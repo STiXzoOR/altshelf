@@ -58,9 +58,11 @@ describe('source-icon', () => {
     expect(view.container.querySelector('[data-slot="source-icon-fallback"]')?.textContent).toBe('S')
   })
 
-  it('asks the optimiser for the size it is painted at: the chart card box for a tile, 194 for the hero', () => {
+  it('asks the optimiser for two widths for a tile, and for the size it is painted at in a hero', () => {
     const tile = render(<SourceIcon source={STIX} />)
-    expect(tile.container.querySelector('[data-slot="source-icon-image"]')).toHaveAttribute('sizes', '96px')
+    const small = tile.container.querySelector('[data-slot="source-icon-image"]')
+    expect(small?.getAttribute('srcset')?.match(/\bw=\d+/g)).toEqual(['w=96', 'w=256'])
+    expect(small).not.toHaveAttribute('sizes')
     tile.unmount()
 
     const hero = render(<SourceIcon source={STIX} size='hero' />)

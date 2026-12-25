@@ -1,6 +1,7 @@
 import Image from 'next/image'
 import type { SourceView } from '@altshelf/constants/catalog'
 import { cn, cva, type VariantProps } from '@altshelf/ui/lib/utils'
+import { iconWidths } from '@/lib/icon-widths'
 import { isOptimisableImage } from '@/lib/image-hosts'
 
 /**
@@ -34,9 +35,6 @@ const fallbackVariants = cva('font-semibold peer-[[data-loaded]:not([data-broken
 /** Hidden once `deferred-images` has marked it failed, as `app-icon` explains, so the initial under it shows. */
 const BROKEN_IMAGE = 'data-broken:invisible'
 
-/** What each size is painted at: a chart card's box is up to 82, the header's 128, 160 and 194. */
-const SIZES = { tile: '96px', hero: '(min-width: 1000px) 194px, 128px' } as const
-
 /**
  * A source's icon, on the same squircle as an app's: a source is a publisher's shelf, and its icon is an app icon's shape
  * (redesign §4.2). It fills the box it is given, which is where its size comes from.
@@ -65,12 +63,11 @@ export function SourceIcon(props: SourceIconProps) {
           data-slot='source-icon-image'
           src={artwork}
           alt=''
-          fill
-          sizes={SIZES[size]}
+          {...iconWidths(size === 'hero')}
           unoptimized={!isOptimisableImage(artwork)}
           // As on `app-icon`: a retry before hydration is an address React did not render.
           suppressHydrationWarning
-          className={cn('peer/art object-cover', BROKEN_IMAGE)}
+          className={cn('peer/art absolute inset-0 size-full object-cover', BROKEN_IMAGE)}
         />
       )}
       {/* After the picture, which lies over it all the same, as `app-icon` explains. */}
