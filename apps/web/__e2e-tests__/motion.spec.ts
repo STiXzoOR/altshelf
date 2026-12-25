@@ -57,6 +57,7 @@ const tab = (page: Page, name: string) => page.getByRole('navigation', { name: '
 const slotUnder = (page: Page, selector: string) =>
   page
     .locator(selector)
+    .filter({ visible: true })
     .first()
     .evaluate((element) => {
       const box = element.getBoundingClientRect()
@@ -152,7 +153,7 @@ for (const device of ['phone', 'tablet'] as const) {
 test.describe('on a phone', () => {
   test.use(screenOf('phone'))
 
-  test('the page stays the reader’s until the next one is there', async ({ page }) => {
+  test('an app’s head is there until its page is, and the tab bar still takes a press', async ({ page }) => {
     await watch(page)
     await page.goto('/')
     let release = () => {}
@@ -164,9 +165,8 @@ test.describe('on a phone', () => {
       await route.continue()
     })
     await appRow(page).click()
-    await page.mouse.move(195, 400)
-    await page.mouse.wheel(0, 300)
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200)
+    await expect(page.locator('[data-slot="coming-head"]')).toBeVisible()
+    expect(await slotUnder(page, '[data-slot="tab-bar"] a[href="/games"]')).toBe(true)
     expect(await seen(page)).toEqual([])
 
     release()
@@ -174,10 +174,11 @@ test.describe('on a phone', () => {
   })
 
   test('a tab shows the touch within 100 ms, though its page does not come', async ({ page }) => {
-    await page.goto('/')
-    await page.waitForLoadState('networkidle')
-    // Every way the router has to the page, a prefetch included.
+    // Every way the router has to the page, and it is fetched ahead as soon as this one has settled.
     await page.route(/\/apps\?/, () => new Promise(() => {}))
+    await page.goto('/')
+    await expect(tab(page, 'Apps')).toBeVisible()
+    await page.waitForTimeout(800)
     const shown = page.evaluate(
       () =>
         new Promise<number>((resolve) => {
