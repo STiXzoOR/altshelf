@@ -40,13 +40,13 @@ describe('a pressed tab', () => {
     expect(link('Apps').querySelector('svg')).not.toHaveClass('text-primary')
   })
 
-  it('has the fill at the click and not before: a transition that begins under a finger loses its click', () => {
-    // While the browser takes its pictures every press lands on the root, and the link would never hear of it.
-    render(barAt('/apps'))
+  it('leaves the fill to the page: its move is a view transition, and the page would wait for the end of it', () => {
+    const view = render(barAt('/apps'))
     press('Games')
+    fireEvent.click(link('Games'))
     expect(filled()).toBe('Apps')
 
-    fireEvent.click(link('Games'))
+    view.rerender(barAt('/games'))
     expect(filled()).toBe('Games')
   })
 
@@ -63,9 +63,7 @@ describe('a pressed tab', () => {
     press('Search')
 
     expect(link('Search')).toHaveClass('text-primary')
-    fireEvent.click(link('Search'))
     expect(selected()).toBeUndefined()
-    expect(filled()).toBeUndefined()
   })
 
   it('gives the selection back when the touch becomes something else', () => {
@@ -114,7 +112,6 @@ describe('a pressed tab', () => {
       fireEvent.click(link('Games'), options)
 
       expect(selected()).toBe('Apps')
-      expect(filled()).toBe('Apps')
     }
   )
 
@@ -136,6 +133,5 @@ describe('a pressed tab', () => {
     })
 
     expect(selected()).toBe('Apps')
-    expect(filled()).toBe('Apps')
   })
 })

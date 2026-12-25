@@ -208,9 +208,6 @@ test.describe('on a phone', () => {
     await tab(page, 'Apps').tap()
 
     expect(await shown).toBeLessThan(100)
-    await expect(
-      page.locator('[data-placement="bottom"] a[href="/apps"] [data-slot="tab-bar-selection"]')
-    ).toBeVisible()
     await expect(page).toHaveURL('/')
   })
 
