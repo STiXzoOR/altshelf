@@ -1,29 +1,63 @@
 import { describe, expect, it } from 'vitest'
-import { isComplete, OFFERED_LOCALES } from '@/i18n/offered'
+import { addressesOf, addressIn } from '@/i18n/offered'
 import { routing } from '@/i18n/routing'
-import german from '../../messages/de.json' with { type: 'json' }
-import english from '../../messages/en-GB.json' with { type: 'json' }
 
-const ENGLISH = { nav: { apps: 'Apps', sources: 'Sources' }, about: { title: 'About' } }
+/** The pages whose words are the site's own, which each language has at an address of its own. */
+const OURS = [
+  '/',
+  '/apps',
+  '/games',
+  '/games/sources',
+  '/games/emulators',
+  '/games/recent/2',
+  '/categories/utilities',
+  '/categories/utilities/name',
+  '/catalogue',
+  '/catalogue/recent',
+  '/sources',
+  '/search',
+  '/news',
+  '/about',
+  '/guide',
+  '/status'
+]
 
-describe('a translation is offered to search engines once it is whole', () => {
-  it('has every word the default has', () => {
-    expect(isComplete(ENGLISH, { nav: { apps: 'Apps', sources: 'Quellen' }, about: { title: 'Über' } })).toBe(true)
+/** The pages that are a publisher's words, which nobody translates. */
+const PUBLISHERS = [
+  '/apps/com.rileytestut.Delta',
+  '/apps/com.rileytestut.Delta/versions',
+  '/sources/stix',
+  '/sources/stix/apps',
+  '/sources/stix/news',
+  '/sources/stix/apps/com.rileytestut.Delta',
+  '/sources/stix/apps/com.rileytestut.Delta/versions',
+  '/news/stix/v1%2F2%20beta'
+]
+
+describe('the address a search engine is given', () => {
+  it.each(OURS)('is one in each language for %s', (path) => {
+    const bare = path === '/' ? '' : path
+
+    expect(addressesOf(path)).toEqual({
+      'en-GB': path,
+      de: `/de${bare}`,
+      el: `/el${bare}`,
+      es: `/es${bare}`,
+      fr: `/fr${bare}`,
+      'pt-BR': `/pt-BR${bare}`
+    })
+    expect(addressIn('pt-BR', path)).toBe(`/pt-BR${bare}`)
+    expect(addressIn('en-GB', path)).toBe(path)
   })
 
-  it.each([
-    ['a word', { nav: { apps: 'Apps' }, about: { title: 'Über' } }],
-    ['a namespace', { nav: { apps: 'Apps', sources: 'Quellen' } }],
-    ['nothing in place of a word', { nav: { apps: 'Apps', sources: '' }, about: { title: 'Über' } }]
-  ])('is not, with %s missing', (_what, translation) => {
-    expect(isComplete(ENGLISH, translation)).toBe(false)
+  it.each(PUBLISHERS)('is the English one in every language for %s', (path) => {
+    expect(addressesOf(path)).toEqual({ 'en-GB': path })
+    for (const locale of routing.locales) {
+      expect(addressIn(locale, path)).toBe(path)
+    }
   })
 
-  it('offers the default always, and German from the day its catalogue is whole', () => {
-    expect(OFFERED_LOCALES).toEqual(isComplete(english, german) ? ['en-GB', 'de'] : ['en-GB'])
-  })
-
-  it('leaves the announcing to the sitemap: next-intl’s own header would name every language there is', () => {
+  it('is not announced in a header: next-intl’s own would name every language on every page', () => {
     expect(routing.alternateLinks).toBe(false)
   })
 })

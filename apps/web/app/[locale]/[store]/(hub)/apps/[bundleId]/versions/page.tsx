@@ -90,7 +90,12 @@ export default async function VersionsPage(props: PageProps<'/[locale]/[store]/a
         <VersionList versions={versions} />
       </div>
       <JsonLd
-        data={[breadcrumbs([...(await appTrail(app, href)), { name: t('versionHistory'), path: `${href}/versions` }])]}
+        data={[
+          breadcrumbs(params.locale, [
+            ...(await appTrail(app, href)),
+            { name: t('versionHistory'), path: `${href}/versions` }
+          ])
+        ]}
       />
     </HubChrome>
   )

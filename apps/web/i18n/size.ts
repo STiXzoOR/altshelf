@@ -29,9 +29,12 @@ interface SizeParts {
   unit?: string | undefined
 }
 
-/** A worded size as its figure and its unit, for a place that puts one over the other. */
+/**
+ * A worded size as its figure and its unit, for a place that puts one over the other. The unit follows the last space,
+ * because French has one inside a figure too: "1 234,5 Go".
+ */
 export function splitSize(size: string): SizeParts {
-  const [figure, unit] = size.split(/\s/u)
+  const parts = /^(.*)\s(\S+)$/u.exec(size)
 
-  return { figure: figure ?? size, unit }
+  return { figure: parts?.[1] ?? size, unit: parts?.[2] }
 }

@@ -97,7 +97,7 @@ export default async function VersionsPage(
       </div>
       <JsonLd
         data={[
-          breadcrumbs([
+          breadcrumbs(params.locale, [
             ...(await sourceAppTrail(source, detail.listing.app.name, href)),
             { name: t('versionHistory'), path: `${href}/versions` }
           ])

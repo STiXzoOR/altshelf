@@ -160,6 +160,8 @@ export function Story(props: StoryProps) {
           )}
           <h1
             dir='auto'
+            // The publisher's words, in a language nobody named.
+            lang=''
             className='max-w-full text-4xl/[1.1] font-bold tracking-tight text-balance break-words phone:text-large-title'
           >
             {item.title}
@@ -187,7 +189,7 @@ export function Story(props: StoryProps) {
         {item.caption === undefined && page === undefined ? null : (
           <div className='grid max-w-[65ch] justify-items-start gap-3'>
             {item.caption === undefined ? null : (
-              <p data-slot='story-words' dir='auto' className='text-lg/relaxed break-words whitespace-pre-line'>
+              <p data-slot='story-words' dir='auto' lang='' className='text-lg/relaxed break-words whitespace-pre-line'>
                 {item.caption}
               </p>
             )}

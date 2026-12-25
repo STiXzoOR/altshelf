@@ -133,7 +133,7 @@ describe('the submit form', () => {
   it.each([
     ['declined', /declined/i],
     ['pending', /waiting for review/i],
-    ['unreachable', /could not be fetched/i],
+    ['unreachable', /couldn’t be fetched/i],
     ['unparseable', /not .*a source feed/i],
     ['rate-limited', /try again/i],
     ['bot', /refused/i],
@@ -253,7 +253,7 @@ describe('what the reader typed, when the form is opened again in the same tab',
     const again = render(<SubmitForm action={actionSpy} />)
     expect(screen.getByLabelText('Notes')).toHaveValue('Kept current.')
     await user.click(screen.getByRole('button', { name: 'Submit' }))
-    await screen.findByText('Thanks. A maintainer will review it.')
+    await screen.findByText('Thanks. A reviewer will check it.')
     again.unmount()
 
     render(<SubmitForm action={actionSpy} />)
@@ -339,7 +339,7 @@ describe('what the reader typed, when the form is opened again in the same tab',
     render(<SubmitForm action={actionSpy} />)
     await submitValid()
 
-    expect(await screen.findByText('Thanks. A maintainer will review it.')).toBeInTheDocument()
+    expect(await screen.findByText('Thanks. A reviewer will check it.')).toBeInTheDocument()
   })
 })
 

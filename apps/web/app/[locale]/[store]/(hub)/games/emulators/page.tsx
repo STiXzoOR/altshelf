@@ -68,13 +68,13 @@ export default async function EmulatorsPage(props: PageProps<'/[locale]/[store]/
       </div>
       <JsonLd
         data={[
-          collection({
+          collection(params.locale, {
             path: EMULATORS_HREF,
             name: t('emulators'),
             description: t('emulatorsLede'),
             items: appLinks(emulators)
           }),
-          breadcrumbs([
+          breadcrumbs(params.locale, [
             { name: t('games'), path: GAMES_HREF },
             { name: t('emulators'), path: EMULATORS_HREF }
           ])

@@ -37,6 +37,15 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER I
 OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+## Noto Sans — the Greek letters of the share images
+
+- **Reused in:** `apps/web/assets/share-fonts/NotoSansGreek-Regular.ttf` and `NotoSansGreek-SemiBold.ttf`
+- **Upstream:** [notofonts/latin-greek-cyrillic](https://github.com/notofonts/latin-greek-cyrillic)
+- **Licence:** SIL Open Font Licence 1.1, whole in `apps/web/assets/share-fonts/OFL.txt`
+
+Copyright 2022 The Noto Project Authors. Both files are cut down to modern Greek, the digits and the punctuation; the
+command is in `apps/web/lib/share-font.ts`. The server draws pictures with them, and no page loads them.
+
 ## The stores' icons
 
 - **Reused in:** `apps/web/public/icons/stores/` — `altstore.webp`, `sidestore.webp`, `feather.webp`,

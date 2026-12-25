@@ -109,13 +109,13 @@ export default async function CategoryPage(props: PageProps<'/[locale]/[store]/c
       </div>
       <JsonLd
         data={[
-          collection({
+          collection(params.locale, {
             path: canonicalOf(list, place),
             name: title,
             description: t('metaCategory', { category: title }),
             items: appLinks(apps.listings)
           }),
-          breadcrumbs([
+          breadcrumbs(params.locale, [
             { name: nav('apps'), path: '/apps' },
             { name: title, path: list.path }
           ])

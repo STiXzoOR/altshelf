@@ -101,7 +101,7 @@ export default async function Status(props: PageProps<'/[locale]/[store]/status'
       </div>
       <JsonLd
         data={[
-          breadcrumbs([
+          breadcrumbs(params.locale, [
             { name: hubWords('sources'), path: '/sources' },
             { name: t('title'), path: '/status' }
           ])

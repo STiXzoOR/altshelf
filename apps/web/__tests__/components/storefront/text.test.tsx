@@ -50,6 +50,13 @@ describe('text', () => {
     expect(link).toHaveAttribute('rel', 'noopener noreferrer')
   })
 
+  it('says of prose whose language the feed did not say that nobody knows it, or it would be read as the page’s', async () => {
+    const view = render(<Text>Two screens, one app.</Text>)
+
+    expect(view.container.querySelector('[data-slot="text-body"]')).toHaveAttribute('lang', '')
+    expect((await axe(view.container)).violations.map((violation) => violation.id)).toEqual([])
+  })
+
   it('says which language publisher prose is in, when the feed said', () => {
     // A reader's synthesiser switches voice rather than reading German aloud in an English one.
     const view = render(<Text lang='de'>Mit Unterstützung für zwei Bildschirme.</Text>)

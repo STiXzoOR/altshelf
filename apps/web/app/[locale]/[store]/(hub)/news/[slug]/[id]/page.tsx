@@ -58,7 +58,7 @@ export default async function StoryPage(props: PageProps<'/[locale]/[store]/news
       <Story item={item} more={more} now={now} />
       <JsonLd
         data={[
-          breadcrumbs([
+          breadcrumbs(params.locale, [
             { name: t('news'), path: '/news' },
             { name: item.title, path: storyHref(item.original.slug, item.original.id) }
           ])

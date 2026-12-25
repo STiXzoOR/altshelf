@@ -65,6 +65,7 @@ Every row was chosen by the user on 2026-09-02. The reasoning is kept so contrib
 | A category and labels for every app     | The indexer decides one category per app; an app shows the labels of its recommended copy, and every other copy its own (ADR 0047).                                                                                                                                                                                                                                                                                                                                                            |
 | Every page from the edge                | The store is a hidden part of the path, so a page depends on its address alone and is cached until the next deployment (ADR 0048).                                                                                                                                                                                                                                                                                                                                                             |
 | The primitive library is UI SDK         | Every unstyled primitive comes from UI SDK, in place of Base UI; Radix and `vaul` stay banned (ADR 0049).                                                                                                                                                                                                                                                                                                                                                                                      |
+| Six whole languages                     | AltShelf speaks six languages, each whole. A page of our words has an address in each; a publisher's has the English one (ADR 0050).                                                                                                                                                                                                                                                                                                                                                           |
 
 ## 1. Purpose
 
@@ -1114,7 +1115,7 @@ The server action `submitSource` in `actions/submit-source.ts`:
 6. The body is generated from a template: name, URL, id, kind, app count, first ten apps as a table, parser warnings,
    the feed's own `nsfw` value as a hint, the submitter's relationship and notes (Markdown-escaped, quoted), and a
    reviewer checklist (trust level, flags, policy, slug).
-7. Return the pull request URL; the page shows it with the message that a maintainer reviews it.
+7. Return the pull request URL; the page shows it with the message that a reviewer checks it.
 
 Secrets: `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID`, `DATABASE_URL`, validated at boot by
 `@t3-oss/env-nextjs` in `env.ts`.
@@ -1267,7 +1268,7 @@ worth writing; the routing and the message plumbing land at its start so nothing
 
 ### 18.1 The routing shape
 
-`next-intl` with a **hidden default-locale prefix**: `en` is served at `/apps`, every other locale at `/de/apps`. The
+`next-intl` with a **hidden default-locale prefix**: `en-GB` is served at `/apps`, every other locale at `/de/apps`. The
 App Router tree moves under `app/[locale]/`, and Next.js 16.3 exposes `params` as a promise the layout awaits, so the
 locale is available to every server component without a context provider or a client hook.
 
@@ -1283,15 +1284,19 @@ locale is available to every server component without a context provider or a cl
 
 ### 18.2 Messages
 
+The site speaks `en-GB`, `de`, `el`, `es`, `fr` and `pt-BR` (ADR 0050, 2026-12-24). `LANGUAGES` in
+`apps/web/i18n/routing.ts` is the one list of them.
+
 Catalogues live at `apps/web/messages/<locale>.json`, one file per locale, namespaced by route area — `hub`, `source`,
-`app`, `submit`, `settings`, `notices`, `about`. `en` is the source of truth and the only one this project writes;
-anything else arrives as a pull request from someone who speaks the language.
+`app`, `submit`, `settings`, `notices`, `about`. `en-GB` is the source of truth. The project writes all six; a
+correction by somebody who speaks the language is welcome as a pull request.
 
-A missing key falls back to `en` and reports in development. A key present in `en` and missing everywhere else is not an
-error — a partial translation is better than none, and refusing to ship one is how translations never land.
+A language that is offered is whole. A test fails for a key that is missing or that English does not have, and for a
+message that takes other values, tags or counts than the English one. How a language or a text is added is in
+`docs/patterns/localisation.md`.
 
-The `en` catalogue is the authority for the copy rules in `DESIGN.md`: sentence case, App Store vocabulary, and nothing
-technical on screen. A translation that reintroduces a bundle identifier is a bug in the translation.
+The `en-GB` catalogue is the authority for the copy rules in `DESIGN.md`: sentence case, App Store vocabulary, and
+nothing technical on screen. A translation that reintroduces a bundle identifier is a bug in the translation.
 
 ### 18.3 Formatting
 
@@ -1322,16 +1327,19 @@ the storefront prefers it; otherwise it shows `base` or `en`, which is what the 
 
 `lang` on `<html>` is the request locale; an element rendering publisher text whose language is known from the
 `localized` bag carries its own `lang`, so a screen reader switches voice rather than reading German with an English
-one.
+one. Where the language is not known it carries `lang=""`, which claims none.
 
 ### 18.5 What this changes elsewhere
 
-- **Routing (§7.1):** every page path gains an optional locale segment. Canonical URLs and the sitemap emit one entry
-  per locale with `hreflang`, and the unprefixed default is the canonical.
+- **Routing (§7.1):** every page path gains an optional locale segment. A page of our own words is canonical in each
+  language, names them all with `hreflang`, and the sitemap has an entry for each. An app, its versions, a source and a
+  story are a publisher's words: their canonical is the unprefixed address in every language, the sitemap has that one
+  alone, and the links to their other languages are `nofollow` (ADR 0050).
 - **Open Graph (§7.7):** images are generated per locale, because a share card with untranslated chrome is worse than an
-  untranslated page.
-- **Testing (§15):** the Playwright matrix gains one non-default locale, to prove the prefix, the negotiation and the
-  fallback. It does not gain a locale per language: the value is in the mechanism, not in the count.
+  untranslated page, and `og:url` is the page's own address in its language. One whose letters no font of the renderer
+  has is the English one.
+- **Testing (§15):** the unit tests hold every language to the list and the catalogues. The Playwright matrix has one
+  non-default locale throughout, and the others where they differ: who is sent where, letters, and the longest words.
 - **Milestone 5** delivers it, alongside the hub pages that first need it. Milestone 4's storefront components take
   their strings as props and are locale-agnostic, so nothing there has to change when this lands.
 

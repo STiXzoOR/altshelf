@@ -172,13 +172,13 @@ export default async function SourcePage(props: PageProps<'/[locale]/[store]/sou
       />
       <JsonLd
         data={[
-          collection({
+          collection(params.locale, {
             path: home,
             name: source.name,
             description: source.subtitle ?? source.description ?? t('metaSource', { name: source.name }),
             items: appLinks(listings, `${home}/apps`)
           }),
-          breadcrumbs(await sourceTrail(source))
+          breadcrumbs(params.locale, await sourceTrail(source))
         ]}
       />
     </StorefrontChrome>

@@ -820,6 +820,9 @@ Asked of the user on 2026-10-19, after an independent builder check of this docu
   one moves the shelf as it arrives. **Milestone 8:** the indexer records the size of each screenshot when it checks it.
 - A source's Apps page is searched in the sidebar's field, which a phone has not. There the list is narrowed only by an
   address that has the words already. **Milestone 8:** a phone gets a field over the list.
+- **A right-to-left name inside a sentence of ours** is not kept apart from it: an Arabic app's name before "3 sources"
+  can pull the number to its other side. **Milestone 8:** one helper puts U+2068 and U+2069 around such a value, and
+  cards and metadata go without them.
 
 ## Appendix A: the canvas's values
 

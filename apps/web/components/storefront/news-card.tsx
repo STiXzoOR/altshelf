@@ -93,7 +93,12 @@ export function NewsCard(props: NewsCardProps) {
             <span className='truncate'>{props.byline}</span>
           </p>
         )}
-        <Heading data-slot='news-card-title' dir='auto' className='line-clamp-2 text-title-3 font-semibold break-words'>
+        <Heading
+          data-slot='news-card-title'
+          dir='auto'
+          lang=''
+          className='line-clamp-2 text-title-3 font-semibold break-words'
+        >
           <IntentLink
             data-slot='news-card-link'
             href={props.href}
@@ -106,6 +111,7 @@ export function NewsCard(props: NewsCardProps) {
           <p
             data-slot='news-card-caption'
             dir='auto'
+            lang=''
             className='line-clamp-2 text-callout break-words text-muted-foreground'
           >
             {item.caption}

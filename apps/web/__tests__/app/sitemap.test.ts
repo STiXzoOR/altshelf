@@ -8,21 +8,13 @@ import { GET } from '@/app/sitemap.xml/route'
 import sitemap, { generateSitemaps } from '@/app/sitemaps/sitemap'
 import { resetHub, stubHub } from '../helpers/hub.ts'
 
-const offered = vi.hoisted(() => ({ locales: ['en-GB'] }))
-
 vi.mock('@/data/hub', async () => {
   const helpers = await import('../helpers/hub.ts')
   return { hub: helpers.currentHub }
 })
-vi.mock('@/i18n/offered', () => ({
-  get OFFERED_LOCALES() {
-    return offered.locales
-  }
-}))
 
 afterEach(() => {
   resetHub()
-  offered.locales = ['en-GB']
 })
 
 const SITE = 'https://altshelf.app'
@@ -131,13 +123,6 @@ describe('the files of apps', () => {
     ])
   })
 
-  it('hold half as many apps each once there are two languages, which is two addresses an app', async () => {
-    offered.locales = ['en-GB', 'de']
-    stubHub({ stats: () => Promise.resolve({ sources: 1, apps: 30_000, lastIndexedAt: null }) })
-
-    expect(await generateSitemaps()).toHaveLength(3)
-  })
-
   it('are left out when the catalogue cannot be counted', async () => {
     stubHub({ stats: () => Promise.reject(new Error('the catalogue is gone')) })
 
@@ -146,20 +131,39 @@ describe('the files of apps', () => {
 })
 
 describe('the languages in the sitemap', () => {
-  it('are left out while there is one', async () => {
-    expect((await file('pages')).every((entry) => entry.alternates === undefined)).toBe(true)
+  it('are named on every page of the site’s own, and each has an entry that names them all', async () => {
+    const entries = (await file('pages')).filter((entry) => entry.url.endsWith('/guide'))
+    const languages = {
+      'en-GB': `${SITE}/guide`,
+      de: `${SITE}/de/guide`,
+      el: `${SITE}/el/guide`,
+      es: `${SITE}/es/guide`,
+      fr: `${SITE}/fr/guide`,
+      'pt-BR': `${SITE}/pt-BR/guide`,
+      // The address that sends a reader to their own language.
+      'x-default': `${SITE}/guide`
+    }
+
+    expect(entries).toEqual(
+      ['/guide', '/de/guide', '/el/guide', '/es/guide', '/fr/guide', '/pt-BR/guide'].map((path) => ({
+        url: `${SITE}${path}`,
+        alternates: { languages }
+      }))
+    )
+    expect(await addresses('pages')).toEqual(
+      expect.arrayContaining([SITE, `${SITE}/el`, `${SITE}/fr/categories/utilities`, `${SITE}/pt-BR/games/sources`])
+    )
   })
 
-  it('are named on every page once a second is whole, and its pages are listed too', async () => {
-    offered.locales = ['en-GB', 'de']
-    const entries = (await file('pages')).filter((entry) => /\/(?:de\/)?guide$/.test(entry.url))
-    const languages = { 'en-GB': `${SITE}/guide`, de: `${SITE}/de/guide` }
+  it('are not named for a publisher’s words, which have the English address alone', async () => {
+    stubHub({ appChanges: () => Promise.resolve([{ id: 'com.a' }]) })
+    const publishers = (await file('pages')).filter((entry) => /\/(?:sources|news)\/./.test(entry.url))
 
-    expect(entries).toEqual([
-      { url: `${SITE}/guide`, alternates: { languages } },
-      { url: `${SITE}/de/guide`, alternates: { languages } }
-    ])
-    expect(await addresses('pages')).toContain(`${SITE}/de`)
+    expect(publishers.length).toBeGreaterThan(0)
+    for (const entry of [...publishers, ...(await file('apps-1'))]) {
+      expect(entry.url).toMatch(/^https:\/\/altshelf\.app\/(?:apps|sources|news)\//)
+      expect(entry).not.toHaveProperty('alternates')
+    }
   })
 })
 

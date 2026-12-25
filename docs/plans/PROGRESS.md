@@ -115,7 +115,7 @@ Every task not yet settled, in the order it is meant to be done.
 | 4e | K | 61. real devices | 0/3 |
 | 4e | K | 62. budgets | 0/7 |
 | 4e | K | 62a. the repository's front page | 0/5 |
-| 4e | K | 63. the milestone gate | 0/21 |
+| 4e | K | 63. the milestone gate | 0/24 |
 | 5 | F | 36. close the milestone | 5/6 |
 | 6 | D | 17. close the milestone | 5/6 |
 | 7 | A | 1. the `sources/stix` workspace | 0/4 |

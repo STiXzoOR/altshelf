@@ -3,9 +3,8 @@
 import type * as React from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { SettingsSheet } from '@/components/storefront/settings-sheet'
-import { LOCALE_NAMES } from '@/i18n/names'
 import { usePathname } from '@/i18n/navigation'
-import { routing } from '@/i18n/routing'
+import { LANGUAGES } from '@/i18n/routing'
 import { StoreChoice } from '@/modules/shell/store-choice'
 import { useAppearanceOptions } from '@/modules/shell/use-appearance-options'
 import { REPOSITORY } from '@/modules/storefront/report'
@@ -40,11 +39,11 @@ export function Settings(props: SettingsProps) {
         about: t('about')
       }}
       appearance={appearance}
-      locales={routing.locales.map((code) => ({
-        label: LOCALE_NAMES[code],
+      locales={LANGUAGES.map((language) => ({
+        label: language.name,
         href: pathname,
-        locale: code,
-        current: code === locale
+        locale: language.locale,
+        current: language.locale === locale
       }))}
       store={<StoreChoice tone='plain' />}
       links={[

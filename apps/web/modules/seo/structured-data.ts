@@ -6,6 +6,7 @@
  */
 import type { Label } from '@altshelf/constants/labels'
 import type { Category } from '@altshelf/core/categories'
+import { addressIn } from '@/i18n/offered'
 import { siteUrl } from '@/lib/site'
 import { descriptionText, titleText } from '@/modules/seo/text'
 import { REPOSITORY } from '@/modules/storefront/report'
@@ -120,13 +121,16 @@ interface ListSubject extends PageLink {
   items: readonly PageLink[]
 }
 
-export function collection(list: ListSubject) {
+/** A page's address as its own metadata gives it: in the reader's language where the words are ours. */
+const urlOf = (locale: string, path: string): string => siteUrl(addressIn(locale, path))
+
+export function collection(locale: string, list: ListSubject) {
   const items = [...new Map(list.items.map((item) => [item.path, item])).values()].slice(0, ITEMS)
 
   return {
     '@type': 'CollectionPage',
     name: titleText(list.name),
-    url: siteUrl(list.path),
+    url: urlOf(locale, list.path),
     description: descriptionText(list.description),
     mainEntity: {
       '@type': 'ItemList',
@@ -134,21 +138,21 @@ export function collection(list: ListSubject) {
         '@type': 'ListItem',
         position: index + 1,
         name: titleText(item.name),
-        url: siteUrl(item.path)
+        url: urlOf(locale, item.path)
       }))
     }
   }
 }
 
 /** The way to a page from the front, which is always the first step and is not named by the caller. */
-export function breadcrumbs(trail: readonly PageLink[]) {
+export function breadcrumbs(locale: string, trail: readonly PageLink[]) {
   return {
     '@type': 'BreadcrumbList',
     itemListElement: [{ name: SITE_NAME, path: '/' }, ...trail].map((step, index) => ({
       '@type': 'ListItem',
       position: index + 1,
       name: titleText(step.name),
-      item: siteUrl(step.path)
+      item: urlOf(locale, step.path)
     }))
   }
 }

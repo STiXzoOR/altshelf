@@ -17,7 +17,8 @@ export default getRequestConfig(async ({ requestLocale }) => {
   const requested = await requestLocale
   const locale = hasLocale(routing.locales, requested) ? requested : routing.defaultLocale
 
-  // A partial catalogue falls back to the default rather than showing a key. §18.2.
+  // Every catalogue is whole, and `catalogues.test.ts` says so. Where one is not after all, a reader gets the English
+  // sentence and not a key.
   const messages =
     locale === routing.defaultLocale
       ? await catalogueOf(routing.defaultLocale)

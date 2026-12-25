@@ -53,6 +53,7 @@ const PLACEMENT = {
   top: 'pointer-events-none inset-x-0 top-[max(var(--spacing)*5,env(safe-area-inset-top))] justify-center gap-3 *:pointer-events-auto'
 }
 
+// The tabs are as wide as each other, but none is narrower than its word: "Aujourd’hui" on the narrowest phone.
 const CAPSULE = { bottom: 'h-15.5 min-w-0 flex-1', top: 'h-12 gap-0.5' }
 
 const TAB = {
@@ -85,7 +86,7 @@ export function TabBar(props: TabBarProps) {
         className={cn('flex items-center rounded-full px-1 material-bar', CAPSULE[props.placement])}
       >
         {props.tabs.map((tab) => (
-          <li key={tab.href} className={cn(isBottom && 'min-w-0 flex-1')}>
+          <li key={tab.href} className={cn(isBottom && 'min-w-fit flex-1')}>
             <Link
               href={tab.href}
               aria-current={tab.current ? 'page' : undefined}

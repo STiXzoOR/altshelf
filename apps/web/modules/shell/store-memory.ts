@@ -1,4 +1,5 @@
 import { STORE_FILTERS, type StoreFilter } from '@/modules/shell/preferences'
+import { readRecord, writeRecord } from '@/modules/shell/record'
 import { STORE_COOKIE, storeCookie, storeFromCookies, storeNamedIn, storeOf } from '@/modules/shell/store-cookie'
 
 /**
@@ -60,27 +61,6 @@ export function readStore(): StoreFilter {
   return heard ?? named
 }
 
-/** A browser that refuses the storage throws at every touch of it. The site then has the cookie alone. */
-function readRecord(): string | null {
-  try {
-    return localStorage.getItem(RECORD)
-  } catch {
-    return null
-  }
-}
-
-function writeRecord(store: StoreFilter | null): void {
-  try {
-    if (store === null) {
-      localStorage.removeItem(RECORD)
-    } else {
-      localStorage.setItem(RECORD, store)
-    }
-  } catch {
-    // Refused, or full. Nothing depends on it.
-  }
-}
-
 function writeCookie(store: StoreFilter): void {
   document.cookie = storeCookie(store, { secure: window.location.protocol === 'https:' })
 }
@@ -89,7 +69,7 @@ function writeCookie(store: StoreFilter): void {
 export function rememberStore(store: StoreFilter): void {
   hear(undefined)
   writeCookie(store)
-  writeRecord(store)
+  writeRecord(RECORD, store)
   announce()
 }
 
@@ -101,13 +81,13 @@ export type SettledStore = 'same' | 'restored' | 'changed'
 
 /** Makes the cookie and the record agree, once for each visit. The cookie leads, because the site has read it. */
 export function settleStore(): SettledStore {
-  const recorded = storeOf(readRecord())
+  const recorded = storeOf(readRecord(RECORD))
   const named = storeNamedIn(document.cookie)
 
   if (named !== undefined) {
     // Again, for its full age.
     writeCookie(named)
-    writeRecord(named)
+    writeRecord(RECORD, named)
     return named === recorded ? 'same' : 'changed'
   }
   if (recorded === STORE_FILTERS[0]) {
@@ -117,7 +97,7 @@ export function settleStore(): SettledStore {
   writeCookie(recorded)
   if (storeNamedIn(document.cookie) !== recorded) {
     // Cookies are refused, so the site can only answer for every store. Without the record the next visit asks nothing.
-    writeRecord(null)
+    writeRecord(RECORD, null)
     return 'changed'
   }
   announce()
@@ -129,7 +109,7 @@ export function onStoreChosenElsewhere(listener: () => void): () => void {
   function onStorage(event: StorageEvent): void {
     if (event.key === RECORD) {
       // The record as it is now. The event can be late, and tell of a store that was chosen before this tab's own.
-      const record = readRecord()
+      const record = readRecord(RECORD)
       hear(record === null ? undefined : storeOf(record))
       announce()
       listener()

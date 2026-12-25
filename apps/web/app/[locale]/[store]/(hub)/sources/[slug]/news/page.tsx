@@ -72,7 +72,10 @@ export default async function NewsPage(props: PageProps<'/[locale]/[store]/sourc
       </div>
       <JsonLd
         data={[
-          breadcrumbs([...(await sourceTrail(source)), { name: nav('news'), path: `/sources/${source.slug}/news` }])
+          breadcrumbs(params.locale, [
+            ...(await sourceTrail(source)),
+            { name: nav('news'), path: `/sources/${source.slug}/news` }
+          ])
         ]}
       />
     </StorefrontChrome>

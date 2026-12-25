@@ -11,8 +11,8 @@ import { render } from '../../helpers/render'
  */
 
 const LOCALES = [
-  { label: 'English (UK)', href: '/', current: true },
-  { label: 'Deutsch', href: '/de' }
+  { label: 'English (UK)', href: '/sources', locale: 'en-GB', current: true },
+  { label: 'Ελληνικά', href: '/sources', locale: 'el', current: false }
 ]
 const LINKS = [
   { label: 'About', href: '/about' },
@@ -64,10 +64,12 @@ describe('footer', () => {
     const list = screen.getByRole('list', { name: 'Language' })
     const links = within(list).getAllByRole('link')
 
-    expect(links.map((link) => link.textContent)).toEqual(['English (UK)', 'Deutsch'])
+    expect(links.map((link) => link.textContent)).toEqual(['English (UK)', 'Ελληνικά'])
     expect(links[0]).toHaveAttribute('data-current', 'true')
     expect(links[0]).not.toHaveAttribute('aria-current')
-    expect(links[1]).toHaveAttribute('href', '/de')
+    expect(links[1]).toHaveAttribute('href', '/el/sources')
+    // Its own letters, in its own voice.
+    expect(links[1]).toHaveAttribute('lang', 'el')
     expect(screen.getByRole('contentinfo').firstElementChild?.contains(list)).toBe(true)
   })
 

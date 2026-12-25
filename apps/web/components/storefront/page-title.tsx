@@ -17,6 +17,13 @@ export const PAGE_TITLE_TOP =
   'phone:pt-[max(var(--spacing)*2,calc(var(--spacing)*5-env(safe-area-inset-top)))] tablet:pt-1 desktop:pt-9'
 
 /**
+ * A word that is wider than the room beside the pill takes a hyphen, or it would run under it: "Dienstprogramme" on a
+ * narrow phone. Twelve letters and six on either side leave every other title as it is. Safari has its own names for it.
+ */
+const LONG_WORD =
+  'hyphens-auto wrap-break-word [hyphenate-limit-chars:12_6_6] [-webkit-hyphenate-limit-before:6] [-webkit-hyphenate-limit-after:6]'
+
+/**
  * Every hub page's large title (spec §20.6), at the `large-title` role on every device, so it names no size.
  *
  * The lede sits under it at body size in the secondary label. The accessory is the store pill, at the end of the title
@@ -65,7 +72,10 @@ export function PageTitle(props: PageTitleProps) {
         </p>
       )}
       <div data-slot='page-title-row' className='flex items-end gap-4'>
-        <h1 data-slot='page-title-heading' className='min-w-0 text-large-title font-bold'>
+        <h1
+          data-slot='page-title-heading'
+          className={cn('min-w-0 text-large-title font-bold', hasAccessory && LONG_WORD)}
+        >
           {props.title}
         </h1>
         {hasAccessory ? (

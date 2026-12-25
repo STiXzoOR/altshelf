@@ -127,7 +127,7 @@ export default async function About(props: PageProps<'/[locale]/[store]/about'>)
           <p className='text-muted-foreground'>{t('apiNoKey')}</p>
         </GuideSection>
       </div>
-      <JsonLd data={[breadcrumbs([{ name: t('title'), path: '/about' }])]} />
+      <JsonLd data={[breadcrumbs(params.locale, [{ name: t('title'), path: '/about' }])]} />
     </HubChrome>
   )
 }

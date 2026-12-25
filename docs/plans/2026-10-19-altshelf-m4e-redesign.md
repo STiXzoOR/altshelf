@@ -4166,6 +4166,15 @@ Written on 2026-12-24 from the review of the data and the server. Follow it in t
 - [ ] `check` runs again and is green: the rule on `main` asks for it, and a revert needs it as much as the merge does.
       Leave CI on until the launch has settled.
 - [ ] Actions minutes are left. Without them neither the deployment nor the index run starts, and the old site stays.
+- [ ] A preview with the six languages, whose router is the only one that reads the proxy's patterns as they will be
+      read (ADR 0050):
+  - `/apps` asked for with `accept-language: el-GR` and `it-IT,en;q=0.9,fr;q=0.8`: a 307 to `/el/apps`, and the English
+    page. With `EL-gr`, an empty header and one of 8 KB: write down what comes. In the logs, the proxy ran for the first
+    and for no English reader.
+  - `/about` asked for as each language in turn, with and without the cookie, twice: the second round answers from the
+    edge, each in its own language, and the 307 itself is never a `HIT`.
+  - `/el/guide/opengraph-image` has Greek letters and not the plainer card, whose only trace is an error in the log.
+    Note the size of the function and how long its first answer takes.
 - [ ] The firewall has its rules: `/api`, the pages without `/api`, `/_next` and `/.well-known`, and `submit`.
 
 **The merge**
@@ -4201,6 +4210,10 @@ Written on 2026-12-24 from the review of the data and the server. Follow it in t
       listed, which opens nothing. If it is not refused, the site is safe without the limit: BotID stands in front of
       the form, and every submission is a pull request that somebody reads. The form's own address can be limited at the
       firewall instead. The maintainer decides whether to do that or to leave it at BotID.
+- [ ] The three checks of the languages on the preview, again on the site itself. Facebook's Sharing Debugger on
+      `/el/apps/<id>` shows the Greek card and the Greek address.
+- [ ] For a week: the ISR writes and the invocations by language, `/de`, `/el`, `/es`, `/fr` and `/pt-BR` beside the
+      addresses without one. ADR 0050 says what they may cost and when to think again.
 - [ ] The next scheduled Index run is the first of the new workflow to deploy without being asked. Look at it, and at
       the Health job in it, that day.
 

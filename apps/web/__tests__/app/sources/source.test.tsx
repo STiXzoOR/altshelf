@@ -117,9 +117,7 @@ describe('the source page as the product page', () => {
     expect(hero.getByText('Apps by STiX')).toBeInTheDocument()
     expect(view.container.querySelector('[data-slot="hero-meta"]')?.textContent).toBe('Developer source')
     expect(hero.getByRole('button', { name: 'Add STiX Apps' })).toHaveAttribute('aria-haspopup', 'dialog')
-    expect(view.container.querySelector('[data-slot="hero-note"]')).toHaveTextContent(
-      'Adds it to the installer you choose'
-    )
+    expect(view.container.querySelector('[data-slot="hero-note"]')).toHaveTextContent('Adds it to the store you choose')
     expect(hero.getByRole('button', { name: 'Copy link' })).toBeInTheDocument()
     // The way back is the directory, and the bar a phone gets once the header has gone offers the same Add.
     expect(hero.getByRole('link', { name: 'Back' })).toHaveAttribute('href', '/sources')
@@ -236,7 +234,7 @@ describe('the source page as the product page', () => {
     const view = render(await SourcePage(params()))
 
     const line = await screen.findByText(
-      'Nobody has reviewed who publishes this source. It is labelled Mature and Tweaked build.'
+      'Nobody has reviewed who publishes this source. Its labels: Mature and Tweaked build.'
     )
     const gate = line.closest('[data-slot="notice-gate"]') as HTMLElement
     expect(view.container.querySelectorAll('[data-slot="notice-gate"]')).toHaveLength(1)
@@ -253,7 +251,7 @@ describe('the source page as the product page', () => {
 
     stubCatalog({ source: () => Promise.resolve({ ...SOURCE, flags: ['jailbreak'] }) })
     render(await SourcePage(params()))
-    expect(await screen.findByText('This source is labelled Needs a jailbreak.')).toBeInTheDocument()
+    expect(await screen.findByText('Labels on this source: Needs a jailbreak.')).toBeInTheDocument()
   })
 
   it('explains a source that is mature by its own word alone, as its badge says', async () => {
@@ -261,7 +259,7 @@ describe('the source page as the product page', () => {
     stubCatalog({ source: () => Promise.resolve({ ...SOURCE, sensitive: true, flags: [] }) })
     const view = render(await SourcePage(params()))
 
-    const line = await screen.findByText('This source is labelled Mature.')
+    const line = await screen.findByText('Labels on this source: Mature.')
     expect(line.closest('[data-slot="notice-gate"]')).toHaveAttribute('data-notices', 'nsfw')
     expect(view.container.querySelector('[data-slot="source-facts"] [data-slot="lockup-label"]')).toHaveTextContent(
       'Mature'

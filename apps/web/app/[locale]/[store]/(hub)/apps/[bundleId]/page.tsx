@@ -190,7 +190,7 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/apps/[
             labels: app.listing.app.labels,
             now
           }),
-          breadcrumbs(await appTrail(app, href))
+          breadcrumbs(params.locale, await appTrail(app, href))
         ]}
       />
     </HubChrome>

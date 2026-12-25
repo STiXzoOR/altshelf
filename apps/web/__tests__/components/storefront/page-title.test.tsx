@@ -97,6 +97,16 @@ describe('page-title', () => {
     expect(screen.getByRole('heading', { level: 1 })).not.toHaveClass('grow', 'shrink-0')
   })
 
+  it('breaks a long word where the accessory leaves it no room, and only a long one', () => {
+    const view = render(<PageTitle title='Dienstprogramme' accessory={<button type='button'>Alle Stores</button>} />)
+    const long = ['hyphens-auto', 'wrap-break-word', '[hyphenate-limit-chars:12_6_6]']
+    expect(screen.getByRole('heading', { level: 1 })).toHaveClass(...long)
+    view.unmount()
+
+    render(<PageTitle title='Dienstprogramme' />)
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveClass('hyphens-auto')
+  })
+
   it('has no accessory on a desktop, whose sidebar has the same control', () => {
     render(<PageTitle title='Today' accessory={<button type='button'>Every store</button>} />, { device: 'desktop' })
 

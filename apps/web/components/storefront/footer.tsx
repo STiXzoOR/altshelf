@@ -69,7 +69,7 @@ export function Footer(props: FooterProps) {
                 href={locale.href}
                 data-current={locale.current === true ? 'true' : undefined}
                 className='hover:text-foreground data-[current=true]:text-foreground'
-                {...(locale.locale === undefined ? {} : { locale: locale.locale })}
+                {...(locale.locale === undefined ? {} : { locale: locale.locale, lang: locale.locale })}
               >
                 {locale.label}
               </LocaleLink>

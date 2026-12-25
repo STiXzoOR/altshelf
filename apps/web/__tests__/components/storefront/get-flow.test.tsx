@@ -399,7 +399,7 @@ describe('a Get with a store chosen', () => {
 describe('a store that cannot install it', () => {
   // An archive over http, which Feather refuses. The row's kinds say that it could.
   const overHttp = { ...CARRIER, downloadUrl: 'http://cdn.example/delta.ipa' }
-  const refused = 'Delta can’t be installed with Feather. Pick another installer below.'
+  const refused = 'Delta can’t be installed with Feather. Pick another store below.'
 
   beforeEach(() => {
     server.use(http.get('*/api/v1/apps/:bundleId', () => HttpResponse.json({ app: { ...APP, carriers: [overHttp] } })))
@@ -914,7 +914,7 @@ describe('Add, for a source', () => {
     await loaded(dialog)
 
     expect(openLink).not.toHaveBeenCalled()
-    expect(dialog).toHaveTextContent('can’t be installed with AltStore Classic. Pick another installer below.')
+    expect(dialog).toHaveTextContent('can’t be installed with AltStore Classic. Pick another store below.')
     expect(within(dialog).getAllByRole('radio')).toHaveLength(2)
   })
 
@@ -929,7 +929,7 @@ describe('Add, for a source', () => {
     const dialog = await sheet()
 
     expect(await within(dialog).findByText('No store can install this app from its source')).toBeInTheDocument()
-    expect(dialog).not.toHaveTextContent('Pick another installer below')
+    expect(dialog).not.toHaveTextContent('Pick another store below')
     expect(within(dialog).queryByRole('radio')).toBeNull()
   })
 
@@ -1009,7 +1009,7 @@ describe('on a desktop', () => {
     expect(code).toHaveAttribute('src', `/api/qr?path=${encodeURIComponent('/apps/com.rileytestut.Delta')}`)
     // The words beside it say what it is.
     expect(code).toHaveAttribute('alt', '')
-    expect(dialog).toHaveTextContent('It opens Delta on AltShelf, ready to Get with the installer you use.')
+    expect(dialog).toHaveTextContent('It opens Delta on AltShelf, ready to Get with the store you use.')
     expect(dialog).toHaveTextContent('AltShelf never hosts apps. Delta comes straight from the STiX Apps source.')
   })
 
@@ -1061,7 +1061,7 @@ describe('on a desktop', () => {
     const dialog = await sheet('Add Quantum Source')
 
     await waitFor(() =>
-      expect(dialog).toHaveTextContent('It opens Quantum Source on AltShelf, ready to Add to the installer you use.')
+      expect(dialog).toHaveTextContent('It opens Quantum Source on AltShelf, ready to Add to the store you use.')
     )
     expect(dialog.querySelector('[data-slot="get-code"]')).toHaveAttribute(
       'src',
