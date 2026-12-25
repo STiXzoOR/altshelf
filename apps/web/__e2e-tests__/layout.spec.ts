@@ -167,6 +167,42 @@ test.describe('in the other languages, on a 320px phone', () => {
   }
 })
 
+/** "Dienstprogramme" is wider than the room the pill leaves it on a narrow phone, even once the pill has no name. */
+test.describe("a page's title and the store pill", () => {
+  test.use({ hasTouch: true, isMobile: true })
+
+  for (const language of ['', '/de', '/el', '/es', '/fr', '/pt-BR']) {
+    test(`stand side by side on a phone, at ${language}/`, async ({ page }) => {
+      const under: string[] = []
+      for (const path of [
+        '',
+        '/apps',
+        '/sources',
+        '/catalogue',
+        '/games',
+        '/games/emulators',
+        '/categories/utilities'
+      ]) {
+        await page.goto(`${language}${path}` || '/')
+        for (const width of [320, 375, 390]) {
+          await page.setViewportSize({ width, height: 700 })
+          const gap = await page.locator('[data-slot="page-title-row"]').evaluate((row) => {
+            const words = document.createRange()
+            words.selectNodeContents(row.querySelector('h1') as HTMLElement)
+            const pill = row.querySelector('[data-slot="store-picker-button"]') as HTMLElement
+            return pill.getBoundingClientRect().left - words.getBoundingClientRect().right
+          })
+          if (gap < 8) {
+            under.push(`${path} at ${width}: ${Math.round(gap)}px`)
+          }
+        }
+      }
+
+      expect(under).toEqual([])
+    })
+  }
+})
+
 /** An iPhone's first accessibility size, in German on the narrowest phone: the bar has to be the one iOS would draw. */
 test.describe('with much larger text', () => {
   test.use({ viewport: { width: 320, height: 568 }, hasTouch: true, isMobile: true })
