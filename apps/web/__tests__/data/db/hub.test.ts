@@ -1437,7 +1437,79 @@ describe('today (redesign spec §7.6)', () => {
       return [...slugs].toSorted()
     }
 
-    it.each(['classic', 'sidestore', 'feather'] as const)('is on neither card for %s', async (store) => {
+    /** An archive of every app, from an address that says whose it is. */
+    const givenArchives = async (db: Db, hrefOf = (id: string) => `https://${id}.example/app.ipa`) => {
+      const listed = await db.select().from(appsTable)
+      await db.insert(versionsTable).values(
+        listed.map((entry) => ({
+          sourceId: entry.sourceId,
+          bundleId: entry.bundleId,
+          version: '1.0',
+          build: '',
+          position: 0,
+          kind: 'ipa',
+          downloadUrl: hrefOf(entry.sourceId)
+        }))
+      )
+    }
+
+    /** Whose picks Feather's readers see over ten days, with what is on them, and whose spotlight. */
+    const featherSees = async () => {
+      const picks = new Map<string, readonly string[]>()
+      const spotlights = new Set<string | undefined>()
+      for (const day of DAYS) {
+        vi.stubEnv('ALTSHELF_NOW', `${day}T09:00:00Z`)
+        const front = await todayOf('feather')
+        if (front.picks !== undefined) {
+          picks.set(
+            front.picks.source.slug,
+            front.picks.listings.map((listing) => listing.app.bundleId)
+          )
+        }
+        spotlights.add(front.spotlight?.source.slug)
+      }
+      return { picks, spotlights }
+    }
+
+    it('keeps its picks for Feather, which signs its apps one by one, and has no Add for it', async () => {
+      await withCatalogDb(async (db) => {
+        await givenThree(db, INDEXED)
+        await givenArchives(db)
+        await givenPalAppIn(db, 'bravo')
+
+        const seen = await featherSees()
+
+        expect(seen.picks.get('bravo')).toEqual(['com.bravo.one', 'com.bravo.two', 'com.bravo.three'])
+        expect(seen.spotlights).not.toContain('bravo')
+        expect((await todayOf('feather')).topSources.map((source) => source.slug)).toEqual(['alpha', 'charlie'])
+      })
+    })
+
+    it('has no picks for Feather from a source whose files Feather does not take', async () => {
+      await withCatalogDb(async (db) => {
+        await givenThree(db, INDEXED)
+        await givenArchives(db, (id) => `${id === 'bravo' ? 'http' : 'https'}://${id}.example/app.ipa`)
+
+        expect([...(await featherSees()).picks.keys()]).not.toContain('bravo')
+      })
+    })
+
+    it('leaves an app Feather does not take off the picks, and shows the next', async () => {
+      await withCatalogDb(async (db) => {
+        await givenThree(db, INDEXED)
+        await givenArchives(db)
+        await db
+          .insert(appsTable)
+          .values({ sourceId: 'bravo', bundleId: 'com.bravo.bare', name: 'Bare', kinds: ['ipa'] })
+        await db
+          .update(sourcesTable)
+          .set({ featuredApps: ['com.bravo.bare', 'com.bravo.one', 'com.bravo.two', 'com.bravo.three'] })
+
+        expect((await featherSees()).picks.get('bravo')).toEqual(['com.bravo.one', 'com.bravo.two', 'com.bravo.three'])
+      })
+    })
+
+    it.each(['classic', 'sidestore'] as const)('is on neither card for %s', async (store) => {
       await withCatalogDb(async (db) => {
         await givenThree(db, INDEXED)
         await givenPalAppIn(db, 'bravo')

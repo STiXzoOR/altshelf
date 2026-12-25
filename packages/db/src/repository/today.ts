@@ -12,6 +12,7 @@ import { type AppRow, appsTable } from '../schema/apps.ts'
 import { type CatalogRow, catalogTable } from '../schema/catalog.ts'
 import { type NewsRow, newsTable } from '../schema/news.ts'
 import { type SourceRow, sourcesTable } from '../schema/sources.ts'
+import { versionsTable } from '../schema/versions.ts'
 import { isSecondOfTwo, mayLead } from './catalog.ts'
 import { decidedCategory } from './decided-category.ts'
 import { datedByNow, isDatedByNow, newestFirst } from './latest-date.ts'
@@ -20,6 +21,7 @@ import { inScope, type StoreScope } from './scope.ts'
 import { sourceColumns } from './source-columns.ts'
 import { firstOfEach, onePerName } from './source-name.ts'
 import { trustOrder } from './sources.ts'
+import { archiveUrl } from './versions.ts'
 import { tierOrder } from './vouched.ts'
 
 /** A news item with a picture, and the app it is about as its own source lists it. */
@@ -62,13 +64,26 @@ export interface TodayOptions {
 export interface CardOptions extends TodayOptions {
   /** The apps that already stand on another card, by bundle id. */
   except?: readonly string[]
+}
+
+export interface SpotlightOptions extends CardOptions {
   /** The sources that may not stand on the card, by id: those the reader's store refuses. */
   exceptSources?: readonly string[]
+}
+
+/** One source's copy of an app, by what decides whether a store can get it from there. */
+export interface ListedCopy {
+  sourceId: string
+  kinds: readonly string[]
+  /** The archive of its newest version. */
+  downloadUrl: string | null
 }
 
 export interface PicksOptions extends CardOptions {
   /** When the catalogue was last indexed: an app dated later is no newer than an undated one. */
   now: Date
+  /** Whether the reader's store can get this copy. Without it every copy of the store's kinds is one. */
+  isGettable?: (copy: ListedCopy) => boolean
 }
 
 export interface FeatureOptions extends TodayOptions {
@@ -160,7 +175,7 @@ async function appsForCards(
   db: Db,
   from: readonly SourceRow[],
   choose: Choose,
-  options: CardOptions
+  options: CardOptions & Pick<PicksOptions, 'isGettable'>
 ): Promise<Map<string, AppRow[]>> {
   const rowid = sql<number>`${appsTable}.rowid`
   const rows = await db
@@ -171,6 +186,13 @@ async function appsForCards(
       name: appsTable.name,
       beta: appsTable.beta,
       latestDate: appsTable.latestDate,
+      kinds: appsTable.kinds,
+      newest: {
+        sourceId: versionsTable.sourceId,
+        assetUrls: versionsTable.assetUrls,
+        downloadUrl: versionsTable.downloadUrl,
+        kind: versionsTable.kind
+      },
       // The key leads: Drizzle calls a joined row absent when its first column is null, and `labels` may be.
       row: {
         bundleId: catalogTable.bundleId,
@@ -181,6 +203,14 @@ async function appsForCards(
     })
     .from(appsTable)
     .leftJoin(catalogTable, eq(catalogTable.bundleId, appsTable.bundleId))
+    .leftJoin(
+      versionsTable,
+      and(
+        eq(versionsTable.sourceId, appsTable.sourceId),
+        eq(versionsTable.bundleId, appsTable.bundleId),
+        eq(versionsTable.position, 0)
+      )
+    )
     .where(
       and(
         inArray(
@@ -193,8 +223,14 @@ async function appsForCards(
     .orderBy(rowid)
 
   const isTaken = (bundleId: string): boolean => options.except?.includes(bundleId) === true
+  const isGettable = (row: (typeof rows)[number]): boolean =>
+    options.isGettable?.({
+      sourceId: row.sourceId,
+      kinds: row.kinds,
+      downloadUrl: row.newest === null ? null : archiveUrl(row.newest)
+    }) ?? true
   const listed = Map.groupBy(
-    rows.filter((row) => !isMatureRow(row.row) && !isTaken(row.bundleId)),
+    rows.filter((row) => !isMatureRow(row.row) && !isTaken(row.bundleId) && isGettable(row)),
     (row) => row.sourceId
   )
   const chosen = from.map((source) => ({
@@ -225,7 +261,7 @@ async function appsForCards(
 const isAnswering = ne(sourcesTable.status, 'error')
 
 /** Asked before one source of each name is taken, so that a refused one does not keep its namesake out. */
-const mayStand = (source: SourceRow, options: CardOptions): boolean =>
+const mayStand = (source: SourceRow, options: SpotlightOptions): boolean =>
   !mayBeMature(source) && options.exceptSources?.includes(source.id) !== true
 
 export const today = {
@@ -309,7 +345,7 @@ export const today = {
    * The sources the spotlight may show: each with a header image that is not its icon again, and at least one app the
    * store can install. By slug, because the day's turn needs an order that no update moves.
    */
-  async spotlightCandidates(db: Db, options: CardOptions): Promise<SpotlightCandidate[]> {
+  async spotlightCandidates(db: Db, options: SpotlightOptions): Promise<SpotlightCandidate[]> {
     const rows = await db
       .select(sourceColumns)
       .from(sourcesTable)
@@ -335,7 +371,8 @@ export const today = {
 
   /**
    * The sources with three or more apps the store can install, each with the first five it features, or with its five
-   * newest where it features fewer than three. By slug.
+   * newest where it features fewer than three. By slug. Each app has a Get for that source's copy, so what counts is
+   * whether the store can get the copy (`isGettable`), and not whether it takes the source.
    */
   async picksCandidates(db: Db, options: PicksOptions): Promise<PicksCandidate[]> {
     const rows = await db
@@ -343,7 +380,7 @@ export const today = {
       .from(sourcesTable)
       .where(and(eq(sourcesTable.blocked, false), isAnswering))
       .orderBy(asc(sourcesTable.slug))
-    const eligible = rows.filter((source) => mayStand(source, options))
+    const eligible = rows.filter((source) => !mayBeMature(source))
     const apps = await appsForCards(db, eligible, featuredOrNewest(options.now), options)
 
     return onePerName(

@@ -14,7 +14,7 @@ import { catalogLabels } from '@altshelf/db/repository/listing-labels'
 import { news, type NewsWithSource, type RecentOptions } from '@altshelf/db/repository/news'
 import { isSameToReader } from '@altshelf/db/repository/source-name'
 import { sources } from '@altshelf/db/repository/sources'
-import { type AppCandidate, type FeatureCandidate, today } from '@altshelf/db/repository/today'
+import { type AppCandidate, type FeatureCandidate, type ListedCopy, today } from '@altshelf/db/repository/today'
 import { versions } from '@altshelf/db/repository/versions'
 import { inTiers, inTurns } from '@altshelf/db/repository/vouched'
 import type { AppRow } from '@altshelf/db/schema/apps'
@@ -25,7 +25,7 @@ import { pickDaily, pickDailyApart } from '@/lib/daily'
 import { CATEGORY_MINIMUM_APPS } from '@/modules/hub/categories'
 import { reasonOf } from '@/modules/hub/health-reasons'
 import type { StoreFilter } from '@/modules/shell/preferences'
-import { isCopyEnough, isForStore, resolvedApp, resolvedSource } from '@/modules/storefront/get-links'
+import { canTakeCopy, isCopyEnough, isForStore, resolvedApp, resolvedSource } from '@/modules/storefront/get-links'
 import { handle } from '../database.ts'
 import {
   type CanonicalApp,
@@ -198,22 +198,41 @@ export async function categoryFrontOf(category: string, store: StoreFilter): Pro
   }
 }
 
-/**
- * The sources a reader's store refuses, by id. A card or a shelf that asks a reader to add a source leaves them out, and
- * so do the picks, which are one source's by name (redesign spec §7.6). None without a store chosen.
- */
-async function refusedBy(store: StoreFilter): Promise<readonly string[]> {
-  if (store === 'all') {
-    return []
-  }
-  const every = await sources.withContents(handle())
+/** What a reader's store takes on Today (redesign spec §7.6). Without a store chosen neither says anything. */
+interface StoreTakes {
+  /** The sources it refuses, by id. A card or a shelf with an Add leaves them out. */
+  refused: readonly string[]
+  /** Whether it can get a source's copy of an app, for the picks, which have a Get for each and no Add. */
+  isGettable?: (copy: ListedCopy) => boolean
+}
 
-  return every
-    .filter((row) => {
-      const facts = { ...toSourceView(row), feedUrl: row.url, hasPalApp: row.hasPalApp, hasOtherApp: row.hasOtherApp }
-      return !isForStore(resolvedSource(facts), store)
-    })
-    .map((row) => row.id)
+async function takesOf(store: StoreFilter): Promise<StoreTakes> {
+  if (store === 'all') {
+    return { refused: [] }
+  }
+  const factsById = new Map(
+    (await sources.withContents(handle())).map((row) => [
+      row.id,
+      { ...toSourceView(row), feedUrl: row.url, hasPalApp: row.hasPalApp, hasOtherApp: row.hasOtherApp }
+    ])
+  )
+
+  return {
+    refused: [...factsById].filter((entry) => !isForStore(resolvedSource(entry[1]), store)).map((entry) => entry[0]),
+    isGettable: (copy) => {
+      const facts = factsById.get(copy.sourceId)
+      return (
+        facts !== undefined &&
+        canTakeCopy(store, {
+          feedUrl: facts.feedUrl,
+          hasPalApp: facts.hasPalApp,
+          hasOtherApp: facts.hasOtherApp,
+          kinds: asKinds(copy.kinds),
+          ...(copy.downloadUrl === null ? {} : { downloadUrl: copy.downloadUrl })
+        })
+      )
+    }
+  }
 }
 
 /** The sources Apps shows, which offers no Add: one the store refuses is among them. */
@@ -497,14 +516,11 @@ export async function storyOf(slug: string, id: string, store: StoreFilter): Pro
 const idsOf = (apps: readonly AppRow[] = []): string[] => apps.map((app) => app.bundleId)
 
 /** The cards chosen for one day. One that nothing qualifies for is left out, never filled with something else. */
-async function cardsOf(
-  now: Date,
-  day: string,
-  store: StoreFilter,
-  exceptSources: readonly string[]
-): Promise<TodayCards> {
+async function cardsOf(now: Date, day: string, store: StoreFilter, takes: StoreTakes): Promise<TodayCards> {
   const db = handle()
   const scope = scopeOf(store) ?? INSTALLABLE
+  const exceptSources = takes.refused
+  const gettable = takes.isGettable === undefined ? {} : { isGettable: takes.isGettable }
   const [recent, leading] = await Promise.all([
     today.featureCandidates(db, { scope, now }),
     today.appCandidates(db, { scope, now })
@@ -518,7 +534,7 @@ async function cardsOf(
 
   const turnsWithout = async (except: readonly string[]) =>
     byTurn(
-      (await today.picksCandidates(db, { scope, now, except, exceptSources })).filter(
+      (await today.picksCandidates(db, { scope, now, except, ...gettable })).filter(
         (candidate) => !isFeatured(candidate)
       )
     )
@@ -623,12 +639,12 @@ export async function todayOf(store: StoreFilter): Promise<TodayFront> {
   const scope = scopeOf(store)
   const now = await instantOf()
   const day = now === null ? null : now.toISOString().slice(0, 10)
-  const refused = await refusedBy(store)
+  const takes = await takesOf(store)
   const [cards, newest, popular, topSources, items] = await Promise.all([
-    now === null || day === null ? {} : cardsOf(now, day, store, refused),
+    now === null || day === null ? {} : cardsOf(now, day, store, takes),
     today.newAndUpdated(db, { now, limit: NEW_AND_UPDATED_SIZE, ...(scope === undefined ? {} : { scope }) }),
     catalog.shelf(db, 'popular', SHELF_SIZE, scope),
-    sources.top(db, TOP_SOURCES_SIZE, undefined, scope, refused),
+    sources.top(db, TOP_SOURCES_SIZE, undefined, scope, takes.refused),
     newsOf(NEWS_SIZE, store, { isOnePerSource: true })
   ])
 

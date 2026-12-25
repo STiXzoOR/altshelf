@@ -567,11 +567,12 @@ loses the reader nothing (corrected 2026-12-25): with a store chosen, where that
 source; with none, where every store that has a Get for the app elsewhere on the hub has one for this copy too.
 Otherwise, and where the story's source does not say how its copy installs, it is the hub's usual Get: the recommended
 copy, or the first that the store can install. Where the chosen store can install none, it stays with the story's own.
-With a store chosen, a source which that store refuses (§7.2) is a candidate for neither the spotlight nor the picks,
-and is not among the sources to start with on Today, which offer Add (2026-12-25). It is left out for Feather too,
-though Feather takes its apps one by one. Apps lists it still, because no Add stands there. A story that mirrors repeat
-is credited to a store's own source first, then to one that is vouched for, here and in News, no app stands on two
-cards, and a card takes one source of each name.
+With a store chosen, a source which that store refuses (§7.2) is neither a candidate for the spotlight nor among the
+sources to start with on Today, because both offer Add (2026-12-25). The picks offer Get, so they hold only the apps the
+store can get from that source, by the same rules, and a source with fewer than three is no candidate: Feather signs the
+apps of a source it would not add. Apps lists every source still, because no Add stands there. A story that mirrors
+repeat is credited to a store's own source first, then to one that is vouched for, here and in News, no app stands on
+two cards, and a card takes one source of each name.
 
 The canvas's **story card is dropped**: nothing in the feeds supports a story. The per-category shelves that Today
 carries now move to the Apps page, where they belong.

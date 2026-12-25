@@ -158,7 +158,10 @@ const sourceLink = (store: StoreId, source: AddedSource): string | null =>
     ? addSourceLink(clientFor(store), source.feedUrl)
     : null
 
-function linkForCopy(store: StoreId, copy: GetCopy): string | null {
+/** What of a copy decides which stores take it. */
+type CopyFacts = Pick<GetCopy, 'downloadUrl' | 'feedUrl' | 'hasOtherApp' | 'hasPalApp' | 'kinds'>
+
+function linkForCopy(store: StoreId, copy: CopyFacts): string | null {
   if (!kindsFor(store).some((kind) => copy.kinds.includes(kind))) {
     return null
   }
@@ -169,6 +172,9 @@ function linkForCopy(store: StoreId, copy: GetCopy): string | null {
     ? installLink(clientFor(store), copy.downloadUrl)
     : null
 }
+
+/** Whether a store can be handed this copy. */
+export const canTakeCopy = (store: StoreId, copy: CopyFacts): boolean => linkForCopy(store, copy) !== null
 
 /** The copy a store is handed: the recommended one where the store takes it, else the first it does. */
 export function copyFor(store: StoreId, target: ResolvedApp): GetCopy | null {
