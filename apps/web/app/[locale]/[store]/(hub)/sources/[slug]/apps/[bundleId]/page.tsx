@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { JsonLd } from '@/components/json-ld'
 import { CopyLinkButton } from '@/components/storefront/copy-link-button'
 import { repository } from '@/data/repository'
+import { getPathname } from '@/i18n/navigation'
 import { publisherText } from '@/i18n/publisher-text'
 import { siteUrl } from '@/lib/site'
 import { tintStyle } from '@/lib/tint'
@@ -14,6 +15,7 @@ import { AppDetailView, AppHero } from '@/modules/storefront/app-detail'
 import { StorefrontChrome } from '@/modules/storefront/chrome'
 import { getActions } from '@/modules/storefront/get-actions'
 import { appTarget, resolvedApp } from '@/modules/storefront/get-links'
+import { labelNotice } from '@/modules/storefront/label-notice'
 import { pageMetadata } from '@/modules/storefront/metadata'
 import { reportHref } from '@/modules/storefront/report'
 import { shelfOf } from '@/modules/storefront/source-shelf'
@@ -110,7 +112,13 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
           actions={get.actions}
           note={get.note}
           barAction={get.barAction}
-          share={<CopyLinkButton url={siteUrl(href)} label={panel('copyLink')} copiedLabel={panel('copied')} />}
+          share={
+            <CopyLinkButton
+              url={siteUrl(getPathname({ href, locale: params.locale }))}
+              label={panel('copyLink')}
+              copiedLabel={panel('copied')}
+            />
+          }
         />
       }
     >
@@ -119,6 +127,7 @@ export default async function AppPage(props: PageProps<'/[locale]/[store]/source
         source={source}
         lastReachedAt={source.lastReachedAt}
         labels={detail.listing.app.labels}
+        notices={await labelNotice({ labels: detail.listing.app.labels, about: 'copy' })}
         isEmulator={detail.isEmulator}
         description={described === undefined ? undefined : { text: described.text, locale: described.locale }}
         latest={detail.latest}

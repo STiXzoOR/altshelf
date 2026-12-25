@@ -22,7 +22,7 @@ describe('the error boundaries', () => {
   // `reset` draws the same failed answer again; only `retry` asks the server.
   it.each([
     ['the hub', HubError, 'This page is not available'],
-    ['a storefront', StorefrontError, 'This storefront is not available']
+    ['a storefront', StorefrontError, 'This page is not available']
   ])('%s asks the server again, without saying why it failed', async (_name, Boundary, title) => {
     const retry = vi.fn<() => void>()
     render(<Boundary retry={retry} />)

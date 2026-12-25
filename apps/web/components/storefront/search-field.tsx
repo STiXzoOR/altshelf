@@ -25,6 +25,8 @@ interface SearchFieldProps {
   /** Where the form submits `q`, with the locale's prefix already on it. */
   action: string
   surface: 'plain' | 'glass'
+  /** The plain field itself, for a caller that writes in it. */
+  inputRef?: React.RefObject<HTMLInputElement | null> | undefined
   /** The query the field opens with, on the results. */
   defaultValue?: string | undefined
   /** Whether a search that is sent is one of the reader's recent ones: a search of everything, and not of one source. */
@@ -57,7 +59,8 @@ export function SearchField(props: SearchFieldProps) {
   const hydrated = React.useSyncExternalStore(subscribe, onClient, onServer)
   const searches = useRecentSearches()
   const surface = SURFACE[props.surface]
-  const plainRef = React.useRef<HTMLInputElement>(null)
+  const ownRef = React.useRef<HTMLInputElement>(null)
+  const plainRef = props.inputRef ?? ownRef
   const loading = React.useRef<Promise<void>>(null)
   const isComposing = React.useRef(false)
   const suggester = React.useRef<typeof SearchSuggestions>(null)

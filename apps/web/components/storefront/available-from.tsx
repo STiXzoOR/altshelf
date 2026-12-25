@@ -113,7 +113,7 @@ export function AvailableFrom(props: AvailableFromProps) {
         </div>
         {!hasOthers ? null : (
           <ResponsiveDialog>
-            <ResponsiveDialogTrigger className='flex min-h-14 w-full items-center gap-3 px-4 text-start text-body outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/30 focus-visible:ring-inset'>
+            <ResponsiveDialogTrigger className='flex min-h-14 w-full items-center gap-3 px-4 text-start text-body outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset'>
               <span className='flex-1'>{words.others}</span>
               <Icon icon={ArrowRight01Icon} size={16} strokeWidth={2.5} className='text-muted-foreground' />
             </ResponsiveDialogTrigger>

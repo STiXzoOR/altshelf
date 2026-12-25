@@ -1,18 +1,20 @@
-import type { Flag, SourceView } from '@altshelf/constants/catalog'
+import type { SourceView } from '@altshelf/constants/catalog'
+import { type Label, labelsOf } from '@altshelf/constants/labels'
 import { ChartCard } from '@/components/storefront/chart-card'
 import { HealthDot, type HealthLabels } from '@/components/storefront/health-dot'
+import { LabelBadges } from '@/components/storefront/lockup'
 import { SourceIcon } from '@/components/storefront/source-icon'
 import type { TrustLabels } from '@/components/storefront/trust-badge'
 
 /**
  * One publisher, as a card in the hub's directory: Top Charts, for sources (§19.6, §20.6).
  *
- * A `chart-card` whose link is called `source-card` and carries what a reviewer decided as data. The mark is round,
- * where an app's icon is a squircle — the one thing a directory has to get right at a glance — and fills the card's
- * icon box as the App Store's icon does. Under the name, the count where the App Store's card carries its one line;
- * then, because a directory of publishers is nothing without it, one more line in the same role: the trust level in
- * words, and the flags after it. The health shows only when something is wrong with the feed — a dot before the
- * trust word, with its words for a reader — because the App Store marks nothing that is fine.
+ * A `chart-card` whose link is called `source-card` and carries what a reviewer decided as data. The mark fills the
+ * card's icon box as the App Store's icon does. Under the name, the count where the App Store's card carries its one
+ * line; then, because a directory of publishers is nothing without it, one more line in the same role: the trust level in
+ * words. What the source is labelled stands under that, in the badges it has on every other page. The health shows only
+ * when something is wrong with the feed — a dot before the trust word, with its words for a reader — because the App
+ * Store marks nothing that is fine.
  *
  * The app count arrives as words, not a number. "1 apps" is what a bare count and a hard-coded noun produce, and
  * plural rules are not the same in every language — §18 puts that decision on the page, which knows the locale.
@@ -24,27 +26,24 @@ interface SourceCardProps {
   appCountLabel: string
   trustLabels: TrustLabels
   healthLabels: HealthLabels
-  /** What each content label is called. */
-  flagLabels: Record<Flag, string>
+  /** What each label is called. */
+  labelWords: Readonly<Record<Label, string>>
   /** The position in a ranked directory. */
   rank?: number | undefined
-  /**
-   * The pill's words. An English default beside the component, per `docs/patterns/localisation.md`: it names a
-   * control this component owns, and a page that knows the locale passes the reader's words.
-   */
-  actionLabel?: string | undefined
+  /** The pill's words: "View". */
+  actionLabel: string
   className?: string | undefined
 }
 
-/** The default the pill carries when a caller has not given it words. */
-const ACTION_LABEL = 'View'
-
-/** Between the trust word and each flag, as the App Store separates the parts of a line. */
-const SEPARATOR = ' · '
-
 export function SourceCard(props: SourceCardProps) {
   const source = props.source
-  const words = [props.trustLabels[source.trust], ...source.flags.map((flag) => props.flagLabels[flag])].join(SEPARATOR)
+  const labels = labelsOf({
+    flags: source.flags,
+    feedNsfw: source.sensitive === true,
+    beta: false,
+    kinds: [],
+    patreon: false
+  })
 
   return (
     <ChartCard
@@ -59,11 +58,12 @@ export function SourceCard(props: SourceCardProps) {
           {source.health === 'healthy' ? null : (
             <HealthDot health={source.health} labels={props.healthLabels} labelled={false} className='me-1.5' />
           )}
-          {words}
+          {props.trustLabels[source.trust]}
         </>
       }
+      labels={<LabelBadges labels={labels} labelWords={props.labelWords} className='justify-center' />}
       rank={props.rank}
-      actionLabel={props.actionLabel ?? ACTION_LABEL}
+      actionLabel={props.actionLabel}
       className={props.className}
     />
   )

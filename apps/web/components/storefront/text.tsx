@@ -93,7 +93,14 @@ export function Text(props: TextProps) {
       {/* On the prose rather than on the wrapper: the wrapper also holds the "more" control, which is our words
           in the reader's language, and marking it as the publisher's would have a screen reader say it in the
           wrong voice. */}
-      <p ref={bodyRef} data-slot='text-body' lang={props.lang} className={textVariants({ clamp })}>
+      <p
+        ref={bodyRef}
+        data-slot='text-body'
+        lang={props.lang}
+        // Takes the focus from the control, which goes when it is pressed.
+        tabIndex={-1}
+        className={cn(textVariants({ clamp }), 'outline-none')}
+      >
         {/* An empty line between two is a margin. As a line it would count towards the clamp, and a fold that fell on one
             ended in an ellipsis alone. */}
         {paragraphsOf(props.children).map((paragraph, index) => (
@@ -113,7 +120,10 @@ export function Text(props: TextProps) {
           data-slot='text-more'
           variant='link'
           size='sm'
-          onClick={() => setIsExpanded(true)}
+          onClick={() => {
+            bodyRef.current?.focus({ preventScroll: true })
+            setIsExpanded(true)
+          }}
           className='relative mt-1 h-auto p-0 text-body font-normal after:absolute after:-inset-2'
         >
           {props.moreLabel}

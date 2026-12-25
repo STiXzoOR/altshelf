@@ -105,21 +105,3 @@ export const withGames = (counts: readonly CategoryCount[], listed: readonly Cat
 /** Where a category's page is. Games' is the tab's. */
 export const categoryHref = (category: string): string =>
   category === 'games' ? GAMES_HREF : `/categories/${encodeURIComponent(category)}`
-
-/** English names for a story, which has no locale. A page uses the `app` namespace through `categoryKey`. */
-export const CATEGORY_LABELS: Record<Category, string> = {
-  developer: 'Developer Tools',
-  entertainment: 'Entertainment',
-  games: 'Games',
-  lifestyle: 'Lifestyle',
-  other: 'Other',
-  'photo-video': 'Photo & Video',
-  social: 'Social',
-  utilities: 'Utilities'
-}
-
-/** Every documented category with its glyph and tile colour, in the order the sidebar lists them: Other last. */
-export const CATEGORY_ITEMS: readonly { id: Category; icon: IconSvgElement; tint: string | undefined }[] = [
-  ...CATEGORIES.filter((category) => category !== 'other'),
-  'other' as const
-].map((id) => ({ id, icon: ICONS[id], tint: TINTS[id] }))

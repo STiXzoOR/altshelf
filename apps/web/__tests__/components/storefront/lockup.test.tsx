@@ -258,6 +258,13 @@ describe('lockup', () => {
     warned.unmount()
   })
 
+  it('lets a name and its line run in the direction of their own script', () => {
+    const view = render(<Lockup listing={DELTA} size={56} labelWords={LABEL_WORDS} href='/apps/a' />)
+
+    expect(slotIn(view.container, 'lockup-name')).toHaveAttribute('dir', 'auto')
+    expect(slotIn(view.container, 'lockup-subtitle')).toHaveAttribute('dir', 'auto')
+  })
+
   it('has no axe violations, with an action, with labels and with a mature icon', async () => {
     const rows = [
       <Lockup key='link' listing={DELTA_BETA} size={56} labelWords={LABEL_WORDS} href='/apps/a' />,

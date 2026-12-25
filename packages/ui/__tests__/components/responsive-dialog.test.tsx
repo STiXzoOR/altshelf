@@ -1,4 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { useState } from 'react'
+import { renderToString } from 'react-dom/server'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -66,6 +68,77 @@ describe('the shell', () => {
 
     expect(document.querySelector('[data-slot="dialog-content"]')).toBeInTheDocument()
     expect(document.querySelector('[data-slot="drawer-content"]')).not.toBeInTheDocument()
+  })
+})
+
+describe('a screen that becomes another class', () => {
+  interface FormProps {
+    onOpenChangeComplete?: (open: boolean) => void
+  }
+
+  function Form(props: FormProps) {
+    const [isOpen, setIsOpen] = useState(true)
+
+    return (
+      <>
+        <button type='button' onClick={() => setIsOpen(true)}>
+          Add
+        </button>
+        <ResponsiveDialog open={isOpen} onOpenChange={setIsOpen} {...props}>
+          <ResponsiveDialogContent closeLabel='Schließen'>
+            <ResponsiveDialogTitle>Add a source</ResponsiveDialogTitle>
+            <input aria-label='Address' />
+          </ResponsiveDialogContent>
+        </ResponsiveDialog>
+      </>
+    )
+  }
+
+  it('leaves an open form as it is, in the shell it opened in', async () => {
+    const resize = stubScreen({ width: 900 })
+    render(<Form />)
+    await userEvent.type(screen.getByLabelText('Address'), 'https://example.test')
+    act(() => resize({ width: 600 }))
+
+    expect(screen.getByLabelText('Address')).toHaveValue('https://example.test')
+    expect(document.querySelector('[data-slot="dialog-content"]')).toBeInTheDocument()
+  })
+
+  it('opens in the right shell on a page that comes from the server with it open', async () => {
+    stubScreen({ width: PHONE })
+    const container = document.createElement('div')
+    document.body.append(container)
+    container.innerHTML = renderToString(<Form />)
+    render(<Form />, { container, hydrate: true })
+
+    await waitFor(() => expect(document.querySelector('[data-slot="drawer-content"]')).toBeInTheDocument())
+    expect(document.querySelector('[data-slot="dialog-content"]')).not.toBeInTheDocument()
+  })
+
+  it('tells its caller that it stands and that it has gone, and lets go of its shell all the same', async () => {
+    const resize = stubScreen({ width: 900 })
+    const onOpenChangeComplete = vi.fn<(open: boolean) => void>()
+    render(<Form onOpenChangeComplete={onOpenChangeComplete} />)
+
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(onOpenChangeComplete).toHaveBeenLastCalledWith(false))
+    act(() => resize({ width: 600 }))
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+    await waitFor(() => expect(document.querySelector('[data-slot="drawer-content"]')).toBeInTheDocument())
+    await waitFor(() => expect(onOpenChangeComplete).toHaveBeenLastCalledWith(true))
+  })
+
+  it('opens in the other shell the next time', async () => {
+    const resize = stubScreen({ width: 900 })
+    render(<Form />)
+    await userEvent.type(screen.getByLabelText('Address'), 'https://example.test')
+    act(() => resize({ width: 600 }))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }))
+
+    await waitFor(() => expect(document.querySelector('[data-slot="drawer-content"]')).toBeInTheDocument())
   })
 })
 
@@ -406,24 +479,8 @@ describe('where the focus goes as it opens', () => {
   })
 })
 
-describe('preventOutsideClose', () => {
-  it('routes every close through one handler rather than letting the primitive dismiss', async () => {
-    stubScreen({ width: DESKTOP })
-    const onOpenChange = vi.fn()
-    render(
-      <ResponsiveDialog open preventOutsideClose onOpenChange={onOpenChange}>
-        <ResponsiveDialogContent closeLabel='Schließen'>
-          <ResponsiveDialogTitle>Add a source</ResponsiveDialogTitle>
-        </ResponsiveDialogContent>
-      </ResponsiveDialog>
-    )
-
-    await userEvent.keyboard('{Escape}')
-
-    expect(onOpenChange).not.toHaveBeenCalled()
-  })
-
-  it('closes on Escape when it is not set', async () => {
+describe('closing', () => {
+  it('closes on Escape', async () => {
     stubScreen({ width: DESKTOP })
     const onOpenChange = vi.fn()
     render(

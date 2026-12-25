@@ -910,8 +910,8 @@ nested popup draws none (`OVERLAY_CLASSNAME`) and a swap flow would otherwise op
 `--drawer-content-max-height: 92dvh` as a variable the primitive reads, not an overriding class. `Content` sets no
 width; a dialog that wants one says so in its own `className` with `sm:max-w-*`, which is inert in the drawer's range.
 `Footer` adds `flex-col-reverse` on the drawer so buttons stack in the same order in both shells. `Close` routes through
-the shared context. `preventOutsideClose` lets a dirty form route every close through one confirmation. The sheet's
-motion is UI SDK's, a spring that follows the finger.
+the shared context. An open one keeps the shell it opened in, whatever the screen becomes meanwhile. The sheet's motion
+is UI SDK's, a spring that follows the finger.
 
 Storefront components live in `apps/web/components/storefront/<name>` (ADR 0037), not in the package: they use
 `next/image`, `next/link` and server rendering, none of which a component inside `packages/ui` can reach. The Astro
@@ -922,7 +922,8 @@ stories; §19.6 adds eight and reworks nine for the App Store layout. Milestone 
 `app-row`, `available-from`, `category-chip`, `empty-state`, `feature-card`, `filter-bar`, `footer`, `health-dot`,
 `lightbox`, `nav-bar`, `news-card`, `notice-gate`, `permissions`, `report-link`, `ribbon`, `screenshots`,
 `search-field`, `section-header`, `segmented`, `sensitive`, `settings-sheet`, `shelf`, `sidebar`, `source-card`,
-`source-icon`, `source-url-chip`, `store-switch`, `tab-bar`, `text`, `theme-toggle`, `trust-badge`, `wordmark`.
+`source-icon`, `source-url-chip`, `store-switch`, `tab-bar`, `text`, `theme-toggle`, `trust-badge`, `wordmark`. The last
+has gone since: the name is drawn, by `packages/ui/src/brand/wordmark.tsx`.
 
 **Three components the first draft named do not exist**, and the reason is the same each time: the registry already had
 them. `pill` was `Button` — Luma's base is `rounded-4xl`, 26px on a 32px control, so the default variant already is the
@@ -943,8 +944,8 @@ block, `@theme`, `@theme inline`, `@layer base`, and the pointer rule. It declar
 own were removed, each onto something that already meant it: `--footer` to `bg-muted`, `--ribbon` to
 `text-muted-foreground`, `--material` to `bg-background/80` with `backdrop-blur-xl`, `--sheet-wide` to a `max-w-*` step,
 `--tint` and `--on-tint` to `--card` and `--primary`, and the two type scales to Tailwind's `text-*`. `@theme` carries
-two font families — `--font-sans` and `--font-wordmark` — because a family is what that block is for and a size, a
-shadow, an easing or a breakpoint is a scale the framework already ships.
+one font family, `--font-sans`, because a family is what that block is for and a size, a shadow, an easing or a
+breakpoint is a scale the framework already ships.
 
 **Two exceptions, both from 2026-09-04 and both in §19.5 (ADR 0040).** `--tint` and `--tint-foreground` return as the
 one pair a publisher's colour flows through, defaulting to the key colour pair; and `@theme` gains `--radius-icon`, the

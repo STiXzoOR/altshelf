@@ -19,6 +19,13 @@ function listIn(container: HTMLElement): HTMLElement {
   return list as HTMLElement
 }
 
+const SHELF_WORDS = { previous: 'Scroll back', next: 'Scroll forward' }
+
+const dotsFor = (count: number) => ({
+  label: 'Pages',
+  pages: Array.from({ length: count }, (_, index) => `Page ${index + 1}`)
+})
+
 beforeEach(() => stubMatchMediaAtWidth(1280))
 afterEach(() => {
   vi.useRealTimers()
@@ -29,7 +36,7 @@ afterEach(() => {
 describe('shelf', () => {
   it('renders its children in a scroll container', () => {
     const view = render(
-      <Shelf label='New and updated'>
+      <Shelf label='New and updated' words={SHELF_WORDS}>
         <div>Delta</div>
       </Shelf>
     )
@@ -39,7 +46,7 @@ describe('shelf', () => {
 
   it('scrolls by one full column of the strip when an arrow is pressed', async () => {
     const view = render(
-      <Shelf label='New and updated'>
+      <Shelf label='New and updated' words={SHELF_WORDS}>
         <div>Delta</div>
       </Shelf>
     )
@@ -60,7 +67,7 @@ describe('shelf', () => {
 
   it('scrolls backwards from the other arrow', async () => {
     const view = render(
-      <Shelf label='New and updated'>
+      <Shelf label='New and updated' words={SHELF_WORDS}>
         <div>Delta</div>
       </Shelf>
     )
@@ -83,7 +90,7 @@ describe('shelf', () => {
     // A keyboard reader scrolls the container with the arrow keys. Two extra stops per shelf, on a page with six
     // of them, is twelve stops that lead nowhere a reader could not already go.
     render(
-      <Shelf label='New and updated'>
+      <Shelf label='New and updated' words={SHELF_WORDS}>
         <div>Delta</div>
       </Shelf>
     )
@@ -93,9 +100,9 @@ describe('shelf', () => {
     }
   })
 
-  it('takes the arrow labels as props', () => {
+  it('takes the arrow labels as props, and has none of its own to fall back on', () => {
     render(
-      <Shelf label='New and updated' previousLabel='Reculer' nextLabel='Avancer'>
+      <Shelf label='New and updated' words={{ previous: 'Reculer', next: 'Avancer' }}>
         <div>Delta</div>
       </Shelf>
     )
@@ -108,7 +115,7 @@ describe('shelf', () => {
   describe('with paging dots', () => {
     function renderPaged() {
       const view = render(
-        <Shelf label='Featured' columns='shelf-cols-1' dots>
+        <Shelf label='Featured' words={SHELF_WORDS} columns='shelf-cols-1' dots={dotsFor(3)}>
           <div>One</div>
           <div>Two</div>
           <div>Three</div>
@@ -161,7 +168,7 @@ describe('shelf', () => {
 
     it('caps the dots at seven, and shrinks the one at an edge with more beyond it', () => {
       const view = render(
-        <Shelf label='Featured' columns='shelf-cols-1' dots>
+        <Shelf label='Featured' words={SHELF_WORDS} columns='shelf-cols-1' dots={dotsFor(12)}>
           {Array.from({ length: 12 }, (_, index) => (
             <div key={index}>Card {index + 1}</div>
           ))}
@@ -192,7 +199,13 @@ describe('shelf', () => {
       vi.useFakeTimers()
       const onPageChange = vi.fn<(index: number) => void>()
       const view = render(
-        <Shelf label='Featured' columns='shelf-cols-1' dots onPageChange={onPageChange}>
+        <Shelf
+          label='Featured'
+          words={SHELF_WORDS}
+          columns='shelf-cols-1'
+          dots={dotsFor(3)}
+          onPageChange={onPageChange}
+        >
           <div>One</div>
           <div>Two</div>
           <div>Three</div>
@@ -285,7 +298,7 @@ describe('shelf', () => {
 
     it('draws no dots unless asked, and none for a single card', () => {
       const one = render(
-        <Shelf label='Featured' columns='shelf-cols-1' dots>
+        <Shelf label='Featured' words={SHELF_WORDS} columns='shelf-cols-1' dots={dotsFor(3)}>
           <div>Only</div>
         </Shelf>
       )
@@ -293,7 +306,7 @@ describe('shelf', () => {
       one.unmount()
 
       const plain = render(
-        <Shelf label='New and updated'>
+        <Shelf label='New and updated' words={SHELF_WORDS}>
           <div>One</div>
           <div>Two</div>
         </Shelf>
@@ -311,7 +324,7 @@ describe('shelf', () => {
 
   it('has no axe violations', async () => {
     const view = render(
-      <Shelf label='New and updated'>
+      <Shelf label='New and updated' words={SHELF_WORDS}>
         <div>Delta</div>
       </Shelf>
     )
@@ -328,7 +341,7 @@ describe('shelf', () => {
   describe("the columns — apps.apple.com's shelf-grid (§20.6)", () => {
     it('lays the columns out on the grid the caller names, in the rows it asks for, and snaps every child', () => {
       const view = render(
-        <Shelf label='Top sources' columns='shelf-cols-2 lg:shelf-cols-5' rows={3}>
+        <Shelf label='Top sources' words={SHELF_WORDS} columns='shelf-cols-2 lg:shelf-cols-5' rows={3}>
           <div>Delta</div>
         </Shelf>
       )
@@ -347,7 +360,7 @@ describe('shelf', () => {
 
     it('runs to the edges of the screen at every width, at rest in line with the content, and fades nowhere', () => {
       const view = render(
-        <Shelf label='Top sources' columns='shelf-cols-2'>
+        <Shelf label='Top sources' words={SHELF_WORDS} columns='shelf-cols-2'>
           <div>Delta</div>
         </Shelf>
       )
@@ -358,7 +371,7 @@ describe('shelf', () => {
 
     it('pages by the cards in line with the content, and not by the edges beside them', async () => {
       const view = render(
-        <Shelf label='Top sources' columns='shelf-cols-2'>
+        <Shelf label='Top sources' words={SHELF_WORDS} columns='shelf-cols-2'>
           <div>Delta</div>
           <div>Clip</div>
         </Shelf>
@@ -381,7 +394,7 @@ describe('shelf', () => {
 
     it('scrolls with no scrollbar, snapping, smoothly unless motion is reduced', () => {
       const view = render(
-        <Shelf label='Top sources' columns='shelf-cols-2'>
+        <Shelf label='Top sources' words={SHELF_WORDS} columns='shelf-cols-2'>
           <div>Delta</div>
         </Shelf>
       )
@@ -398,7 +411,7 @@ describe('shelf', () => {
 
     it("draws the App Store's paddles: 28 × 64, rounded at 6, 6px in from the column, on glass", () => {
       render(
-        <Shelf label='Top sources' columns='shelf-cols-2'>
+        <Shelf label='Top sources' words={SHELF_WORDS} columns='shelf-cols-2'>
           <div>Delta</div>
         </Shelf>
       )
@@ -426,7 +439,7 @@ describe('shelf', () => {
 
     it('shows paddles only where there is a mouse', () => {
       render(
-        <Shelf label='Top sources' columns='shelf-cols-2'>
+        <Shelf label='Top sources' words={SHELF_WORDS} columns='shelf-cols-2'>
           <div>Delta</div>
         </Shelf>
       )
@@ -440,7 +453,7 @@ describe('shelf', () => {
 
     it("keeps the paddles invisible until the pointer or focus is on the shelf, as the App Store's on-hover shelf does", () => {
       const view = render(
-        <Shelf label='Top sources' columns='shelf-cols-2'>
+        <Shelf label='Top sources' words={SHELF_WORDS} columns='shelf-cols-2'>
           <div>Delta</div>
           <div>Dolphin</div>
         </Shelf>
@@ -461,7 +474,7 @@ describe('shelf', () => {
 
     it('takes a paddle away when there is nowhere to go that way, and brings it back when there is', () => {
       const view = render(
-        <Shelf label='Top sources' columns='shelf-cols-2'>
+        <Shelf label='Top sources' words={SHELF_WORDS} columns='shelf-cols-2'>
           <div>Delta</div>
           <div>Dolphin</div>
         </Shelf>
@@ -489,7 +502,7 @@ describe('shelf', () => {
 
     it("gaps its columns by the App Store's 16px, and 20 from lg, unless the caller names a gap", () => {
       const view = render(
-        <Shelf label='Top sources' columns='shelf-cols-2'>
+        <Shelf label='Top sources' words={SHELF_WORDS} columns='shelf-cols-2'>
           <div>Delta</div>
         </Shelf>
       )
@@ -498,7 +511,7 @@ describe('shelf', () => {
       expect(listIn(view.container)).toHaveClass('shelf-gap-4', 'lg:shelf-gap-5')
 
       const named = render(
-        <Shelf label='Today' columns='shelf-cols-2' gap='shelf-gap-4'>
+        <Shelf label='Today' words={SHELF_WORDS} columns='shelf-cols-2' gap='shelf-gap-4'>
           <div>Delta</div>
         </Shelf>
       )
@@ -508,7 +521,7 @@ describe('shelf', () => {
 
     it('stays a strip of the caller’s own widths when no columns are named', () => {
       const view = render(
-        <Shelf label='Screenshots'>
+        <Shelf label='Screenshots' words={SHELF_WORDS}>
           <div className='w-36'>One</div>
         </Shelf>
       )

@@ -234,6 +234,8 @@ describe('finding a source', () => {
     stubHub({ directory: answers([], 30) })
     await show({ page: '9' })
     expect(screen.getByRole('link', { name: 'See every source' })).toHaveAttribute('href', '/sources')
+    // "Page 9 of 2" over nothing, with a way back to a page as empty.
+    expect(screen.queryByRole('navigation', { name: 'Pages' })).toBeNull()
   })
 
   it('says that nothing is indexed when nothing is', async () => {
@@ -257,6 +259,9 @@ describe('the end of the directory', () => {
     expect(link).toHaveAttribute('href', '/status')
     expect(health).toHaveBeenCalledTimes(1)
     expect(link).toHaveTextContent('1 could be read, 1 couldn’t be read')
+    // The card every other page ends with, whose arrow turns with the direction of the words.
+    expect(link).toHaveClass('rounded-4xl')
+    expect(link.querySelector(':scope > svg')).toHaveClass('rtl:rotate-180')
     expect(
       screen.getByRole('link', { name: 'STiX Apps' }).compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING
     ).toBeTruthy()

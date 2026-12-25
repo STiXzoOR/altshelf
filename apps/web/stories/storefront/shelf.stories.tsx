@@ -14,13 +14,15 @@ const meta: Meta<typeof Shelf> = {
   parameters: { layout: 'padded' }
 }
 
+const WORDS = { previous: 'Scroll back', next: 'Scroll forward' }
+
 export default meta
 type Story = StoryObj<typeof Shelf>
 
 /** The caller sizes its own columns. Here they are 160px on a phone and 208px from `lg`. */
 export const Default: Story = {
   render: () => (
-    <Shelf label='New and updated'>
+    <Shelf label='New and updated' words={WORDS}>
       {[...LISTINGS, ...LISTINGS].map((listing, index) => (
         <div key={`${listing.app.bundleId}-${index}`} className='w-40 shrink-0 snap-start lg:w-52'>
           <AppIcon app={listing.app} className='size-full rounded-2xl' />
@@ -37,7 +39,7 @@ export const UnderASectionHeader: Story = {
   render: () => (
     <section>
       <SectionHeader title='New and updated' href='/apps' linkLabel='See All' />
-      <Shelf label='New and updated'>
+      <Shelf label='New and updated' words={WORDS}>
         {LISTINGS.map((listing) => (
           <div key={listing.app.bundleId} className='w-64 shrink-0 snap-start rounded-2xl bg-card p-4'>
             <p className='truncate text-sm font-semibold'>{listing.app.name}</p>

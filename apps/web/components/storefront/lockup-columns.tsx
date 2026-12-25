@@ -2,7 +2,7 @@ import type { Listing } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
 import { GetButton } from '@/components/storefront/get-flow'
 import { Lockup } from '@/components/storefront/lockup'
-import { Shelf } from '@/components/storefront/shelf'
+import { Shelf, type ShelfWords } from '@/components/storefront/shelf'
 import { appTarget } from '@/modules/storefront/get-links'
 
 /**
@@ -17,6 +17,7 @@ interface LockupColumnsProps {
   listings: readonly Listing[]
   /** What the shelf contains, for a reader. Required, because the strip is focusable. */
   label: string
+  shelfWords: ShelfWords
   /** The word on every row's Get. */
   getLabel: string
   /** The source the shelf is of, whose copies its rows install. None on the hub, where that is the recommended one. */
@@ -50,7 +51,7 @@ function columnsOf<T>(items: readonly T[]): T[][] {
 
 export function LockupColumns(props: LockupColumnsProps) {
   return (
-    <Shelf label={props.label} columns={COLUMNS} gap={GAP} className={props.className}>
+    <Shelf label={props.label} words={props.shelfWords} columns={COLUMNS} gap={GAP} className={props.className}>
       {columnsOf(props.listings).map((column, columnIndex) => (
         <div key={column[0]?.app.bundleId ?? columnIndex} data-slot='lockup-column' className='grid grid-rows-3'>
           {column.map((listing, rowIndex) => (

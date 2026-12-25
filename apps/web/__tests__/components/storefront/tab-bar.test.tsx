@@ -30,6 +30,12 @@ describe('tab-bar', () => {
     expect(screen.getAllByRole('navigation')).toEqual([screen.getByRole('navigation', { name: 'Tabs' })])
   })
 
+  it.each(['bottom', 'top'] as const)('is not printed, where it would lie over the page: %s', (placement) => {
+    render(<TabBar placement={placement} tabs={TABS} search={SEARCH} label='Tabs' />)
+
+    expect(screen.getByRole('navigation')).toHaveClass('print:hidden!')
+  })
+
   it('marks the current tab and only it', () => {
     const view = render(<TabBar placement='bottom' tabs={TABS} search={SEARCH} label='Tabs' />)
 
@@ -152,7 +158,7 @@ describe('tab-bar', () => {
       render(<TabBar placement={placement} tabs={TABS} search={SEARCH} label='Tabs' />)
 
       for (const link of screen.getAllByRole('link')) {
-        expect(link).toHaveClass('focus-visible:ring-3')
+        expect(link).toHaveClass('focus-visible:ring-2', 'focus-visible:ring-ring')
       }
       // 54px at the foot; 40 drawn and 44 to the finger at the top.
       expect(screen.getByRole('link', { name: 'Games' })).toHaveClass(

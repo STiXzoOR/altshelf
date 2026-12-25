@@ -15,8 +15,9 @@ export const SHEET_CLASSNAME = [
   'data-[side=bottom]:pb-[max(0px,calc(env(safe-area-inset-bottom)-var(--spacing)*6))]',
   'data-[side=bottom]:max-h-(--drawer-content-max-height) data-[side=top]:max-h-(--drawer-content-max-height) [--drawer-content-max-height:calc(100dvh-var(--spacing)*24)]',
   'data-[side=left]:w-3/4 data-[side=left]:flex-row data-[side=left]:sm:w-96 data-[side=right]:w-3/4 data-[side=right]:flex-row data-[side=right]:sm:w-96',
-  // As wide as a phone, whatever width the dialog it is elsewhere asks for.
-  'phone:w-auto phone:max-w-none',
+  // As wide as the screen, whatever width the dialog it is elsewhere asks for. By its side and not by the device: a sheet
+  // that is open stays one in a window that has outgrown a phone.
+  'phone:w-auto data-[side=bottom]:max-w-none',
   // The 8 under it. UI SDK leaves a bottom margin out of the resting place, so it is a `transform`, and it grows with the
   // sheet's own progress, or the last of a sheet that has left would still be on the screen.
   '[--drawer-lift:0px] data-[side=bottom]:[--drawer-lift:calc(var(--drawer-inset)*-1)]',

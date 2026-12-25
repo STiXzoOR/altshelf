@@ -17,6 +17,7 @@ import { isFront, queryOf, searchParsers } from '@/modules/hub/search-params'
 import { SearchResults } from '@/modules/hub/search-results'
 import { labelWordsOf } from '@/modules/shell/labels'
 import type { StoreFilter } from '@/modules/shell/preferences'
+import { trustLabelsOf } from '@/modules/storefront/trust-words'
 
 /**
  * The one genuinely interactive surface on the site.
@@ -92,6 +93,7 @@ export function Browse(props: BrowseProps) {
   const labels = useTranslations('labels')
   const source = useTranslations('source')
   const get = useTranslations('get')
+  const offline = useTranslations('pwa')
   const notices = useTranslations('notices')
 
   const query = queryOf(state, store)
@@ -119,7 +121,8 @@ export function Browse(props: BrowseProps) {
   const listings = pages.flatMap((page) => page.results).map(fromApiListing)
   const isAnswered = results.data !== undefined && !results.isPlaceholderData
   // Without a network the query waits for one, and would say nothing until it came.
-  const isRefused = !isAnswered && (results.isError || results.fetchStatus === 'paused')
+  const isPaused = results.fetchStatus === 'paused'
+  const isRefused = !isAnswered && (results.isError || isPaused)
   // Still so while it tries again, so the button that was pressed stays, and the focus with it.
   const asked = JSON.stringify(searchKey(query))
   const [refused, setRefused] = React.useState<string>()
@@ -178,12 +181,7 @@ export function Browse(props: BrowseProps) {
                   })),
                   hasMoreSources: sourcesTotal > sources.length,
                   closest: isLoose ? listings.slice(0, CLOSEST) : [],
-                  trustLabels: {
-                    official: source('trustOfficial'),
-                    developer: source('trustDeveloper'),
-                    community: source('trustCommunity'),
-                    unverified: source('trustUnverified')
-                  },
+                  trustLabels: trustLabelsOf(source),
                   words: {
                     show: t('showKinds'),
                     all: t('showAll'),
@@ -204,8 +202,14 @@ export function Browse(props: BrowseProps) {
           {...(results.hasNextPage && !isLoose
             ? {
                 more: {
-                  label: t('showMore'),
-                  pending: results.isFetchingNextPage,
+                  label: results.isFetchNextPageError ? t('retry') : t('showMore'),
+                  pending: results.isFetchingNextPage || isPaused,
+                  // Without a network it waits for one, and goes on by itself.
+                  failure: isPaused
+                    ? offline('offlineTitle')
+                    : results.isFetchNextPageError
+                      ? t('searchUnreachable')
+                      : undefined,
                   onMore: () => void results.fetchNextPage()
                 }
               }

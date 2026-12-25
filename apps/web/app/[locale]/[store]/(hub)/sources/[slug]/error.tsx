@@ -9,7 +9,7 @@ interface StorefrontErrorProps {
 }
 
 export default function StorefrontError(props: StorefrontErrorProps) {
-  const t = useTranslations('source')
+  const t = useTranslations('hub')
 
   return <FailedPage title={t('errorTitle')} onRetry={props.retry} />
 }

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -84,8 +84,15 @@ describe('rendering', () => {
     expect(localStorage.length).toBe(0)
   })
 
-  it('keeps the keyboard shortcut, which costs nothing on the client', () => {
-    expect(source).toContain('SIDEBAR_KEYBOARD_SHORTCUT')
+  it.each([{ ctrlKey: true }, { metaKey: true }])('leaves the browser its own shortcuts: %o and B', (held) => {
+    render(
+      <SidebarProvider>
+        <Sidebar collapsible='none' />
+      </SidebarProvider>
+    )
+
+    // `fireEvent` answers whether the browser may go on with it.
+    expect(fireEvent.keyDown(window, { key: 'b', ...held })).toBe(true)
   })
 })
 

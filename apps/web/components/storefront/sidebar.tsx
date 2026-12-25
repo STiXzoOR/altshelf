@@ -186,7 +186,7 @@ interface SearchFormProps {
 
 interface SidebarSearchFieldProps extends Pick<
   React.ComponentProps<typeof SearchField>,
-  'defaultValue' | 'suggestions' | 'onChange' | 'onSubmit'
+  'defaultValue' | 'inputRef' | 'suggestions' | 'onChange' | 'onSubmit'
 > {
   search: SidebarSearch
 }
@@ -216,20 +216,44 @@ function SidebarSearchField({ search, ...props }: SidebarSearchFieldProps) {
  * and the sidebar sits on all of them. Only the results route mounts it.
  */
 function LiveSearchForm(props: SearchFormProps) {
-  // The page goes with the query: page three of the old search is not page three of the new one.
+  // The page goes with the query: page three of the old search is not page three of the new one. The kind that was chosen
+  // over the results outlives a changed word, and goes with the last one.
   const [state, setState] = useQueryStates(
-    { q: parseAsString.withDefault(''), page: parseAsInteger.withDefault(1) },
+    { q: parseAsString.withDefault(''), page: parseAsInteger.withDefault(1), show: parseAsString },
     { history: 'push' }
   )
+  const inputRef = React.useRef<HTMLInputElement>(null)
+  /** The last words this field put in the address, or took from it. */
+  const written = React.useRef(state.q)
   // A keystroke is shallow: the island reads the address and fetches. Clearing is not: a reader who arrived at
   // `?q=…` was never handed the shelves, and only the server can render them (2026-09-07).
-  const setQuery = (value: string | null) =>
-    setState({ q: value, page: null }, value === null ? { shallow: false } : {})
+  const setQuery = (value: string | null) => {
+    written.current = value ?? ''
+
+    return value === null
+      ? setState({ q: null, page: null, show: null }, { shallow: false })
+      : setState({ q: value, page: null })
+  }
   const search = useDebounceCallback((value: string) => void setQuery(value === '' ? null : value), SEARCH_DEBOUNCE_MS)
+  const cancel = search.cancel
+
+  // Back and Forward change the address under the field, which has the focus still. The words in it are the reader's own
+  // until then, so nothing else writes there.
+  React.useEffect(() => {
+    if (state.q === written.current) {
+      return
+    }
+    written.current = state.q
+    cancel()
+    if (inputRef.current !== null) {
+      inputRef.current.value = state.q
+    }
+  }, [state.q, cancel])
 
   return (
     <SidebarSearchField
       search={props.search}
+      inputRef={inputRef}
       defaultValue={state.q}
       onChange={search}
       onSubmit={(event) => {
@@ -305,7 +329,7 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
           <Link
             href={props.homeHref}
             aria-label={props.name}
-            className='flex max-w-full items-center gap-2 rounded-xl px-2 py-0.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/30 any-pointer-coarse:min-h-11'
+            className='flex max-w-full items-center gap-2 rounded-xl px-2 py-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring any-pointer-coarse:min-h-11'
           >
             <LogoMark size={28} />
             {/* 20px type, as approved: the outline is 0.76 of its em. */}

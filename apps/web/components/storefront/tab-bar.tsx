@@ -62,7 +62,7 @@ const TAB = {
   top: "h-10 px-4.5 text-body after:absolute after:inset-x-0 after:-inset-y-0.5 after:content-['']"
 }
 
-const FOCUS = 'outline-none focus-visible:ring-3 focus-visible:ring-ring/30'
+const FOCUS = 'outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 export function TabBar(props: TabBarProps) {
   const isBottom = props.placement === 'bottom'
@@ -72,7 +72,7 @@ export function TabBar(props: TabBarProps) {
       data-slot='tab-bar'
       data-placement={props.placement}
       aria-label={props.label}
-      className={cn('fixed z-40 flex items-center', PLACEMENT[props.placement], props.className)}
+      className={cn('fixed z-40 flex items-center print:hidden!', PLACEMENT[props.placement], props.className)}
     >
       {props.sidebarToggle === undefined ? null : (
         <div data-slot='tab-bar-toggle' className='absolute start-6'>
@@ -118,7 +118,8 @@ export function TabBar(props: TabBarProps) {
         aria-current={props.search.current ? 'page' : undefined}
         data-slot='tab-bar-search'
         className={cn(
-          'flex shrink-0 items-center justify-center rounded-full material-bar',
+          // Its ring is inside, on its own glass: any page may scroll behind it.
+          'flex shrink-0 items-center justify-center rounded-full material-bar focus-visible:ring-inset',
           isBottom ? 'size-15.5' : 'size-12',
           props.search.current ? 'text-primary' : 'text-foreground',
           FOCUS

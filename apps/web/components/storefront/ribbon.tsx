@@ -35,7 +35,7 @@ export function Ribbon(props: RibbonProps) {
       data-slot='ribbon'
       {...(props.label === undefined ? {} : { role: 'group', 'aria-label': props.label, tabIndex: 0 })}
       className={cn(
-        'bleed no-scrollbar overflow-x-auto border-b-[0.5px] border-border py-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/30 tablet:mx-0 tablet:px-0 desktop:mx-0 desktop:border-0 desktop:px-0 desktop:py-1',
+        'bleed no-scrollbar overflow-x-auto border-b-[0.5px] border-border py-3 outline-none focus-visible:ring-2 focus-visible:ring-ring tablet:mx-0 tablet:px-0 desktop:mx-0 desktop:border-0 desktop:px-0 desktop:py-1',
         props.className
       )}
     >

@@ -13,7 +13,6 @@ import { SectionHeader } from '@/components/storefront/section-header'
 import { Shelf } from '@/components/storefront/shelf'
 import { SourceRow } from '@/components/storefront/source-row'
 import { SourceSpotlight } from '@/components/storefront/source-spotlight'
-import type { TrustLabels } from '@/components/storefront/trust-badge'
 import { hub } from '@/data/hub'
 import type { TodayFront } from '@/data/hub-types'
 import { tintStyle } from '@/lib/tint'
@@ -25,11 +24,13 @@ import { isSameStory, storyHref } from '@/modules/hub/news-view'
 import { organization, webSite } from '@/modules/seo/structured-data'
 import { Install } from '@/modules/shell/install'
 import { labelWordsOf } from '@/modules/shell/labels'
+import { shelfWordsOf } from '@/modules/shell/shelf-words'
 import { storeOf } from '@/modules/shell/store-cookie'
 import { StorePill } from '@/modules/shell/store-pill'
 import { CATALOGUE_LIST } from '@/modules/shell/tabs'
 import { appTarget } from '@/modules/storefront/get-links'
 import { pageMetadata } from '@/modules/storefront/metadata'
+import { trustLabelsOf } from '@/modules/storefront/trust-words'
 
 /** Rendered the first time it is asked for, then kept until the next deployment (ADR 0048). */
 export const dynamic = 'error'
@@ -86,12 +87,8 @@ async function Front(props: FrontProps) {
     labelWords: labelWordsOf(labels),
     revealLabel: notices('reveal')
   }
-  const trustLabels: TrustLabels = {
-    official: source('trustOfficial'),
-    developer: source('trustDeveloper'),
-    community: source('trustCommunity'),
-    unverified: source('trustUnverified')
-  }
+  const trustLabels = trustLabelsOf(source)
+  const shelfWords = shelfWordsOf(t)
 
   // An app filed under Other, or under nothing, is Featured rather than in a category nobody chose.
   const eyebrowFor = (listing: Listing): string =>
@@ -207,7 +204,7 @@ async function Front(props: FrontProps) {
             linkLabel={t('seeAll')}
             level={2}
           />
-          <LockupColumns listings={front.newAndUpdated} label={t('shelfRecent')} {...shared} />
+          <LockupColumns listings={front.newAndUpdated} label={t('shelfRecent')} shelfWords={shelfWords} {...shared} />
         </section>
       )}
 
@@ -226,7 +223,13 @@ async function Front(props: FrontProps) {
             linkLabel={t('seeAll')}
             level={2}
           />
-          <LockupColumns listings={front.popular} label={t('shelfPopular')} ranked {...shared} />
+          <LockupColumns
+            listings={front.popular}
+            label={t('shelfPopular')}
+            ranked
+            shelfWords={shelfWords}
+            {...shared}
+          />
         </section>
       )}
 
@@ -256,7 +259,7 @@ async function Front(props: FrontProps) {
       {news.length === 0 ? null : (
         <section aria-label={t('news')} className={BELOW_FOLD}>
           <SectionHeader title={t('news')} href='/news' linkLabel={t('seeAll')} level={2} />
-          <Shelf label={t('news')} columns={NEWS_COLUMNS}>
+          <Shelf label={t('news')} words={shelfWords} columns={NEWS_COLUMNS}>
             {news.map((item) => (
               <div key={`${item.sourceSlug}-${item.id}`}>
                 <NewsTile item={item} source={item.source} listing={item.listing} level={3} />
