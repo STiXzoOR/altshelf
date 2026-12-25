@@ -68,7 +68,8 @@ test.describe('a choice whose cookie Safari has ended', () => {
     ['en-GB', '/fr/about', '/fr/about', 'fr']
   ] as const) {
     test(`of ${chosen} still has ${opened} at ${seen}`, async ({ page, context }) => {
-      await page.goto('/guide')
+      // No page of the site, which would act on the record as soon as it is there.
+      await page.goto('/robots.txt')
       await page.evaluate((language) => localStorage.setItem('altshelf-language', language), chosen)
       await context.clearCookies()
 

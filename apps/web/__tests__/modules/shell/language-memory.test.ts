@@ -67,8 +67,11 @@ it('is recorded when it is chosen, for a reader who leaves at once', () => {
 })
 
 describe('a page', () => {
-  const redirects = (redirectCount: number) =>
+  const redirects = (redirectCount: number, older = redirectCount) => {
     vi.spyOn(performance, 'getEntriesByType').mockReturnValue([{ redirectCount } as PerformanceNavigationTiming])
+    vi.stubGlobal('performance', Object.assign(Object.create(performance), { navigation: { redirectCount: older } }))
+  }
+  afterEach(() => vi.unstubAllGlobals())
 
   it('is where the site led the reader, at an address without a language or after a redirect', () => {
     redirects(0)
@@ -76,6 +79,13 @@ describe('a page', () => {
 
     window.history.replaceState(null, '', '/de/apps')
     redirects(1)
+    expect(wasLedHere()).toBe(true)
+  })
+
+  it('is where the site led a reader in Safari, whose newer count of redirects is always none', () => {
+    window.history.replaceState(null, '', '/de/apps')
+    redirects(0, 1)
+
     expect(wasLedHere()).toBe(true)
   })
 

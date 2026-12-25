@@ -58,6 +58,9 @@ export function settleLanguage(): Locale | undefined {
 export function wasLedHere(): boolean {
   const pathname = window.location.pathname
   const [arrival] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[]
+  // Safari's newer count is always none, and its older one is right (WebKit 26, measured).
+  const older = (performance as { navigation?: { redirectCount: number } }).navigation
+  const redirects = Math.max(arrival?.redirectCount ?? 0, older?.redirectCount ?? 0)
 
-  return withoutLocale(pathname) === pathname || (arrival?.redirectCount ?? 0) > 0
+  return withoutLocale(pathname) === pathname || redirects > 0
 }
