@@ -117,6 +117,8 @@ export function Lockup(props: LockupProps) {
         <NameTag
           data-slot='lockup-name'
           dir='auto'
+          // The publisher's words, in a language nobody named.
+          lang=''
           className={cn(
             // `break-words`: a name that is one long word ends in the clamp's ellipsis, where a webkit box would cut it
             // at the column with none.
@@ -131,6 +133,7 @@ export function Lockup(props: LockupProps) {
           <p
             data-slot='lockup-subtitle'
             dir='auto'
+            lang=''
             className={cn(
               'text-callout',
               props.size === 48 ? 'line-clamp-1' : 'line-clamp-2',

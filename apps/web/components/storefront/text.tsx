@@ -36,7 +36,10 @@ interface TextProps extends VariantProps<typeof textVariants> {
   moreLabel?: string
   /** What there is more of, read out after those words: a page has several, and a history one for each version. */
   moreOf?: string | undefined
-  /** The language the publisher wrote in, when the feed said. A reader's synthesiser switches voice. */
+  /**
+   * The language the publisher wrote in, when the feed said. A reader's synthesiser switches voice. Without one it is
+   * marked as unknown, or it would be taken for the page's: English read out by a Greek voice.
+   */
   lang?: string
   className?: string | undefined
 }
@@ -96,7 +99,7 @@ export function Text(props: TextProps) {
       <p
         ref={bodyRef}
         data-slot='text-body'
-        lang={props.lang}
+        lang={props.lang ?? ''}
         // Takes the focus from the control, which goes when it is pressed.
         tabIndex={-1}
         className={cn(textVariants({ clamp }), 'outline-none')}
