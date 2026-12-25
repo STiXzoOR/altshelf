@@ -61,6 +61,11 @@ times slower:
 - A tab open for days shows what it showed when it was fetched, for as long as nobody taps. A tap more than an hour
   after that asks the server again, and an answer from another deployment makes the browser load the site anew. So a
   reader sees an old page for an hour of tapping at most, and the first tap after a night waits for the network.
+- React hydrates what is in an `Activity` last, and draws it anew when anything above it changes before that. So what is
+  around the page answers as the server did until the page is here (`lib/page-here.ts`), and `hydration.spec.ts` holds
+  it.
+- What draws itself waits for the finger (`lib/finger.ts`): Safari on an iPhone gives no click to a tap during which
+  something that answers to clicks comes into the page.
 - A failed render of `/apps` or `/sources` can reach the router as a good answer (ADR 0048), and is then kept for the
   hour as well: the tab shows the error until it is asked to try again or the page is reloaded.
 - Only the tabs are kept. The pages inside them have no end, and the stylesheet asks of the document whether it has a

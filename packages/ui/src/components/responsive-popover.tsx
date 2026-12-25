@@ -50,13 +50,17 @@ const ControllerContext = React.createContext<ResponsivePopoverProps['controller
 
 interface ResponsivePopoverProps extends Pick<React.ComponentProps<typeof PopoverPrimitive>, 'controller'> {
   onOpenChange?: (open: boolean) => void
+  /** Stays as the server drew it, for one around a page that React has not taken over yet. */
+  isAsServed?: boolean
   children: React.ReactNode
 }
 
 export function ResponsivePopover(props: ResponsivePopoverProps) {
-  const { onOpenChange, ...options } = props
-  const body = useBody()
-  const isPhone = useDeviceClass() === 'phone'
+  const { onOpenChange, isAsServed = false, ...options } = props
+  const ownBody = useBody()
+  const body = isAsServed ? undefined : ownBody
+  const device = useDeviceClass()
+  const isPhone = !isAsServed && device === 'phone'
   // An open popover keeps the shell it opened in, to the end of its exit, whatever becomes of the screen meanwhile.
   const [openedAsSheet, setOpenedAsSheet] = React.useState<boolean | null>(null)
   const isSheet = openedAsSheet ?? isPhone

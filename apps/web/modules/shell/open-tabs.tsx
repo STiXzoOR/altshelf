@@ -9,6 +9,7 @@ import {
 } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import { useDeviceClass } from '@altshelf/ui/hooks/use-device-class'
 import { withoutLocale } from '@/i18n/paths'
+import { PageArrives, useWaitsForPage } from '@/lib/page-here'
 import { ComingHead } from '@/modules/shell/coming-head'
 import { comingNow, type ComingPage, forgetComing, useComingPage } from '@/modules/shell/coming-page'
 import { useIsBarKept } from '@/modules/shell/lasting-tab-bar'
@@ -151,6 +152,26 @@ function useComing(pathname: string | null, search: Place['search']): ComingPage
   return coming
 }
 
+interface OpenTabProps extends AtPlaceProps {
+  isShown: boolean
+}
+
+/**
+ * One page, drawn again only where something about it has changed.
+ *
+ * React hydrates what is in an `Activity` after what is around it. When anything reaches it before that, as the device
+ * did, React throws the server's markup away and draws the page anew, and a press on the old one is lost with it. The
+ * compiler does not keep what a loop makes, so this is by hand.
+ */
+const OpenTab = React.memo(function OpenTab(props: OpenTabProps) {
+  return (
+    <React.Activity mode={props.isShown ? 'visible' : 'hidden'}>
+      <PageArrives />
+      <AtPlace place={props.place}>{props.children}</AtPlace>
+    </React.Activity>
+  )
+})
+
 interface OpenTabsProps {
   /** What a layout is given: the router's outlet, which draws the page its context names. */
   children: React.ReactNode
@@ -185,16 +206,18 @@ export function OpenTabs(props: OpenTabsProps) {
   }
 
   const coming = useComing(here.pathname, here.search)
+  useWaitsForPage()
 
   return (
     <>
       {pages.map((page) => (
-        <React.Activity
+        <OpenTab
           key={page.place.pathname}
-          mode={coming === undefined && page.place.pathname === here.pathname ? 'visible' : 'hidden'}
+          place={page.place}
+          isShown={coming === undefined && page.place.pathname === here.pathname}
         >
-          <AtPlace place={page.place}>{props.children}</AtPlace>
-        </React.Activity>
+          {props.children}
+        </OpenTab>
       ))}
       {coming === undefined ? null : <ComingHead page={coming} />}
     </>
