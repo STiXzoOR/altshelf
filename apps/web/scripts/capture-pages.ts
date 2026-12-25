@@ -6,23 +6,25 @@
  *   node --experimental-strip-types scripts/capture-pages.ts <out-dir> [base-url]
  *
  * The output is never committed, except the README's pictures, which `--readme [base-url]` takes into `docs/readme/`. Take
- * those from the finished site with the real catalogue behind it, and look at each: the artwork is third parties'. The screens are the review's, and the layout spec's: a phone, a phone on its side and a
- * tablet with touch, and a desktop with a mouse, because the pointer is part of what chooses the chrome.
+ * those from the finished site with the real catalogue behind it, and look at each: the artwork is third parties'. Start
+ * that site with `ALTSHELF_NOW=2026-12-17T09:00:00Z`, a day on which no card of Today shows a game maker's artwork.
+ *
+ * The screens are the review's, and the layout spec's: a phone, a phone on its side and a tablet with touch, and a
+ * desktop with a mouse, because the pointer is part of what chooses the chrome.
  */
-import { type Browser, chromium, type Page } from '@playwright/test'
+import { type Browser, chromium } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import sharp from 'sharp'
 import { DEVICE_CLASSES, type DeviceScreen } from '../__e2e-tests__/support/device-classes.ts'
 import { captureRequestFrom } from './capture-request.ts'
-import { brokenPictures, README_FILES, readPage, SCHEMES, stillLoading, weigh } from './readme-pictures.ts'
+import { README_FILES, SCHEMES, weigh } from './readme-pictures.ts'
+import { settle } from './settle.ts'
 
 const README_FOLDER = join(import.meta.dirname, '../../../docs/readme')
 const SCALE = 2
 /** Of the README's pictures, in CSS pixels, on every device. */
 const CORNER = 20
-/** How long a page may take to have everything on screen. */
-const PATIENCE = 30_000
 
 /** Every page in §19.7, named for the file it becomes. */
 const PAGES = [
@@ -75,23 +77,6 @@ async function captureReview(browser: Browser, baseUrl: string, outDir: string):
   }
 }
 
-/** Waits until everything on screen is there, and throws when it never is or when an image on it is broken. */
-async function settle(page: Page, name: string): Promise<void> {
-  const deadline = Date.now() + PATIENCE
-  let facts = await page.evaluate(readPage)
-  while (stillLoading(facts).length > 0) {
-    if (Date.now() > deadline) {
-      throw new Error(`${name} still loads: ${stillLoading(facts).join(', ')}`)
-    }
-    await page.waitForTimeout(250)
-    facts = await page.evaluate(readPage)
-  }
-  const broken = brokenPictures(facts)
-  if (broken.length > 0) {
-    throw new Error(`${name} has a broken picture: ${broken.join(', ')}`)
-  }
-}
-
 /** Rounded by the picture itself, because GitHub takes a README's styles away. */
 function rounded(png: Buffer, device: DeviceScreen): Promise<Buffer> {
   const width = device.viewport.width * SCALE
@@ -120,7 +105,7 @@ async function captureReadme(browser: Browser, baseUrl: string): Promise<void> {
       serviceWorkers: 'block'
     })
     const page = await context.newPage()
-    const answer = await page.goto(`${baseUrl}${file.path}`, { waitUntil: 'networkidle' })
+    const answer = await page.goto(`${baseUrl}${file.path}`, { waitUntil: 'domcontentloaded' })
     if (answer?.status() !== 200) {
       throw new Error(`${file.path} answered ${answer?.status() ?? 'nothing'}`)
     }

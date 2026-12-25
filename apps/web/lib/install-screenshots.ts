@@ -29,13 +29,14 @@ interface InstallScreenshot {
   label: string
 }
 
+/** Of pages without a game maker's artwork or a modified app: Apps, Games and the categories lead with both. */
 export const INSTALL_SCREENSHOTS: readonly InstallScreenshot[] = [
   { name: 'today-narrow', path: '/', screen: 'narrow', label: 'Today: a new app every day' },
   { name: 'app-narrow', path: '/apps/com.rileytestut.Delta', screen: 'narrow', label: 'An app, and Get' },
-  { name: 'games-narrow', path: '/games', screen: 'narrow', label: 'Games and emulators' },
+  { name: 'search-narrow', path: '/apps?q=altstore', screen: 'narrow', label: 'A search, through apps and sources' },
   { name: 'sources-narrow', path: '/sources', screen: 'narrow', label: 'Every source, in one list' },
   { name: 'today-wide', path: '/', screen: 'wide', label: 'Today: what is new, across every source' },
-  { name: 'apps-wide', path: '/apps', screen: 'wide', label: 'Apps, by category' },
+  { name: 'source-wide', path: '/sources/altstore-apps', screen: 'wide', label: 'A source, and what it puts first' },
   {
     name: 'app-wide',
     path: '/apps/com.rileytestut.Delta',

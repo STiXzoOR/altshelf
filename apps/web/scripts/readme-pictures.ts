@@ -24,7 +24,7 @@ const README_PICTURES: readonly ReadmePicture[] = [
   { name: 'today-iphone', path: '/', device: 'phone' },
   { name: 'app-iphone', path: '/apps/com.rileytestut.Clip', device: 'phone' },
   { name: 'search-iphone', path: '/apps?q=altstore', device: 'phone' },
-  { name: 'sources-iphone', path: '/sources?trust=official', device: 'phone' }
+  { name: 'sources-iphone', path: '/sources', device: 'phone' }
 ]
 
 export const README_FILES = README_PICTURES.flatMap((picture) =>
