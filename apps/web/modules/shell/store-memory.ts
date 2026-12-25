@@ -31,6 +31,24 @@ function announce(): void {
  * before the tab can read the cookie, and of the cookie it tells nothing: read then, it is the old store's for good.
  */
 let heard: StoreFilter | undefined
+let forgetting: ReturnType<typeof setTimeout> | undefined
+
+/** The cookie comes in milliseconds. One that has not come by now was refused, and the site answers for the cookie. */
+const COOKIE_COMES_MS = 5000
+
+function hear(store: StoreFilter | undefined): void {
+  clearTimeout(forgetting)
+  heard = store
+  if (store !== undefined) {
+    forgetting = setTimeout(() => {
+      const shown = readStore()
+      heard = undefined
+      if (readStore() !== shown) {
+        announce()
+      }
+    }, COOKIE_COMES_MS)
+  }
+}
 
 /** The reader's store: the cookie's, or one that was just chosen in another tab. */
 export function readStore(): StoreFilter {
@@ -69,7 +87,7 @@ function writeCookie(store: StoreFilter): void {
 
 /** Holds a store the reader has just chosen. */
 export function rememberStore(store: StoreFilter): void {
-  heard = undefined
+  hear(undefined)
   writeCookie(store)
   writeRecord(store)
   announce()
@@ -110,7 +128,9 @@ export function settleStore(): SettledStore {
 export function onStoreChosenElsewhere(listener: () => void): () => void {
   function onStorage(event: StorageEvent): void {
     if (event.key === RECORD) {
-      heard = event.newValue === null ? undefined : storeOf(event.newValue)
+      // The record as it is now. The event can be late, and tell of a store that was chosen before this tab's own.
+      const record = readRecord()
+      hear(record === null ? undefined : storeOf(record))
       announce()
       listener()
     }

@@ -16,7 +16,7 @@ export { STORE_FILTERS, type StoreFilter }
  *
  * Which client's apps a reader wants to see: the browser's half of ADR 0043.
  *
- * The value is the cookie's, read through `useSyncExternalStore` so the first client render agrees with the server's
+ * The value is the cookie's, or one just heard from another tab whose cookie has not come yet (`readStore`), read through `useSyncExternalStore` so the first client render agrees with the server's
  * HTML — the server cannot read a cookie into a page the edge keeps, and the cookie's answer arrives one render later, which is
  * the cheap render and not a hydration error. Choosing a store writes the cookie and asks the server for the page
  * again: the cookie decides at the edge which store's page the same address means (ADR 0048), so the answer is another
