@@ -7,7 +7,8 @@
  *
  * Whether it got through is asked of the element itself. React marks an element as its own while it still waits for
  * something beside it, and stops every click on it until then: such a click never comes as far as the element. A link has
- * no address while the click is under way, because the browser would follow it when React has only stopped the click.
+ * no address while the click is under way, because the browser would follow it when React has only stopped the click. It
+ * loses the focus with its address, so it is given both back.
  *
  * A button is given up after five seconds: a sheet would open on a reader who has gone on to something else. A link is
  * followed by the browser after two and a half, as without this script. Any later press takes the place of the one that
@@ -29,17 +30,22 @@ export const EARLY_PRESS_SOURCE = `(function () {
   }
   // Whether the click that has just begun gets as far as React's own listeners. To be asked once it is over.
   var follow = function (node) {
-    var isThrough = false, href = node.getAttribute('href')
+    var isThrough = false, href = node.getAttribute('href'), hadFocus = document.activeElement === node
+    var giveBack = function () {
+      if (href === null || node.hasAttribute('href')) return
+      node.setAttribute('href', href)
+      if (hadFocus && document.activeElement !== node) node.focus({ preventScroll: true })
+    }
     var onArrival = function (event) {
       isThrough = isReacts(node)
-      if (href !== null) node.setAttribute('href', href)
+      giveBack()
       if (!isThrough) event.preventDefault()
     }
     node.addEventListener('click', onArrival, { capture: true, once: true })
     if (href !== null) node.removeAttribute('href')
     return function () {
       node.removeEventListener('click', onArrival, true)
-      if (href !== null && !node.hasAttribute('href')) node.setAttribute('href', href)
+      giveBack()
       return isThrough
     }
   }

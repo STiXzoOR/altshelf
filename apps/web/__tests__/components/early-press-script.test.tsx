@@ -168,4 +168,20 @@ describe('a press once the page listens', () => {
 
     expect(heard).toEqual(['get', 'apps'])
   })
+
+  it('leaves the focus on a link that has it', async () => {
+    hydrate()
+    await wait(700)
+    const link = element('apps')
+    // A browser takes the focus off a link that loses its address, and does not give it back. jsdom does neither.
+    link.removeAttribute = function (name) {
+      Element.prototype.removeAttribute.call(this, name)
+      this.blur()
+    }
+    link.focus()
+    press('apps')
+
+    expect(heard).toEqual(['apps'])
+    expect(document.activeElement).toBe(link)
+  })
 })
