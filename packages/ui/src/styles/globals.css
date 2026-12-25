@@ -891,6 +891,9 @@ button:not(:disabled),
  * `--page-top`, the colour a header or a wash starts from (`page-top.tsx`), and it turns to the page's ground again
  * as a header leaves, with the product bar, or by the end of a page that ends sooner.
  *
+ * It turns in one step and does not fade. The body's colour is the canvas under the whole page, so a phone paints the
+ * page again for each colour on the way (2026-12-25), and a page covers the body for all of that way.
+ *
  * A page that sets none is on its ground throughout, and so is every page where the scroll cannot drive an animation.
  * So is a page too short to scroll: its top and its end are on the screen at once, and the body is one colour for
  * both. The chrome has a ground of its own, so the body is never seen through a page. Safari takes no such colour
@@ -907,7 +910,7 @@ button:not(:disabled),
 
 @utility page-edge {
   @supports (animation-timeline: scroll()) {
-    animation: page-top linear both;
+    animation: page-top steps(2, jump-none) both;
     animation-timeline: scroll(root);
     animation-range: min(250px, 75%) min(330px, 100%);
   }
