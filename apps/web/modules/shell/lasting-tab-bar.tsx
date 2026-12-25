@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { TabBar, type TabBarProps } from '@/components/storefront/tab-bar'
 import { whenIdle } from '@/lib/when-idle'
+import { useTabsAhead } from '@/modules/shell/tabs-ahead'
 
 /**
  * The tab bar that outlives the page (ADR 0051).
@@ -31,6 +32,7 @@ interface LastingTabBarProps {
 }
 
 export function LastingTabBar(props: LastingTabBarProps) {
+  useTabsAhead()
   const [bars, setBars] = React.useState<Bars>({})
   const [isDrawing, setIsDrawing] = React.useState(false)
   const tell = React.useCallback((placement: Placement, bar: TabBarProps | undefined) => {
