@@ -1,81 +1,171 @@
+import * as React from 'react'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { runInThisContext } from 'node:vm'
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EARLY_PRESS_SOURCE } from '@/components/early-press-script'
 
-/** What React leaves on an element once it listens to it. */
-const hydrate = (element: Element) => Object.assign(element, { __reactProps$test: {} })
+/**
+ * React itself hydrates here, because it is what the script has to get on with: it marks an element as its own while it
+ * still waits for something beside it, and stops every click until then.
+ */
+const heard: string[] = []
+const wait = (milliseconds: number) =>
+  new Promise((resolve) => {
+    setTimeout(resolve, milliseconds)
+  })
 
-const presses: string[] = []
-const button = (id: string) => document.querySelector<HTMLElement>(`#${id}`)!
+let come: Promise<unknown> | undefined
+const comes = (): Promise<unknown> => (come ??= wait(400))
+/** What is beside the button, whose script is late in the browser. */
+function Late() {
+  if (isHydrating) {
+    React.use(comes())
+  }
+  return <p>late</p>
+}
+let isHydrating = false
 
-const press = (id: string) => button(id).click()
-
-beforeAll(() => {
-  runInThisContext(EARLY_PRESS_SOURCE)
-})
-
-beforeEach(() => {
-  vi.useFakeTimers()
-  document.body.innerHTML = `<button id='get'><span id='word'>Get</span></button><button id='store'>All</button>
-    <a id='link' href='#x'>Apps</a><button id='off' disabled>Off</button>`
-  presses.length = 0
-})
-afterEach(() => {
-  vi.useRealTimers()
-})
-
-/** React's half: it hears what comes once it listens. */
-function listen(id: string): void {
-  hydrate(button(id))
-  button(id).addEventListener('click', () => presses.push(id))
+const say = (what: string) => (event: React.MouseEvent) => {
+  event.preventDefault()
+  heard.push(what)
 }
 
+function Page() {
+  return (
+    <>
+      <button type='button' onClick={say('get')}>
+        <span id='word'>Get</span>
+      </button>
+      <button type='button' id='store' onClick={say('store')}>
+        All
+      </button>
+      <a id='apps' href='/apps' onClick={say('apps')}>
+        Apps
+      </a>
+      <form>
+        <button type='submit' id='send' onClick={say('send')}>
+          Send
+        </button>
+      </form>
+      <Late />
+    </>
+  )
+}
+
+let box: HTMLElement
+let leave: () => void
+const element = (id: string) => box.querySelector<HTMLElement>(`#${id}`)!
+
+function hydrate(): void {
+  isHydrating = true
+  const root = hydrateRoot(box, <Page />)
+  leave = () => root.unmount()
+}
+
+/** A finger's press, and whether the browser would have followed it by itself. */
+function press(id: string): boolean {
+  const target = element(id)
+  const click = new MouseEvent('click', { bubbles: true, cancelable: true })
+  // The browser looks at both once every listener has had its turn.
+  target.dispatchEvent(click)
+  return target.closest('a')?.hasAttribute('href') === true && !click.defaultPrevented
+}
+
+beforeAll(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false)
+  runInThisContext(EARLY_PRESS_SOURCE)
+})
+afterAll(() => vi.unstubAllGlobals())
+beforeEach(() => {
+  heard.length = 0
+  isHydrating = false
+  come = undefined
+  leave = () => {}
+  box = document.createElement('div')
+  box.innerHTML = renderToString(<Page />)
+  document.body.append(box)
+})
+afterEach(() => {
+  // A press nobody took is not the next test's.
+  document.body.click()
+  leave()
+  box.remove()
+})
+
 describe('a press before the page listens', () => {
-  it('counts once the button does, and counts once', () => {
+  it('counts once the page does, and counts once', async () => {
     press('word')
-    vi.advanceTimersByTime(500)
-    expect(presses).toEqual([])
-
-    listen('get')
-    vi.advanceTimersByTime(200)
-    expect(presses).toEqual(['get'])
-    vi.advanceTimersByTime(5000)
-    expect(presses).toEqual(['get'])
+    await wait(60)
+    hydrate()
+    await wait(200)
+    expect(heard).toEqual([])
+    await wait(500)
+    expect(heard).toEqual(['get'])
+    await wait(300)
+    expect(heard).toEqual(['get'])
   })
 
-  it('is the last one where there were several', () => {
-    press('get')
+  it('counts as well while React hydrates, and stops every click', async () => {
+    hydrate()
+    await wait(100)
+    press('word')
+    await wait(700)
+
+    expect(heard).toEqual(['get'])
+  })
+
+  it('is the last one where there were several', async () => {
+    press('word')
     press('store')
-    listen('get')
-    listen('store')
-    vi.advanceTimersByTime(200)
+    hydrate()
+    await wait(700)
 
-    expect(presses).toEqual(['store'])
+    expect(heard).toEqual(['store'])
   })
 
-  it('is left alone where the page heard it itself', () => {
-    button('get').addEventListener('click', () => hydrate(button('get')))
-    press('get')
-    button('get').addEventListener('click', () => presses.push('get'))
-    vi.advanceTimersByTime(5000)
+  it('is taken back by a press on nothing at all', async () => {
+    press('word')
+    document.body.click()
+    hydrate()
+    await wait(700)
 
-    expect(presses).toEqual([])
+    expect(heard).toEqual([])
   })
 
-  it('is given up after five seconds, when the reader no longer expects it', () => {
-    press('get')
-    vi.advanceTimersByTime(5100)
-    listen('get')
-    vi.advanceTimersByTime(1000)
+  it('on a link does not load the site anew, before React and while it hydrates', async () => {
+    expect(press('apps')).toBe(false)
+    hydrate()
+    await wait(100)
+    expect(press('apps')).toBe(false)
+    await wait(10)
+    expect(element('apps')).toHaveAttribute('href', '/apps')
+    await wait(700)
 
-    expect(presses).toEqual([])
+    expect(heard).toEqual(['apps'])
+    expect(element('apps')).toHaveAttribute('href', '/apps')
   })
 
-  it('is not held for a link, which the browser follows by itself', () => {
-    press('link')
-    listen('link')
-    vi.advanceTimersByTime(1000)
+  it('sends no form a second time', async () => {
+    const isSent = vi.fn((event: Event) => event.preventDefault())
+    box.querySelector('form')?.addEventListener('submit', isSent)
+    press('send')
+    hydrate()
+    await wait(700)
 
-    expect(presses).toEqual([])
+    expect(isSent).toHaveBeenCalledOnce()
+    expect(heard).toEqual([])
+  })
+})
+
+describe('a press once the page listens', () => {
+  it('is left alone, on a button and on a link', async () => {
+    hydrate()
+    await wait(700)
+    press('word')
+    press('apps')
+    await wait(200)
+
+    expect(heard).toEqual(['get', 'apps'])
   })
 })
