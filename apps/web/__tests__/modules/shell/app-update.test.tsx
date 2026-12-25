@@ -621,6 +621,19 @@ describe('a kept page that was shown', () => {
       await asked(2)
     })
 
+    it('is not asked for when the network comes back while nobody sees it, and is once somebody does', async () => {
+      worker().hasNewer = () => false
+      render(at('/'))
+      await asked(1)
+      see('hidden')
+      online(true)
+      await pass(HOUR)
+      await asked(1)
+
+      see('visible')
+      await asked(2)
+    })
+
     it('is asked for when a page comes back that was put away, though no network was told of', async () => {
       vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
       render(at('/'))

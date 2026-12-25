@@ -354,7 +354,11 @@ async function watchPage(notice: Notice, signal: AbortSignal): Promise<void> {
       begin()
     }
   }
-  window.addEventListener('online', begin, { signal })
+  function hearOfNetwork(): void {
+    isOpen = true
+    lookAgain()
+  }
+  window.addEventListener('online', hearOfNetwork, { signal })
   window.addEventListener('pageshow', lookAgain, { signal })
   document.addEventListener('visibilitychange', lookAgain, { signal })
   await renew()
