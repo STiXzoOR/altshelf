@@ -1,3 +1,4 @@
+import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import { GameController03Icon, Layers01Icon } from '@hugeicons/core-free-icons'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -40,13 +41,12 @@ describe('a pressed tab', () => {
     expect(link('Apps').querySelector('svg')).not.toHaveClass('text-primary')
   })
 
-  it('leaves the fill to the page: its move is a view transition, and the page would wait for the end of it', () => {
-    const view = render(barAt('/apps'))
+  it('has the fill at the click, whatever becomes of the page', () => {
+    render(barAt('/apps'))
     press('Games')
-    fireEvent.click(link('Games'))
     expect(filled()).toBe('Apps')
 
-    view.rerender(barAt('/games'))
+    fireEvent.click(link('Games'))
     expect(filled()).toBe('Games')
   })
 
@@ -123,6 +123,15 @@ describe('a pressed tab', () => {
     view.rerender(barAt('/search'))
 
     expect(selected()).toBeUndefined()
+  })
+
+  it('is forgotten when another page of the same tab comes instead', () => {
+    const view = render(<PathnameContext.Provider value='/apps/one'>{barAt('/apps')}</PathnameContext.Provider>)
+    fireEvent.click(link('Games'))
+    view.rerender(<PathnameContext.Provider value='/apps/two'>{barAt('/apps')}</PathnameContext.Provider>)
+
+    expect(filled()).toBe('Apps')
+    expect(selected()).toBe('Apps')
   })
 
   it.each(['popstate', 'pageshow'])('is forgotten when the reader is back on the page: %s', (type) => {
