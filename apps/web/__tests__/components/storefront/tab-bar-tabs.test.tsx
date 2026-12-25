@@ -1,12 +1,16 @@
+import { PathnameContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime'
 import { GameController03Icon, Layers01Icon } from '@hugeicons/core-free-icons'
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, createEvent, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { DELTA } from '@altshelf/constants/test-support/catalog'
 import { TabBar } from '@/components/storefront/tab-bar'
+import { announce, comingNow, forgetComing } from '@/modules/shell/coming-page'
 import { render } from '../../helpers/render'
 
 /** A tab shows the touch, whatever the network does: the next page can be seconds away, and says nothing until then. */
-const barAt = (current: '/apps' | '/games' | '/search') => (
+const barAt = (current: '/apps' | '/games' | '/search', at?: string) => (
   <TabBar
+    at={at}
     placement='bottom'
     tabs={[
       { href: '/apps', label: 'Apps', icon: Layers01Icon, current: current === '/apps' },
@@ -26,6 +30,7 @@ beforeEach(() => {
   vi.useFakeTimers()
 })
 afterEach(() => {
+  act(() => forgetComing())
   vi.useRealTimers()
 })
 
@@ -40,14 +45,37 @@ describe('a pressed tab', () => {
     expect(link('Apps').querySelector('svg')).not.toHaveClass('text-primary')
   })
 
-  it('leaves the fill to the page: its move is a view transition, and the page would wait for the end of it', () => {
-    const view = render(barAt('/apps'))
+  it('has the fill at the click, whatever becomes of the page', () => {
+    render(barAt('/apps'))
     press('Games')
-    fireEvent.click(link('Games'))
     expect(filled()).toBe('Apps')
 
-    view.rerender(barAt('/games'))
+    fireEvent.click(link('Games'))
     expect(filled()).toBe('Games')
+  })
+
+  it('asks once for a tab that is on its way, however often it is pressed, and another one still counts', () => {
+    render(barAt('/apps'))
+    const games = createEvent.click(link('Games'))
+    const again = createEvent.click(link('Games'))
+    fireEvent(link('Games'), games)
+    fireEvent(link('Games'), again)
+    expect(again.defaultPrevented).toBe(true)
+    expect(filled()).toBe('Games')
+
+    fireEvent.click(link('Apps'))
+    expect(filled()).toBe('Apps')
+    act(() => forgetComing())
+  })
+
+  it('takes back the app that was asked for before, where the tab is the page the reader is on', () => {
+    window.history.replaceState(null, '', '/apps')
+    render(barAt('/apps'))
+    act(() => announce({ kind: 'app', href: '/apps/one', listing: DELTA }))
+    fireEvent.click(link('Apps'))
+
+    expect(comingNow()).toBeUndefined()
+    window.history.replaceState(null, '', '/')
   })
 
   it('is not yet the page the reader is on, for who is told in words', () => {
@@ -123,6 +151,26 @@ describe('a pressed tab', () => {
     view.rerender(barAt('/search'))
 
     expect(selected()).toBeUndefined()
+  })
+
+  it('stays while the address is the next page’s and the bar still the last one’s, or the fill would go back and forth', () => {
+    const at = (pathname: string) => (
+      <PathnameContext.Provider value={pathname}>{barAt('/apps', '/apps')}</PathnameContext.Provider>
+    )
+    const view = render(at('/apps'))
+    fireEvent.click(link('Games'))
+    view.rerender(at('/games'))
+
+    expect(filled()).toBe('Games')
+  })
+
+  it('is forgotten when another page of the same tab comes instead', () => {
+    const view = render(barAt('/apps', '/apps/one'))
+    fireEvent.click(link('Games'))
+    view.rerender(barAt('/apps', '/apps/two'))
+
+    expect(filled()).toBe('Apps')
+    expect(selected()).toBe('Apps')
   })
 
   it.each(['popstate', 'pageshow'])('is forgotten when the reader is back on the page: %s', (type) => {

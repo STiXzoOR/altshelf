@@ -2,8 +2,8 @@ import { expect, type Page, test } from '@playwright/test'
 import { DEVICE_CLASSES } from './support/device-classes'
 
 /**
- * One page to the next (redesign §4.4): the page is there at once, and the tab bar's selection alone moves. Only a browser
- * says what a transition pictured, and whether the page under it was still the reader's.
+ * One page to the next (redesign §4.4): the page is there at once, and the tab bar's fill alone moves, from the press on
+ * and without a view transition, which the page would wait for. Only a browser says what moves.
  *
  * Chromium alone: what is measured is the list of animations, and Playwright's WebKit is not the Safari a reader has.
  */
@@ -11,9 +11,9 @@ test.skip(({ browserName }) => browserName !== 'chromium', 'the motion is read f
 
 declare global {
   interface Window {
-    /** Each transition the page has run, as the animations it made: `pseudo-element name`. */
-    seen: string[][]
-    /** Set by a test that wants each transition to stop where it is. */
+    /** Each fill that has begun to slide, by where its tab leads, and `page` for a view transition. */
+    seen: string[]
+    /** Set by a test that wants each slide to stop where it is. */
     holds?: boolean
   }
 }
@@ -26,28 +26,25 @@ const screenOf = (name: string) => {
   return { viewport: found.viewport, hasTouch: found.hasTouch, isMobile: found.isMobile }
 }
 
-/** Writes down every transition the page runs. */
+/** Writes down every slide and every transition the page runs. */
 async function watch(page: Page): Promise<void> {
   await page.addInitScript(() => {
     window.seen = []
+    const slide = Element.prototype.animate
+    Element.prototype.animate = function (...options) {
+      const animation = slide.apply(this, options)
+      if (this instanceof HTMLElement && this.dataset['slot'] === 'tab-bar-selection') {
+        window.seen.push(this.closest('a')?.getAttribute('href') ?? '')
+        if (window.holds === true) {
+          animation.pause()
+        }
+      }
+      return animation
+    }
     const start = Document.prototype.startViewTransition
     Document.prototype.startViewTransition = function (options) {
-      const transition = start.call(this, options)
-      const note = () => {
-        const made = document.documentElement.getAnimations({ subtree: true }).flatMap((animation) => {
-          const pseudo = animation.effect instanceof KeyframeEffect ? animation.effect.pseudoElement : null
-          if (pseudo?.startsWith('::view-transition') !== true || !(animation instanceof CSSAnimation)) {
-            return []
-          }
-          if (window.holds === true) {
-            animation.pause()
-          }
-          return [`${pseudo} ${animation.animationName}`]
-        })
-        window.seen.push(made)
-      }
-      void transition.ready.then(note, note)
-      return transition
+      window.seen.push('page')
+      return start.call(this, options)
     }
   })
 }
@@ -60,6 +57,7 @@ const tab = (page: Page, name: string) => page.getByRole('navigation', { name: '
 const slotUnder = (page: Page, selector: string) =>
   page
     .locator(selector)
+    .filter({ visible: true })
     .first()
     .evaluate((element) => {
       const box = element.getBoundingClientRect()
@@ -71,16 +69,14 @@ for (const device of ['phone', 'tablet'] as const) {
   test.describe(`on a ${device}`, () => {
     test.use(screenOf(device))
 
-    test('the selection moves from tab to tab, and nothing else is pictured', async ({ page }) => {
+    test('the fill slides from tab to tab, and nothing else moves', async ({ page }) => {
       await watch(page)
       await page.goto('/')
       await tab(page, 'Games').tap()
       await expect(page).toHaveURL(/\/games$/)
-      await expect.poll(() => seen(page)).toHaveLength(1)
+      await expect(tab(page, 'Games')).toHaveAttribute('aria-current', 'page')
 
-      const made = (await seen(page))[0] ?? []
-      expect(made).toHaveLength(1)
-      expect(made[0]).toMatch(/^::view-transition-group\(tab-selection-/)
+      expect(await seen(page)).toEqual(['/games'])
     })
 
     test('while it moves the page is there and takes a press, and the next tab does not wait for it', async ({
@@ -92,12 +88,12 @@ for (const device of ['phone', 'tablet'] as const) {
         window.holds = true
       })
       await tab(page, 'Games').tap()
-      await expect.poll(() => seen(page)).toHaveLength(1)
-      expect(await page.evaluate(() => document.documentElement.matches(':active-view-transition'))).toBe(true)
+      // The fill is held where it is, and the page is there all the same.
+      await expect(page).toHaveURL(/\/games$/)
+      await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Games')
 
       expect(await slotUnder(page, 'main h1')).toBe(true)
       expect(await slotUnder(page, '[data-slot="tab-bar-search"]:visible')).toBe(true)
-      // The selection is held where it is, so this arrives only if the press ends it.
       await tab(page, 'Sources').tap()
       await expect(page).toHaveURL(/\/sources$/)
       await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toHaveText('Sources')
@@ -114,8 +110,7 @@ for (const device of ['phone', 'tablet'] as const) {
 
       await tab(page, 'Sources').tap()
       await expect(page).toHaveURL(/\/sources$/)
-      await expect.poll(() => seen(page)).toHaveLength(1)
-      expect((await seen(page))[0]).toHaveLength(1)
+      expect(await seen(page)).toEqual(['/sources'])
     })
 
     test('a toast stays where it is while the selection moves', async ({ page }) => {
@@ -150,8 +145,7 @@ for (const device of ['phone', 'tablet'] as const) {
       await expect(page).toHaveURL('/')
       await expect(appRow(page)).toBeVisible()
 
-      const made = (await seen(page)).flat()
-      expect(made.filter((name) => !name.startsWith('::view-transition-group(tab-selection-'))).toEqual([])
+      expect(await seen(page)).not.toContain('page')
     })
   })
 }
@@ -159,7 +153,7 @@ for (const device of ['phone', 'tablet'] as const) {
 test.describe('on a phone', () => {
   test.use(screenOf('phone'))
 
-  test('the page stays the reader’s until the next one is there', async ({ page }) => {
+  test('an app’s head is there until its page is, and the tab bar still takes a press', async ({ page }) => {
     await watch(page)
     await page.goto('/')
     let release = () => {}
@@ -171,9 +165,8 @@ test.describe('on a phone', () => {
       await route.continue()
     })
     await appRow(page).click()
-    await page.mouse.move(195, 400)
-    await page.mouse.wheel(0, 300)
-    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(200)
+    await expect(page.locator('[data-slot="coming-head"]')).toBeVisible()
+    expect(await slotUnder(page, '[data-slot="tab-bar"] a[href="/games"]')).toBe(true)
     expect(await seen(page)).toEqual([])
 
     release()
@@ -181,10 +174,11 @@ test.describe('on a phone', () => {
   })
 
   test('a tab shows the touch within 100 ms, though its page does not come', async ({ page }) => {
-    await page.goto('/')
-    await page.waitForLoadState('networkidle')
-    // Every way the router has to the page, a prefetch included.
+    // Every way the router has to the page, and it is fetched ahead as soon as this one has settled.
     await page.route(/\/apps\?/, () => new Promise(() => {}))
+    await page.goto('/')
+    await expect(tab(page, 'Apps')).toBeVisible()
+    await page.waitForTimeout(800)
     const shown = page.evaluate(
       () =>
         new Promise<number>((resolve) => {
@@ -214,7 +208,7 @@ test.describe('on a phone', () => {
   test.describe('with less motion', () => {
     test.use({ contextOptions: { reducedMotion: 'reduce' } })
 
-    test('the selection does not move', async ({ page }) => {
+    test('the fill does not slide', async ({ page }) => {
       await watch(page)
       await page.goto('/')
       await tab(page, 'Games').tap()
@@ -226,7 +220,7 @@ test.describe('on a phone', () => {
   })
 })
 
-test('a desktop, which has no tab bar, runs no transition', async ({ page }) => {
+test('a desktop, which has no tab bar, moves nothing', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await watch(page)
   await page.goto('/')

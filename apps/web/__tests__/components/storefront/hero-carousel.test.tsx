@@ -42,14 +42,12 @@ describe('hero-carousel', () => {
     expect(view.container.querySelector('[data-slot="hero-carousel"]')).not.toHaveClass('relative', 'isolate')
   })
 
-  it("washes the page in the same picture as its card, the app's icon, or its first screenshot when it has no icon", () => {
-    const bare = { ...DELTA, app: { ...DELTA.app, iconUrl: '' } }
+  it('lights the page’s wash where the card has a picture, and not where there is none', () => {
+    const bare = { ...DELTA, app: { ...DELTA.app, iconUrl: '', screenshots: [] } }
     const view = render(<HeroCarousel {...props} listings={[CLIP, bare]} />)
-    const arts = [...view.container.querySelectorAll('[data-slot="ambient-art"]')]
+    const layers = [...view.container.querySelectorAll('[data-slot="ambient-layer"]')]
 
-    // A host the optimiser does not know is served as published, so the address is the icon's own.
-    expect(arts[0]?.getAttribute('src')).toBe(CLIP.app.iconUrl)
-    expect(arts[1]?.getAttribute('src')).toContain(encodeURIComponent(DELTA.app.screenshots?.[0]?.url ?? ''))
+    expect(layers.map((layer) => layer.querySelector('[data-slot="ambient-art"]') !== null)).toEqual([true, false])
   })
 
   it('gives the page the colour at the top of its first card’s wash', () => {

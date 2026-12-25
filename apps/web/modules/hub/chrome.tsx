@@ -7,7 +7,6 @@ import { Footer } from '@/components/storefront/footer'
 import { OfflineBanner } from '@/components/storefront/offline-banner'
 import { SidebarSettingsRow, StorefrontSidebar } from '@/components/storefront/sidebar'
 import { SidebarPanel } from '@/components/storefront/sidebar-panel'
-import { TabBar } from '@/components/storefront/tab-bar'
 import { usePathname } from '@/i18n/navigation'
 import { localePath } from '@/i18n/paths'
 import { LANGUAGES } from '@/i18n/routing'
@@ -15,6 +14,8 @@ import { useSuggestions } from '@/modules/hub/use-suggestions'
 import { useCategoryGroup } from '@/modules/hub/visible-categories'
 import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
 import { KeepPage } from '@/modules/shell/kept-pages'
+import { PageTabBar } from '@/modules/shell/lasting-tab-bar'
+import { Main } from '@/modules/shell/main'
 import { Settings } from '@/modules/shell/settings'
 import { useReturnedFocus } from '@/modules/shell/switch-focus'
 import { type HubTab, hubTabs, SEARCH_HREF } from '@/modules/shell/tabs'
@@ -114,7 +115,7 @@ export function HubChrome(props: HubChromeProps) {
     <div data-slot='hub-chrome' className='relative isolate bg-background' style={props.tintStyle}>
       <StorefrontSidebar {...sidebar}>
         <div className='flex min-w-0 flex-1 flex-col'>
-          <TabBar
+          <PageTabBar
             placement='top'
             tabs={tabs}
             search={search}
@@ -127,11 +128,11 @@ export function HubChrome(props: HubChromeProps) {
             className='hidden tablet:flex'
           />
 
-          <main id='main' className={CONTENT_CLEARANCE}>
+          <Main className={CONTENT_CLEARANCE}>
             {props.hero}
             {props.isOfflinePage === true ? null : <OfflineBanner message={nav('offlineBanner')} />}
             {props.children}
-          </main>
+          </Main>
 
           <Footer
             note={t('footerNote')}
@@ -142,7 +143,13 @@ export function HubChrome(props: HubChromeProps) {
           />
 
           {/* Last in the document, so a reader reaches the page before the bar under it. */}
-          <TabBar placement='bottom' tabs={tabs} search={search} label={nav('tabs')} className='hidden phone:flex' />
+          <PageTabBar
+            placement='bottom'
+            tabs={tabs}
+            search={search}
+            label={nav('tabs')}
+            className='hidden phone:flex'
+          />
         </div>
       </StorefrontSidebar>
       <KeepPage isOfflinePage={props.isOfflinePage} />

@@ -16,8 +16,10 @@
  * Everything else goes to the network as if there were no worker: a search, the API, the submit flow, everything that is not a
  * GET, and every other origin. Serwist's own list of caches keeps some of each, so it is not used.
  *
- * The router's own requests are never kept. Each depends on the page it was asked from, and one can be a 200 with an
- * error in it (ADR 0048). Without an answer the router asks for the document instead, and that is what is kept.
+ * The router's own requests are never kept, and pass the worker by. Each depends on the page it was asked from, and one
+ * can be a 200 with an error in it (ADR 0048). Without a network the router asks for the document instead, and that is
+ * what is kept. A slow answer is waited for: the worker once gave a tap up after three seconds, and the browser then
+ * loaded the whole site, on the network that was slow already (`worker-speed.spec.ts`).
  *
  * An address without a language is a redirect for a reader of another than the default one, and a redirect is not kept.
  * The installed app starts at one. Where the page it leads to is kept, the worker gives the redirect itself, in the
@@ -51,7 +53,6 @@ import { KEPT_PICTURES } from '../lib/shell-pictures.ts'
 import { joined } from '../lib/worker/joined.ts'
 import { ASSETS_CACHE, KeptPages, PAGES_CACHE } from '../lib/worker/kept-pages.ts'
 import { addressInTheirLanguage, keepLanguage, languageAt } from '../lib/worker/language.ts'
-import { isAnsweredLate } from '../lib/worker/patience.ts'
 import { addressOf, assetKey, deploymentOf, isAsset, isPage, mayKeep } from '../lib/worker/rules.ts'
 import { keepShared } from '../lib/worker/share.ts'
 
@@ -233,31 +234,6 @@ self.addEventListener('activate', (event) => {
 
 const network = new NetworkOnly({ plugins: [standsIn] })
 
-/** A navigation inside the site. A prefetch is left alone: nobody is waiting for it. */
-const isFlight: RouteMatchCallback = (options) =>
-  options.sameOrigin &&
-  options.request.headers.get('rsc') === '1' &&
-  !options.request.headers.has('next-router-prefetch') &&
-  !options.request.headers.has('next-router-segment-prefetch')
-
-/**
- * The network's answer, unless it is late and the page is kept: the request then fails, and the router opens the
- * document. A page that is not kept is worth any wait.
- */
-const flight: RouteHandlerCallback = async (options) => {
-  const answer = network.handle(options)
-  const isLate = await isAnsweredLate(answer, {
-    milliseconds: PATIENCE_SECONDS * 1000,
-    isKept: () => keptPages.has(addressOf(options.request.url))
-  })
-  if (isLate) {
-    answer.catch(() => {})
-    return Response.error()
-  }
-
-  return answer
-}
-
 /** A document the browser opens, or one a page asks to have kept (`modules/shell/kept-pages.tsx`). */
 const isKeptPage: RouteMatchCallback = (options) =>
   options.sameOrigin &&
@@ -286,7 +262,6 @@ const serwist = new Serwist({
       matcher: (options) => options.sameOrigin && options.url.pathname === '/share',
       handler: (options) => keepShared(options.request)
     },
-    { matcher: isFlight, handler: flight },
     // A route of its own: the page that has just come is shown before the network is asked.
     {
       matcher: (options) => Boolean(isKeptPage(options)) && renewed.has(addressOf(options.request.url)),

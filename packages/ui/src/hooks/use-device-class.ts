@@ -4,6 +4,9 @@ import { useMediaQuery } from 'usehooks-ts'
 import { useBody } from '@altshelf/ui/hooks/use-body'
 import { DESKTOP_QUERY, type DeviceClass, PHONE_QUERY } from '@altshelf/ui/lib/device-class'
 
+/** What `useDeviceClass` says on the server, and in the render that takes over its markup. */
+export const SERVED_DEVICE: DeviceClass = 'tablet'
+
 /**
  * Which device the reader holds, by its size and its pointer and never by its name.
  *
@@ -20,5 +23,5 @@ export function useDeviceClass(): DeviceClass {
   if (isPhone) {
     return 'phone'
   }
-  return isDesktop ? 'desktop' : 'tablet'
+  return isDesktop ? 'desktop' : SERVED_DEVICE
 }

@@ -29,6 +29,8 @@ export interface TabBarProps {
   placement: 'bottom' | 'top'
   tabs: readonly TabItem[]
   search: TabLink
+  /** The address of the page that says so, which tells one page of a tab from the next. */
+  at?: string | undefined
   /** The button that opens the sidebar, at the start of the bar across the top. */
   sidebarToggle?: React.ReactNode
   /** The landmark's name. */
@@ -65,7 +67,7 @@ export function TabBar(props: TabBarProps) {
         </div>
       )}
 
-      <TabBarTabs placement={props.placement} tabs={props.tabs} search={props.search} />
+      <TabBarTabs placement={props.placement} tabs={props.tabs} search={props.search} at={props.at} />
     </nav>
   )
 }

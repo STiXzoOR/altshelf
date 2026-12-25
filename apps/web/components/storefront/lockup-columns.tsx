@@ -1,9 +1,9 @@
 import type { Listing } from '@altshelf/constants/catalog'
 import type { Label } from '@altshelf/constants/labels'
-import { GetButton } from '@/components/storefront/get-flow'
-import { Lockup } from '@/components/storefront/lockup'
-import { Shelf, type ShelfWords } from '@/components/storefront/shelf'
-import { appTarget } from '@/modules/storefront/get-links'
+import { LockupStrip, type StripRow } from '@/components/storefront/lockup-strip'
+import type { ShelfWords } from '@/components/storefront/shelf'
+import { headerTop } from '@/lib/page-top'
+import { tintPair } from '@/lib/tint'
 
 /**
  * The App Store's "Top Free" shelf (§19.6): columns of three small lockups, snapping per column.
@@ -12,6 +12,8 @@ import { appTarget } from '@/modules/storefront/get-links'
  * phone shows one with the edge of the next, an iPad two and a desktop three. The rows inside are ordinary lockups, a hairline between them and none under the last,
  * and a ranked shelf numbers them in reading order across the columns —
  * one, two, three down the first column, four down the second.
+ *
+ * The rows are drawn by `lockup-strip.tsx`, in the browser as well, because an app is a tenth of the row that is drawn of it.
  */
 interface LockupColumnsProps {
   listings: readonly Listing[]
@@ -33,42 +35,35 @@ interface LockupColumnsProps {
   className?: string | undefined
 }
 
-/** How many rows a column holds. The App Store's number, and a phone's screen worth of rows under a title. */
-const ROWS_PER_COLUMN = 3
-
 /** As approved: one column and the edge of the next on a phone, two and an edge on an iPad, three and more on a desktop. */
 const COLUMNS =
   '[grid-auto-columns:min(86vw,340px)] tablet:shelf-cols-2 desktop:[grid-auto-columns:minmax(300px,calc((100%-56px)/3))]'
 const GAP = 'shelf-gap-5 desktop:shelf-gap-7'
 
-function columnsOf<T>(items: readonly T[]): T[][] {
-  const columns: T[][] = []
-  for (let index = 0; index < items.length; index += ROWS_PER_COLUMN) {
-    columns.push(items.slice(index, index + ROWS_PER_COLUMN))
-  }
-  return columns
+/** An app as a row draws it. A page has a hundred rows, and what they do not draw would be sent with each. */
+function rowOf(listing: Listing, href: string): StripRow {
+  const { screenshots, tint, beta, ...app } = listing.app
+
+  const hasArt = app.sensitive !== true && app.iconHealthy !== false && (app.iconUrl ?? '') !== ''
+  const top = headerTop({ tint, hasArt, colours: [] })
+
+  return { listing: { app, kinds: listing.kinds }, href, ground: tintPair(tint)?.tint, top }
 }
 
 export function LockupColumns(props: LockupColumnsProps) {
   return (
-    <Shelf label={props.label} words={props.shelfWords} columns={COLUMNS} gap={GAP} className={props.className}>
-      {columnsOf(props.listings).map((column, columnIndex) => (
-        <div key={column[0]?.app.bundleId ?? columnIndex} data-slot='lockup-column' className='grid grid-rows-3'>
-          {column.map((listing, rowIndex) => (
-            <Lockup
-              key={listing.app.bundleId}
-              listing={listing}
-              size={56}
-              action={<GetButton target={appTarget(listing, props.sourceSlug)} label={props.getLabel} />}
-              href={props.hrefFor(listing.app.bundleId)}
-              rank={props.ranked === true ? columnIndex * ROWS_PER_COLUMN + rowIndex + 1 : undefined}
-              rule={rowIndex < column.length - 1}
-              labelWords={props.labelWords}
-              revealLabel={props.revealLabel}
-            />
-          ))}
-        </div>
-      ))}
-    </Shelf>
+    <LockupStrip
+      rows={props.listings.map((listing) => rowOf(listing, props.hrefFor(listing.app.bundleId)))}
+      label={props.label}
+      shelfWords={props.shelfWords}
+      columns={COLUMNS}
+      gap={GAP}
+      className={props.className}
+      getLabel={props.getLabel}
+      sourceSlug={props.sourceSlug}
+      ranked={props.ranked}
+      labelWords={props.labelWords}
+      revealLabel={props.revealLabel}
+    />
   )
 }

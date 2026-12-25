@@ -18,14 +18,21 @@ function iconIn(container: HTMLElement): HTMLElement {
 }
 
 describe('app-icon', () => {
-  it('offers the browser a set of widths for artwork it may transform', () => {
-    // Delta's host is in the registry allowlist, so the optimiser may resize it and `sizes` decides which width
-    // a phone actually downloads. §7.5 is this assertion.
+  it('offers two widths for a small icon the optimiser may resize: 96, and 256 for a sharp screen', () => {
+    // §7.5. A `fill` icon lists every width there is, about 2 KB each, and Apps has a hundred of them. An iPhone took
+    // the 256 of that list for every small size, and takes it still.
     const view = render(<AppIcon app={DELTA.app} />)
     const image = view.container.querySelector('img')
 
-    expect(image?.getAttribute('sizes')).toBeTruthy()
-    expect(image?.getAttribute('srcset')).toContain('/_next/image')
+    const candidates = (image?.getAttribute('srcset') ?? '').split(', ')
+
+    expect(candidates).toEqual([
+      expect.stringMatching(/^\/_next\/image\?.*\bw=96\b.* 1x$/),
+      expect.stringMatching(/^\/_next\/image\?.*\bw=256\b.* 2x$/)
+    ])
+    expect(image).not.toHaveAttribute('sizes')
+    // It has the box's size and not its own.
+    expect(image).toHaveClass('absolute', 'inset-0', 'size-full')
   })
 
   it('passes artwork from a host the registry does not know through untouched', () => {
@@ -144,11 +151,11 @@ describe('app-icon', () => {
     // 128 on a phone, 160 on a tablet, 194 on a desktop.
     expect(iconIn(hero.container)).toHaveClass('size-32', 'tablet:size-40', 'desktop:size-48.5')
     expect(iconIn(hero.container)).not.toHaveClass('lg:size-48')
+    expect(hero.container.querySelector('img')).toHaveAttribute('sizes', '(min-width: 1000px) 194px, 128px')
     hero.unmount()
 
     const list = render(<AppIcon app={DELTA.app} size='list' />)
     expect(iconIn(list.container)).toHaveClass('size-14')
-    expect(list.container.querySelector('img')).toHaveAttribute('sizes', '56px')
     list.unmount()
 
     const tile = render(<AppIcon app={DELTA.app} size='tile' />)

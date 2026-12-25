@@ -1,4 +1,5 @@
 import { createNavigation } from 'next-intl/navigation'
+import { AskingLink, useAskingRouter } from './asking.tsx'
 import { readerPath } from './paths.ts'
 import { routing } from './routing.ts'
 
@@ -12,13 +13,14 @@ import { routing } from './routing.ts'
  */
 const navigation = createNavigation(routing)
 
-export const Link = navigation.Link
+/** Says which page it asks for, as every way to one does (`asking.tsx`). */
+export const Link = AskingLink
 /** The current page's path without its locale or its store, for a link to the same page in another language. */
 export function usePathname(): string {
   return readerPath(navigation.usePathname())
 }
 /** The router, for a refresh after the store has changed (ADR 0048). */
-export const useRouter = navigation.useRouter
+export const useRouter = useAskingRouter
 /** A page's path in a locale, for an address that leaves the site: a code to scan, a link to copy. */
 export const getPathname = navigation.getPathname
 /** Sends the reader to a page in their locale. `/submit` (2026-09-07). */

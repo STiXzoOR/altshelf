@@ -1,7 +1,9 @@
 'use client'
 
 import * as React from 'react'
+import { cn } from '@altshelf/ui/lib/utils'
 import { Link, useRouter } from '@/i18n/navigation'
+import { announce, isAskedFor, markPending, type PressedPage } from '@/modules/shell/coming-page'
 
 /**
  * Where the last link that keeps the focus led. The page it leads to draws the link anew, so this outlives the link that
@@ -27,9 +29,11 @@ type IntentLinkProps = Omit<React.ComponentProps<typeof Link>, 'href' | 'locale'
   keepsFocus?: boolean
   /** What a pointer, the focus or a finger asks for, instead of the page. For a press that may not lead there. */
   onIntent?: (() => void) | undefined
+  /** What the page it leads to is about, so that the press shows its head at once. */
+  opens?: PressedPage | undefined
 }
 
-export function IntentLink({ keepsFocus = false, onIntent, ...props }: IntentLinkProps) {
+export function IntentLink({ keepsFocus = false, onIntent, opens, ...props }: IntentLinkProps) {
   const linkRef = React.useRef<HTMLAnchorElement>(null)
   const isHere = keepsFocus && props['aria-current'] === 'page'
   const router = useRouter()
@@ -62,11 +66,24 @@ export function IntentLink({ keepsFocus = false, onIntent, ...props }: IntentLin
       {...props}
       {...(keepsFocus ? { ref: linkRef } : {})}
       prefetch={false}
+      className={cn('data-pending:opacity-60', props.className)}
       onClick={(event) => {
         props.onClick?.(event)
-        const isForAnotherTab = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
+        const isForAnotherTab = event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey
         // The page the reader is on does not change, so nothing would come to forget the press.
         pressed = keepsFocus && !isHere && !isForAnotherTab ? props.href : undefined
+        if (isForAnotherTab) {
+          return
+        }
+        // `BackLink` has gone back already, and a page that is on its way is not asked for again.
+        if (event.defaultPrevented || isAskedFor(props.href)) {
+          return
+        }
+        if (opens === undefined) {
+          markPending(event.currentTarget, props.href)
+        } else {
+          announce({ ...opens, href: props.href })
+        }
       }}
       onPointerEnter={(event) => {
         props.onPointerEnter?.(event)

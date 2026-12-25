@@ -1,64 +1,63 @@
 'use client'
 
 import * as React from 'react'
-import { useDeviceClass } from '@altshelf/ui/hooks/use-device-class'
-import { usePrefersReducedMotion } from '@altshelf/ui/hooks/use-prefers-reduced-motion'
 
 /**
- * The fill behind the current tab, which moves to the next one as the page changes (redesign §4.4).
+ * The fill behind the current tab, which slides to the next one as it is pressed (redesign §4.4).
  *
- * Every page has a tab bar of its own, so there is no element to move: the browser pictures the old page's fill and the
- * new page's, and nothing else. The page is there at once, live under it. An animation on the fill itself would not do,
- * because Safari paints a flat strip behind its address bar beside a fixed element with something moving in it.
+ * It is no view transition since 2026-12-25: React holds the next page back until one is over, and one that begins under a
+ * finger can lose the click that follows. The browser's compositor moves it instead, whatever the page does meanwhile.
  *
- * A page within the same tab has nothing to move, and React would run a transition for it all the same: the fill arrives
- * there without its name, and has it once it is there.
- *
- * A press ends the move, since React holds the next page back until a transition is over.
+ * How it moves is written here and nowhere else, because Safari has its say in it: something that slides in a bar that
+ * holds still can cost the page what lies behind the address bar (`docs/patterns/design-system.md`).
  */
-interface TabSelectionProps {
-  placement: 'bottom' | 'top'
-  /** Where the tab leads, which tells it from the others. */
-  tab: string
-}
 
-/** The tab that was lit last. Only an effect writes it, so on the server there is none. */
-let lit: string | undefined
+/** As long as before, and iOS's own curve. */
+const SLIDE = { duration: 380, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }
 
-/** The device each bar is on. The other's is in the document too, and is not drawn. */
-const DEVICE = { bottom: 'phone', top: 'tablet' } as const
+/**
+ * Which place in the bar the fill has just left. Known within one change alone, which is when one fill goes and another
+ * comes: after Search, which lights no tab, there is nothing to slide from.
+ */
+let left: number | undefined
 
-function finish(): void {
-  for (const animation of document.documentElement.getAnimations({ subtree: true })) {
-    if ((animation.effect as KeyframeEffect | null)?.pseudoElement?.startsWith('::view-transition') === true) {
-      animation.finish()
+const isStill = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+/** A bar of another device is in the page and not drawn, so it has no place to slide from. */
+const isDrawn = (fill: HTMLElement): boolean => fill.getClientRects().length > 0
+
+export function TabSelection() {
+  const fillRef = React.useRef<HTMLSpanElement>(null)
+
+  React.useLayoutEffect(() => {
+    const fill = fillRef.current
+    const tab = fill?.closest('li')
+    if (fill === null || tab === null || tab === undefined) {
+      return undefined
     }
-  }
-}
+    const tabs = [...(tab.parentElement?.children ?? [])]
+    const place = tabs.indexOf(tab)
+    const from = left === undefined || left === place ? undefined : tabs[left]
 
-export function TabSelection(props: TabSelectionProps) {
-  const device = useDeviceClass()
-  const isStill = usePrefersReducedMotion()
-  const [isNamed, setIsNamed] = React.useState(() => lit !== props.tab)
-  const moves = !isStill && device === DEVICE[props.placement]
+    if (from !== undefined && !isStill() && isDrawn(fill)) {
+      const distance = from.getBoundingClientRect().left - tab.getBoundingClientRect().left
+      fill.animate({ translate: [`${distance}px`, '0px'] }, SLIDE)
+    }
 
-  React.useEffect(() => {
-    lit = props.tab
-    setIsNamed(true)
-  }, [props.tab])
+    return () => {
+      left = place
+      queueMicrotask(() => {
+        left = undefined
+      })
+    }
+  }, [])
 
   return (
-    <React.ViewTransition
-      name={isNamed ? `tab-selection-${props.placement}` : 'auto'}
-      share={moves ? 'tab-selection' : 'none'}
-      default='none'
-      onShare={() => document.addEventListener('click', finish, { capture: true, once: true })}
-    >
-      <span
-        data-slot='tab-bar-selection'
-        aria-hidden='true'
-        className='absolute inset-0 -z-10 rounded-full bg-foreground/10'
-      />
-    </React.ViewTransition>
+    <span
+      ref={fillRef}
+      data-slot='tab-bar-selection'
+      aria-hidden='true'
+      className='absolute inset-0 -z-10 rounded-full bg-foreground/10'
+    />
   )
 }

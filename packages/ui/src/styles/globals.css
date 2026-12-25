@@ -842,9 +842,11 @@ button:not(:disabled),
 }
 
 /*
- * The page wash behind the top of Apps, Games and a category (redesign §4.3, recipe A), made as a card's own wash is: one
- * card's picture, very soft, over its publisher's colour. One layer shows at a time, and none of it moves: an animated
- * opacity over a blurred layer repaints the blur every frame.
+ * The page wash behind the top of Apps, Games and a category (redesign §4.3, recipe A): the card's colour, lit from its
+ * middle. One layer shows at a time, and none of it moves.
+ *
+ * Gradients alone. It was the card's picture blurred by 100px, and Safari on an iPhone made that blur anew, with the page
+ * standing still, whenever a finger rested on a link over it.
  */
 @utility ambient-layer {
   position: absolute;
@@ -857,19 +859,21 @@ button:not(:disabled),
   }
 }
 
-/* Without a publisher's colour: blurred until no shape of an icon is left, and faint over the key colour. */
+/* Without a publisher's colour: the light a grey icon gave, faint over the key colour. */
 @utility ambient-art {
-  filter: blur(100px) saturate(2);
-  transform: scale(1.4);
-  opacity: 0.2;
+  background-image: radial-gradient(60% 50% at center, oklch(0.808 0 0 / 0.2), oklch(0.598 0 0 / 0.2));
 }
 
-/* With one: the light `hero-glow` gives, so the page is the colour of its card. */
+/*
+ * With one: the same colour, brighter, so its hue holds. At the edge it is as bright as a middle grey icon made it, which
+ * is what `page-top.ts` reckons with, and in the middle as a white one's.
+ */
 @utility ambient-glow {
-  filter: blur(100px) contrast(0.6) brightness(0.38);
-  mix-blend-mode: color-dodge;
-  opacity: 0.9;
-  transform: scale(1.4);
+  background-image: radial-gradient(
+    60% 50% at center,
+    rgb(from var(--tint) calc(r * 1.35) calc(g * 1.35) calc(b * 1.35)),
+    rgb(from var(--tint) calc(r * 1.21) calc(g * 1.21) calc(b * 1.21))
+  );
 }
 
 /* One veil over the layers, which leaves the page's own colour by 80 % of the wash's height. */
@@ -1000,31 +1004,4 @@ button:not(:disabled),
       }
     }
   }
-}
-
-/*
- * The tab bar's selection, from one page to the next (redesign §4.4, amended 2026-12-24). It is the only thing a view
- * transition pictures, and `tab-selection.tsx` names it for as long as it moves. The page has no name, so it is there at
- * once and stays the reader's: pictured, a page loses what lies behind the clock and the address bar in Safari.
- */
-:root {
-  view-transition-name: none;
-}
-
-::view-transition-group(.tab-selection) {
-  animation-duration: 380ms;
-  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-::view-transition-old(.tab-selection) {
-  display: none;
-}
-
-::view-transition-new(.tab-selection) {
-  animation: none;
-}
-
-/* A sheet still on its way out is under the picture. */
-:root:has([data-slot$='-overlay'])::view-transition-group(.tab-selection) {
-  animation: none;
 }

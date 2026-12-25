@@ -39,6 +39,12 @@ interface LockupProps {
   revealLabel?: string | undefined
   /** A hairline under the words, between this row and the next one in a list. */
   rule?: boolean | undefined
+  /** The source whose copy it is, on that source's page. */
+  sourceSlug?: string | undefined
+  /** The publisher's colour as a header paints it, for the head a press shows. */
+  ground?: string | undefined
+  /** What that header is at its very top. */
+  top?: string | undefined
   className?: string | undefined
 }
 
@@ -171,7 +177,18 @@ export function Lockup(props: LockupProps) {
 
   // The primitive's own border, padding and hover ground belong to a boxed item. This row has none of them.
   const bare = 'flex-nowrap rounded-none border-0 [a]:hover:bg-transparent'
-  const link = props.href === undefined ? undefined : <IntentLink href={props.href} />
+  const link =
+    props.href === undefined ? undefined : (
+      <IntentLink
+        href={props.href}
+        // A version's row leads to its history, which has no such head.
+        opens={
+          props.href.endsWith(`/apps/${encodeURIComponent(app.bundleId)}`)
+            ? { kind: 'app', listing: props.listing, source: props.sourceSlug, ground: props.ground, top: props.top }
+            : undefined
+        }
+      />
+    )
 
   if (!isSplit) {
     return (

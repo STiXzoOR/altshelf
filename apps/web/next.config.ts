@@ -95,7 +95,12 @@ const nextConfig: NextConfig = {
    * messages below more than give back. 2 KB would take 11 KB more off the whole and ask for one to three more.
    * `pnpm size:copies` says which modules are copied, and fails when one of ours is copied too much.
    */
-  experimental: { turbopackChunking: { minChunkSize: 3_000 } },
+  experimental: {
+    turbopackChunking: { minChunkSize: 3_000 },
+    // How long the router shows what it has fetched before it asks again, in seconds. A page changes with a deployment and
+    // not before (ADR 0048), and five minutes had a reader who came back to a tab wait for the same page (ADR 0051).
+    staleTimes: { static: 60 * 60 }
+  },
   transpilePackages: ['@altshelf/ui', '@altshelf/constants'],
   images: {
     remotePatterns: IMAGE_PATTERNS.map((hostname) => ({

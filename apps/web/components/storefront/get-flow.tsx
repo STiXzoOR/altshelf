@@ -12,12 +12,13 @@ import {
   ResponsivePopoverTrigger
 } from '@altshelf/ui/components/responsive-popover'
 import { Spinner } from '@altshelf/ui/components/spinner'
-import { useDeviceClass } from '@altshelf/ui/hooks/use-device-class'
+import { SERVED_DEVICE, useDeviceClass } from '@altshelf/ui/hooks/use-device-class'
 import type { DeviceClass } from '@altshelf/ui/lib/device-class'
 import { cn } from '@altshelf/ui/lib/utils'
 import { useOnline } from '@/hooks/use-online'
 import { type StoreFilter, useStore } from '@/hooks/use-store'
 import { openLink } from '@/lib/open-link'
+import { usePageIsHere } from '@/lib/page-here'
 import { sayFailed } from '@/lib/say-failed'
 import type { OpeningWords } from '@/lib/say-opening'
 import { whenHidden } from '@/lib/when-hidden'
@@ -105,8 +106,12 @@ interface GetFlowProviderProps {
 export function GetFlowProvider(props: GetFlowProviderProps) {
   const [controller] = React.useState(() => createPopoverController<GetRequest>())
   const [chosenStore] = useStore()
-  const screen = useDeviceClass()
-  const isOnline = useOnline()
+  // Every page reads this, and is drawn anew when it changes before React has the page.
+  const isPageHere = usePageIsHere()
+  const measured = useDeviceClass()
+  const screen = isPageHere ? measured : SERVED_DEVICE
+  const isConnected = useOnline()
+  const isOnline = isConnected || !isPageHere
   const [engine, setEngine] = React.useState<GetEngine>()
   // While the panel is open the page's buttons stay as they are, whatever becomes of the store and the window: the one
   // that opened it would turn from a trigger into a plain button, and close it on the reader.
@@ -121,8 +126,8 @@ export function GetFlowProvider(props: GetFlowProviderProps) {
 
   React.useEffect(
     // Offline, or in a tab older than the deployment, it fails. The press asks again and says so.
-    () => (loadsWhenIdle ? whenIdle(() => void bring().then(setEngine, () => undefined)) : undefined),
-    [bring, loadsWhenIdle]
+    () => (loadsWhenIdle && isPageHere ? whenIdle(() => void bring().then(setEngine, () => undefined)) : undefined),
+    [bring, loadsWhenIdle, isPageHere]
   )
 
   // Nor does one that was made for the store before this.
@@ -173,6 +178,7 @@ export function GetFlowProvider(props: GetFlowProviderProps) {
           again, which would lose the focus of a reader who was there first. */}
       <ResponsivePopover
         controller={controller}
+        isAsServed={!isPageHere}
         onOpenChange={(isOpen) => {
           setAtOpen(isOpen ? { store, device } : undefined)
           if (isOpen) {

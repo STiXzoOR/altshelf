@@ -62,13 +62,10 @@ describe('a :has() that restyles another element', () => {
     expect(found).toEqual(Object.fromEntries(Object.entries(ALLOWED).map(([file, { count }]) => [file, count])))
   })
 
-  it('is in the stylesheet twice, and both only ask what is over the page', () => {
+  it('is in the stylesheet once, and only asks what is over the page', () => {
     const css = stripComments(readFileSync(join(root, 'packages/ui/src/styles/globals.css'), 'utf8'))
 
-    expect(css.match(/[^\s,{]*:has\([^)]*\)/g)).toEqual([
-      ":root:has([data-slot='product-bar'])",
-      ":root:has([data-slot$='-overlay'])"
-    ])
+    expect(css.match(/[^\s,{]*:has\([^)]*\)/g)).toEqual([":root:has([data-slot='product-bar'])"])
   })
 
   it('is never how an icon that has loaded takes its initial away', () => {

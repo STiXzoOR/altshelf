@@ -38,13 +38,14 @@ interface HeroCarouselProps {
   className?: string | undefined
 }
 
-/** The same colour and picture as the card's own wash. Nothing for a mature app, whose card has none either. */
+/** The same colour as the card's own wash. Nothing for a mature app, whose card has none either. */
 const washOf = ({ app }: Listing) => {
   if (app.sensitive === true) {
     return undefined
   }
-  const art = washArt(app)
-  return { art, tint: tintStyle(app.tint), top: washTop({ tint: app.tint, hasArt: art !== undefined }) }
+  // An app without an icon and without a screenshot gives an empty address or none.
+  const isLit = Boolean(washArt(app))
+  return { isLit, tint: tintStyle(app.tint), top: washTop({ tint: app.tint, hasArt: isLit }) }
 }
 
 export function HeroCarousel(props: HeroCarouselProps) {

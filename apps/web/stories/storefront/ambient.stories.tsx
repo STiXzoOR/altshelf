@@ -7,7 +7,7 @@ import { GetButton } from '@/components/storefront/get-flow'
 import { tintStyle } from '@/lib/tint'
 import { appTarget } from '@/modules/storefront/get-links'
 
-const washOf = (listing: Listing) => ({ art: listing.app.iconUrl, tint: tintStyle(listing.app.tint) })
+const washOf = (listing: Listing) => ({ isLit: true, tint: tintStyle(listing.app.tint) })
 
 /**
  * The page wash and the strip it follows. The wash measures against the chrome's root, which the decorator stands in

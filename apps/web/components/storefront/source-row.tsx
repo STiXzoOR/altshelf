@@ -66,6 +66,7 @@ export function SourceRow(props: SourceRowProps) {
         <span className='flex items-center gap-1.5'>
           <IntentLink
             href={props.href}
+            opens={{ kind: 'source', source }}
             dir='auto'
             data-slot='source-row-name'
             // Two lines on a card, which on an iPad leaves a name less room than a phone's row does.

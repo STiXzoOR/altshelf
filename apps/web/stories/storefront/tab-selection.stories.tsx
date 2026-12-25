@@ -5,7 +5,6 @@ import { TabSelection } from '@/components/storefront/tab-selection'
 const meta: Meta<typeof TabSelection> = {
   title: 'Storefront/Tab selection',
   component: TabSelection,
-  args: { placement: 'top', tab: '/apps' },
   decorators: [
     (Story) => (
       <div className='relative isolate flex h-10 w-24 items-center justify-center rounded-full'>

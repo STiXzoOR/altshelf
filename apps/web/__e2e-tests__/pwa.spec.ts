@@ -516,9 +516,13 @@ test.describe('a network that does not answer', () => {
     expect(Date.now() - started).toBeGreaterThan(2500)
   })
 
-  test('gives way by a link too, where the router asks first and the browser after it', async ({ page }) => {
+  test('is waited for by a link, and the address opened anew has the kept page', async ({ page }) => {
     await page.locator(`main a[href$="${DELTA}"]`).first().click()
+    await page.waitForTimeout(4000)
+    // A tap is never given up for the worker (`worker-speed.spec.ts`).
+    await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
 
+    await page.goto(server.url + DELTA, { waitUntil: 'commit' })
     await expect(page.getByRole('heading', { level: 1, name: 'Delta' })).toBeVisible({ timeout: 12_000 })
   })
 })

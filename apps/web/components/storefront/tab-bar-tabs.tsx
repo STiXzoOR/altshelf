@@ -7,14 +7,14 @@ import { cn } from '@altshelf/ui/lib/utils'
 import type { TabBarProps } from '@/components/storefront/tab-bar'
 import { TabSelection } from '@/components/storefront/tab-selection'
 import { Link } from '@/i18n/navigation'
+import { announce, isAskedFor } from '@/modules/shell/coming-page'
 
 /**
  * The bar's destinations, which answer the touch.
  *
  * The router says nothing until the next page is there, and on a slow network that is seconds in which a tap looks lost.
  * So the word and the glyph are lit as the finger lands, and go back if the touch turns out to be none. `aria-current`
- * waits for the page: it says where the reader is. The fill waits for it too. Its move is a view transition, and React
- * holds the next page back until one is over, so a move that began at the press would keep a page that is ready waiting.
+ * waits for the page: it says where the reader is. The fill goes with the click, once the touch is one.
  */
 
 // The tabs are as wide as each other, but none is narrower than its word: "Aujourd’hui" on the narrowest phone.
@@ -40,25 +40,35 @@ const staysInThisTab = (press: Press): boolean =>
 /** What a destination listens to, so that the bar shows it from the touch on. */
 type PressHandlers = Pick<React.ComponentProps<'a'>, 'onPointerDown' | 'onPointerUp' | 'onPointerCancel' | 'onClick'>
 
-interface LitTab {
-  /** The destination that is lit: the pressed one, and else the page's own. */
-  href: string | undefined
-  handlersFor: (href: string) => PressHandlers
+interface Pressed {
+  /** The destination that is lit: the one under the finger, or the one last pressed, and else the page's own. */
+  lit: string | undefined
+  /** Where the fill is, which waits for the click. */
+  filled: string | undefined
+  handlersFor: (href: string, title: string) => PressHandlers
 }
 
-function useLitTab(current: string | undefined): LitTab {
-  const [pressed, setPressed] = React.useState<string>()
-  const [seen, setSeen] = React.useState(current)
+function usePressed(current: string | undefined, at: string | undefined): Pressed {
+  const [touched, setTouched] = React.useState<string>()
+  const [clicked, setClicked] = React.useState<string>()
+  // What the page says and not the router: the address changes first, and the fill would go back to the tab before. The
+  // section too, because a search is at the address of Apps.
+  const here = `${at} ${current}`
+  const [seen, setSeen] = React.useState(here)
   const lifting = React.useRef<ReturnType<typeof setTimeout>>(undefined)
 
   // The page has come, or another one has: what was pressed on the one before says nothing about it.
-  if (seen !== current) {
-    setSeen(current)
-    setPressed(undefined)
+  if (seen !== here) {
+    setSeen(here)
+    setTouched(undefined)
+    setClicked(undefined)
   }
 
   React.useEffect(() => {
-    const forget = () => setPressed(undefined)
+    const forget = () => {
+      setTouched(undefined)
+      setClicked(undefined)
+    }
     // A page the browser kept whole, with the press that left it.
     const onShow = (event: PageTransitionEvent) => {
       if (event.persisted) {
@@ -75,30 +85,36 @@ function useLitTab(current: string | undefined): LitTab {
     }
   }, [])
 
-  const press = (event: Press, href: string) => {
-    clearTimeout(lifting.current)
-    if (staysInThisTab(event)) {
-      setPressed(href)
-    }
-  }
-
   return {
-    href: pressed ?? current,
-    handlersFor: (href) => ({
-      onPointerDown: (event) => press(event, href),
+    lit: touched ?? clicked ?? current,
+    filled: clicked ?? current,
+    handlersFor: (href, title) => ({
+      onPointerDown: (event) => {
+        clearTimeout(lifting.current)
+        if (staysInThisTab(event)) {
+          setTouched(href)
+        }
+      },
       onPointerUp: () => {
         clearTimeout(lifting.current)
-        lifting.current = setTimeout(() => setPressed(undefined), CLICK_COMES_MS)
+        lifting.current = setTimeout(() => setTouched(undefined), CLICK_COMES_MS)
       },
-      onPointerCancel: () => setPressed(undefined),
-      onClick: (event) => press(event, href)
+      onPointerCancel: () => setTouched(undefined),
+      onClick: (event) => {
+        clearTimeout(lifting.current)
+        setTouched(undefined)
+        if (staysInThisTab(event) && !isAskedFor(href)) {
+          announce({ kind: 'tab', href, title })
+          setClicked(href)
+        }
+      }
     })
   }
 }
 
-export function TabBarTabs(props: Pick<TabBarProps, 'placement' | 'tabs' | 'search'>) {
+export function TabBarTabs(props: Pick<TabBarProps, 'placement' | 'tabs' | 'search' | 'at'>) {
   const isBottom = props.placement === 'bottom'
-  const lit = useLitTab([...props.tabs, props.search].find((link) => link.current)?.href)
+  const pressed = usePressed([...props.tabs, props.search].find((link) => link.current)?.href, props.at)
 
   return (
     <>
@@ -107,12 +123,14 @@ export function TabBarTabs(props: Pick<TabBarProps, 'placement' | 'tabs' | 'sear
         className={cn('flex items-center rounded-full px-1 material-bar', CAPSULE[props.placement])}
       >
         {props.tabs.map((tab) => {
-          const isLit = tab.href === lit.href
+          const isLit = tab.href === pressed.lit
 
           return (
             <li key={tab.href} className={cn(isBottom && 'min-w-fit flex-1')}>
               <Link
                 href={tab.href}
+                // `tabs-ahead.ts` has them fetched, in their turn.
+                prefetch={false}
                 aria-current={tab.current ? 'page' : undefined}
                 data-slot='tab-bar-tab'
                 className={cn(
@@ -121,9 +139,9 @@ export function TabBarTabs(props: Pick<TabBarProps, 'placement' | 'tabs' | 'sear
                   isLit ? 'font-semibold' : 'font-medium',
                   FOCUS
                 )}
-                {...lit.handlersFor(tab.href)}
+                {...pressed.handlersFor(tab.href, tab.label)}
               >
-                {tab.current ? <TabSelection placement={props.placement} tab={tab.href} /> : null}
+                {tab.href === pressed.filled ? <TabSelection /> : null}
                 {isBottom ? (
                   <Icon
                     icon={tab.icon}
@@ -148,10 +166,10 @@ export function TabBarTabs(props: Pick<TabBarProps, 'placement' | 'tabs' | 'sear
           // Its ring is inside, on its own glass: any page may scroll behind it.
           'flex shrink-0 items-center justify-center rounded-full material-bar focus-visible:ring-inset',
           isBottom ? 'size-15.5' : 'size-12',
-          props.search.href === lit.href ? 'text-primary' : 'text-foreground',
+          props.search.href === pressed.lit ? 'text-primary' : 'text-foreground',
           FOCUS
         )}
-        {...lit.handlersFor(props.search.href)}
+        {...pressed.handlersFor(props.search.href, props.search.label)}
       >
         <Icon icon={Search01Icon} size={isBottom ? 24 : 20} strokeWidth={2} />
       </Link>

@@ -420,7 +420,7 @@ describe("the token vocabulary is shadcn's", () => {
     )
   })
 
-  it('lights a publisher’s colour with the picture, the same on a card and behind a page', () => {
+  it('lights a publisher’s colour with the picture on a card', () => {
     // Dodged, a colour keeps the channels it has: white makes it brighter and not paler, and black leaves it alone.
     // Nothing saturates it: that clips, and turns the hue.
     const light = 'contrast(0.6) brightness(0.38); mix-blend-mode: color-dodge; opacity: 0.9;'
@@ -428,7 +428,6 @@ describe("the token vocabulary is shadcn's", () => {
     expect(flat(utilityBlock('hero-glow'))).toBe(
       `filter: blur(40px) ${light} transform: scale(1.2); will-change: transform;`
     )
-    expect(flat(utilityBlock('ambient-glow'))).toBe(`filter: blur(100px) ${light} transform: scale(1.4);`)
   })
 
   it('declares no colour or shape token shadcn does not name, beyond ours, the page’s room, the product bar’s and the rem’s scale', () => {
@@ -758,18 +757,18 @@ describe('the materials (redesign §4.2, Appendix A)', () => {
 
 /** The page wash, recipe A (redesign §4.3), as numbers a component cannot show. */
 describe('the page wash', () => {
-  it('lays a very soft picture over the card’s colour, and shows one layer at a time without fading it', () => {
-    const art = flat(utilityBlock('ambient-art'))
-
-    // Wide enough that no shape of an icon is left, and faint enough that its white is a tint of the colour under it.
-    expect(art).toContain('filter: blur(100px) saturate(2);')
-    expect(art).toContain('transform: scale(1.4);')
-    expect(art).toContain('opacity: 0.2;')
-    expect(flat(utilityBlock('ambient-layer'))).toContain('visibility: hidden;')
-    // A blurred layer is never animated by its opacity, and is blended with nothing.
-    for (const name of ['ambient-layer', 'ambient-art', 'ambient-veil']) {
-      expect(utilityBlock(name), name).not.toMatch(/transition|animation|mix-blend/)
+  // A finger that rested on a card for 0.35 s stopped the page in Safari on an iPhone for 5.5 s, and for 0.3 s without
+  // the wash (in a simulator, 2026-12-25). It was a picture blurred by 100px then.
+  it('has no filter, no blend and no mask, which stopped the page under a finger that rests on a link', () => {
+    for (const name of ['ambient-layer', 'ambient-art', 'ambient-glow', 'ambient-veil']) {
+      expect(utilityBlock(name), name).not.toMatch(/filter|mix-blend|mask|url\(|will-change|transition|animation/)
     }
+  })
+
+  it('lights the card’s colour with a gradient, and shows one layer at a time', () => {
+    expect(flat(utilityBlock('ambient-art'))).toContain('background-image: radial-gradient(')
+    expect(flat(utilityBlock('ambient-glow'))).toContain('background-image: radial-gradient(')
+    expect(flat(utilityBlock('ambient-layer'))).toContain('visibility: hidden;')
   })
 
   it('veils it at 62 % light and 45 % dark, and has gone into the page by 80 % of its height', () => {
@@ -837,32 +836,21 @@ describe('the toasts', () => {
 })
 
 /**
- * The one view transition there is: the fill in the tab bar goes from tab to tab (redesign §4.4, amended 2026-12-24).
- * `motion.spec.ts` holds the rest of it, that the page is there at once and stays the reader's.
+ * React holds the next page back until a view transition is over, and a tap under one can be lost (ADR 0051). The tab
+ * bar's fill was the last there was.
  */
-describe('the tab bar’s selection, from one page to the next', () => {
-  it('moves over 380 ms on iOS’s curve, as one fill that does not fade', () => {
-    expect(flat(declarations)).toContain(
-      '::view-transition-group(.tab-selection) { animation-duration: 380ms; animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1); }'
-    )
-    expect(flat(declarations)).toContain('::view-transition-old(.tab-selection) { display: none; }')
-    expect(flat(declarations)).toContain('::view-transition-new(.tab-selection) { animation: none; }')
-  })
-
-  it('does not move over an open sheet, which it would be drawn above', () => {
-    expect(flat(declarations)).toContain(
-      ":root:has([data-slot$='-overlay'])::view-transition-group(.tab-selection) { animation: none; }"
-    )
-  })
-
-  it('is all that is pictured: the page has no name, and neither has anything on it', () => {
-    expect(flat(declarations)).toContain(':root { view-transition-name: none; }')
-    expect(declarations.match(/view-transition-name/g)).toHaveLength(1)
+describe('view transitions', () => {
+  it('are nowhere', () => {
+    expect(declarations).not.toContain('view-transition')
 
     const written = ['apps/web/components', 'apps/web/modules', 'apps/web/app', 'packages/ui/src'].flatMap((tree) =>
       readdirSync(join(root, tree), { recursive: true, encoding: 'utf8' })
         .filter((file) => /\.tsx?$/.test(file))
-        .filter((file) => /viewTransitionName|view-transition-name/.test(readFileSync(join(root, tree, file), 'utf8')))
+        .filter((file) =>
+          /viewTransitionName|<React\.ViewTransition|startViewTransition/.test(
+            readFileSync(join(root, tree, file), 'utf8')
+          )
+        )
     )
     expect(written).toEqual([])
   })
