@@ -110,11 +110,14 @@ function useComing(pathname: string | null, search: Place['search']): ComingPage
       return undefined
     }
     const places = left.current
+    // It would store the top of the head for the page, and go there after this has put the reader back.
+    window.history.scrollRestoration = 'manual'
     window.scrollTo(0, 0)
 
     return () => {
       if (comingNow() === undefined) {
         window.scrollTo(0, coming.scrolled)
+        window.history.scrollRestoration = 'auto'
       } else {
         places.set(coming.from, coming.scrolled)
       }
@@ -129,7 +132,17 @@ function useComing(pathname: string | null, search: Place['search']): ComingPage
         window.scrollTo(0, scrolled)
       }
     }
+    if (!isStepBack.current) {
+      window.history.scrollRestoration = 'auto'
+      return undefined
+    }
     isStepBack.current = false
+    // The browser looks at this once the step's event is over.
+    const over = setTimeout(() => {
+      window.history.scrollRestoration = 'auto'
+    }, 50)
+
+    return () => clearTimeout(over)
   }, [pathname])
 
   // It has come: another page, or the same one with another query.

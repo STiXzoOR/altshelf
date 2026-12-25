@@ -5,8 +5,9 @@ import { act, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DELTA, STIX } from '@altshelf/constants/test-support/catalog'
 import { stubScreen } from '@altshelf/vitest-config/match-media'
+import type { TabItem } from '@/components/storefront/tab-bar'
 import { announce, forgetComing, markPending } from '@/modules/shell/coming-page'
-import { LastingTabBar } from '@/modules/shell/lasting-tab-bar'
+import { LastingTabBar, PageTabBar } from '@/modules/shell/lasting-tab-bar'
 import { OpenTabs } from '@/modules/shell/open-tabs'
 import { render } from '../../helpers/render'
 
@@ -17,8 +18,15 @@ type Place = NonNullable<React.ContextType<typeof LayoutRouterContext>>
 /** The router's outlet: the page its context says. */
 function Outlet() {
   const url = React.useContext(LayoutRouterContext)?.url ?? ''
-  return <main data-page={url}>{url}</main>
+  return (
+    <main data-page={url}>
+      {url}
+      <PageTabBar placement='bottom' label='Tabs' tabs={TABS} search={SEARCH} />
+    </main>
+  )
 }
+const TABS: TabItem[] = []
+const SEARCH = { href: '/search', label: 'Search', current: false }
 const OUTLET = <Outlet />
 
 const siteAt = (pathname: string) => (
@@ -50,6 +58,8 @@ beforeEach(() => {
     Object.defineProperty(window, 'scrollY', { configurable: true, value: y })
   })
   window.scrollTo(0, 900)
+  // jsdom has none.
+  window.history.scrollRestoration = 'auto'
 })
 afterEach(() => {
   act(() => forgetComing())
@@ -102,6 +112,26 @@ describe('an app that is on its way', () => {
     view.rerender(siteAt('/apps'))
 
     expect(window.scrollY).toBe(900)
+  })
+
+  it('has the browser restore nothing on that page meanwhile, because it has stored the top of the head', () => {
+    const view = render(siteAt('/apps'))
+    idle()
+    press()
+    expect(window.history.scrollRestoration).toBe('manual')
+    view.rerender(siteAt(HREF))
+    expect(window.history.scrollRestoration).toBe('auto')
+
+    window.history.scrollRestoration = 'manual'
+    act(() => {
+      window.dispatchEvent(new PopStateEvent('popstate'))
+    })
+    view.rerender(siteAt('/apps'))
+    expect(window.history.scrollRestoration).toBe('manual')
+    act(() => {
+      vi.advanceTimersByTime(100)
+    })
+    expect(window.history.scrollRestoration).toBe('auto')
   })
 
   it('is not at the old place for a tab that is pressed', () => {
