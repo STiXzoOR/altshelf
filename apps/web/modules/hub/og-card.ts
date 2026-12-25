@@ -10,6 +10,7 @@ import { container, image, type Node, text } from '@takumi-rs/helpers'
 import { fitToSrgb, toOklchParts } from '@altshelf/core/colors'
 import { brandIconSvg } from '@altshelf/ui/brand/icon'
 import { BRAND_PALETTE } from '@altshelf/ui/brand/palette'
+import { WORDMARK } from '@altshelf/ui/brand/wordmark-path'
 import { tintPair } from '@/lib/tint'
 import { OG_SIZE } from '@/modules/hub/og-address'
 import { CARD_FONT } from '@/modules/hub/og-renderer'
@@ -90,10 +91,12 @@ const LOCKUP = 56
 const MARK = brandIconSvg({ appearance: 'default', shape: 'squircle', variant: 'full', samples: 64 })
 const MARK_SRC = `data:image/svg+xml;base64,${Buffer.from(MARK).toString('base64')}`
 
-/**
- * The site's name under every card. The wordmark's own font waits for the maintainer; when its outlines are in
- * `packages/ui/src/brand`, they replace the `text` here and nothing else changes.
- */
+/** The wordmark, as tall as 36px type: its outline is drawn at 100 units to the em. */
+const [, , WORD_WIDTH = 0, WORD_HEIGHT = 0] = WORDMARK.viewBox.split(' ').map((side) => Number(side) * 0.36)
+const WORD = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${WORDMARK.viewBox}"><path fill="${WORDS}" d="${WORDMARK.d}"/></svg>`
+const WORD_SRC = `data:image/svg+xml;base64,${Buffer.from(WORD).toString('base64')}`
+
+/** The site's name under every card. */
 function lockup(): Node {
   return container({
     style: { display: 'flex', alignItems: 'center', gap: 16, flexShrink: 0 },
@@ -105,7 +108,7 @@ function lockup(): Node {
         // A hairline, or the icon's ink is lost on a card of the same ink.
         style: { borderRadius: LOCKUP * ICON_CORNER, boxShadow: `0 0 0 1px ${TILE}` }
       }),
-      text('AltShelf', { fontSize: 36, fontWeight: 700, letterSpacing: '-0.025em', lineHeight: 1.2, color: WORDS })
+      image({ src: WORD_SRC, width: WORD_WIDTH, height: WORD_HEIGHT })
     ]
   })
 }

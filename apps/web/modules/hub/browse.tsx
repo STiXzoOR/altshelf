@@ -121,7 +121,8 @@ export function Browse(props: BrowseProps) {
   const listings = pages.flatMap((page) => page.results).map(fromApiListing)
   const isAnswered = results.data !== undefined && !results.isPlaceholderData
   // Without a network the query waits for one, and would say nothing until it came.
-  const isRefused = !isAnswered && (results.isError || results.fetchStatus === 'paused')
+  const isPaused = results.fetchStatus === 'paused'
+  const isRefused = !isAnswered && (results.isError || isPaused)
   // Still so while it tries again, so the button that was pressed stays, and the focus with it.
   const asked = JSON.stringify(searchKey(query))
   const [refused, setRefused] = React.useState<string>()
@@ -202,14 +203,13 @@ export function Browse(props: BrowseProps) {
             ? {
                 more: {
                   label: results.isFetchNextPageError ? t('retry') : t('showMore'),
-                  pending: results.isFetchingNextPage,
+                  pending: results.isFetchingNextPage || isPaused,
                   // Without a network it waits for one, and goes on by itself.
-                  failure:
-                    results.isFetchingNextPage && results.fetchStatus === 'paused'
-                      ? offline('offlineTitle')
-                      : results.isFetchNextPageError
-                        ? t('searchUnreachable')
-                        : undefined,
+                  failure: isPaused
+                    ? offline('offlineTitle')
+                    : results.isFetchNextPageError
+                      ? t('searchUnreachable')
+                      : undefined,
                   onMore: () => void results.fetchNextPage()
                 }
               }

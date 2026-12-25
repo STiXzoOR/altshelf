@@ -95,6 +95,11 @@ when one is missing. The deployment names itself, because Vercel's skew protecti
 is not cheaper: builds were $0.70 of the project's $10.96 in the thirty days before, and Vercel bills four CPU minutes
 to receive a finished build against four to eight to make one. The reason is that a failure is seen.
 
+Amended 2026-12-24: the date is not enough after a push, where the old deployment carries the same catalogue, so
+`/api/health` names its deployment and the run waits for its own. What the file holds of a source that is offline exists
+nowhere else, so a run starts empty only when GitHub says there is no published file, and the release keeps the file
+each run replaces as `catalogue-previous.db`.
+
 While this repository is private the snapshot's release is private with it, so a build needs a GitHub token in its
 environment to download one — verified on 2026-09-08: an anonymous request for the asset answers 404, an authenticated
 one returns the file. When the repository becomes public that requirement goes away on its own.

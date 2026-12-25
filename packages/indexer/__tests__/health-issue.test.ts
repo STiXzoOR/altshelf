@@ -93,6 +93,12 @@ describe('the health issue', () => {
     expect(body.match(/^\| /gm)).toHaveLength(3)
   })
 
+  it('keeps an error message on its row, and mentions nobody', () => {
+    const body = healthIssueBody([row({ slug: 'odd', error: 'bad\r\n\n- [x] checked by @octocat' })], now)
+    expect(body).toContain(String.raw`bad \- \[x\] checked by @`)
+    expect(body).not.toContain('@octocat')
+  })
+
   it('labels the issue so it can be filtered, and says when it was last updated', async () => {
     await syncHealthIssue(client, rows, now)
     expect(created[0]?.labels).toEqual(['health'])

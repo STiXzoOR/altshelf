@@ -38,6 +38,7 @@
     "./write/app-store-facts": "./src/write/app-store-facts.ts",
     "./write/category-overrides": "./src/write/category-overrides.ts",
     "./write/emulator-overrides": "./src/write/emulator-overrides.ts",
+    "./write/prune-fetch-log": "./src/write/prune-fetch-log.ts",
     "./write/recompute-catalog": "./src/write/recompute-catalog.ts",
     "./write/sync-registry": "./src/write/sync-registry.ts",
     "./write/upsert-source": "./src/write/upsert-source.ts"

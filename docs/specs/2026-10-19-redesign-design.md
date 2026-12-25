@@ -3,11 +3,11 @@
 Date: 2026-10-19. Status: draft, for the user's approval. Written at the end of the redesign conversation of 2026-10-17
 to 2026-10-19.
 
-Mockups: the Claude Design canvas "AltShelf layouts", `https://claude.ai/artifact/L8qoZtbhbcwjMoCQDkKEbC` (private to
-the maintainer). It holds every page and state on iPhone (390 px), iPad (1180 px landscape) and desktop (1440 px), each
-in light and dark, plus the final logo. Board names are given below as `PhoneApp`, `PadGet`, `DeskSearch` and so on; a
-board's dark twin is the same name with `Dark` appended. The canvas is the visual reference; this document is the
-contract. Where they disagree, this document wins and the canvas is wrong.
+Mockups: the Claude Design canvas "AltShelf layouts", which is private to the maintainer. It holds every page and state
+on iPhone (390 px), iPad (1180 px landscape) and desktop (1440 px), each in light and dark, plus the final logo. Board
+names are given below as `PhoneApp`, `PadGet`, `DeskSearch` and so on; a board's dark twin is the same name with `Dark`
+appended. The canvas is the visual reference; this document is the contract. Where they disagree, this document wins and
+the canvas is wrong.
 
 This document amends `docs/specs/2026-09-02-altshelf-design.md`. §9 below lists exactly what it supersedes.
 

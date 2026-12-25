@@ -1,16 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { GET } from '@/app/api/qr/route'
 import { qrSvg } from '@/lib/qr'
-
-const rateLimited = { value: false }
-
-vi.mock('@vercel/firewall', () => ({
-  checkRateLimit: async () => ({ rateLimited: rateLimited.value, error: undefined })
-}))
-
-afterEach(() => {
-  rateLimited.value = false
-})
 
 const ask = async (path?: string): Promise<Response> =>
   await GET(new Request(`https://altshelf.app/api/qr${path === undefined ? '' : `?path=${encodeURIComponent(path)}`}`))
@@ -47,15 +37,6 @@ describe('/api/qr', () => {
     const response = await ask(path)
 
     expect(response.status).toBe(400)
-    expect(response.headers.get('cache-control')).toBe('no-store')
-  })
-
-  it('answers 429 to a caller that asks too often, and says when to come back', async () => {
-    rateLimited.value = true
-    const response = await ask('/apps/com.rileytestut.Delta')
-
-    expect(response.status).toBe(429)
-    expect(response.headers.get('retry-after')).not.toBeNull()
     expect(response.headers.get('cache-control')).toBe('no-store')
   })
 

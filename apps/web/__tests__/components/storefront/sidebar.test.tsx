@@ -137,10 +137,16 @@ describe('the lockup', () => {
     const view = renderSidebar()
     const lockup = view.container.querySelector('[data-slot="sidebar-lockup"]') as HTMLElement
     const parts = [
-      ...lockup.querySelectorAll('[data-slot="logo-mark"], [data-slot="wordmark"], [data-slot="store-menu-trigger"]')
+      ...lockup.querySelectorAll(
+        '[data-slot="logo-mark"], [data-slot="brand-wordmark"], [data-slot="store-menu-trigger"]'
+      )
     ]
 
-    expect(parts.map((part) => part.getAttribute('data-slot'))).toEqual(['logo-mark', 'wordmark', 'store-menu-trigger'])
+    expect(parts.map((part) => part.getAttribute('data-slot'))).toEqual([
+      'logo-mark',
+      'brand-wordmark',
+      'store-menu-trigger'
+    ])
     expect(parts[0]).toHaveAttribute('data-variant', 'small')
     expect(parts[0]).toHaveAttribute('width', '28')
     expect(parts[2]).toHaveTextContent('for every store')
@@ -467,6 +473,24 @@ describe('the search field on the Apps page', () => {
 
     await waitFor(() => expect(updates.at(-1)?.options.shallow).toBe(false))
     expect(updates.at(-1)?.searchParams.get('q')).toBeNull()
+  })
+
+  it('forgets the kind that was chosen once the field is empty, and keeps it from one word to the next', async () => {
+    const user = userEvent.setup()
+    const updates: UrlUpdateEvent[] = []
+    renderSidebar(
+      { search: SEARCH_FIELD },
+      { pathname: '/apps', searchParams: 'q=delta&show=sources', onUrlUpdate: (event) => updates.push(event) }
+    )
+    const field = screen.getByRole('searchbox', { name: 'Search apps' })
+
+    await user.type(field, 's')
+    await waitFor(() => expect(updates.at(-1)?.searchParams.get('q')).toBe('deltas'))
+    expect(updates.at(-1)?.searchParams.get('show')).toBe('sources')
+
+    await user.clear(field)
+    await waitFor(() => expect(updates.at(-1)?.searchParams.get('q')).toBeNull())
+    expect(updates.at(-1)?.searchParams.get('show')).toBeNull()
   })
 
   it('is a plain GET to the Apps page from anywhere else, so it works before hydration', async () => {

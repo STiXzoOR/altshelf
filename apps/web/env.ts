@@ -1,10 +1,11 @@
 /**
- * The five secrets a deployment cannot work without, checked once while the process is still starting.
+ * The three secrets a deployment cannot work without, checked once while the process is still starting.
  *
  * `next.config.ts` imports this file for its side effect, so a build on Vercel without one of them fails in the build
  * log with the variable's name in it. Production is built in Actions, which has none of them (ADR 0044): there the
- * check is `/api/health` on the running site, which `deploy.yml` asks before it ends. The alternative is what spec §10 rules out: a deploy that looks healthy and
- * throws on the first submission six hours later, because nothing had read `GITHUB_APP_PRIVATE_KEY` until then.
+ * check is `/api/health` on the running site, which `deploy.yml` asks before it ends. The alternative is what spec §10
+ * rules out: a deploy that looks healthy and throws on the first submission six hours later, because nothing had read
+ * `GITHUB_APP_PRIVATE_KEY` until then.
  * Every call site reads `env`; a `process.env` lookup in a route or an action is the same half-configured deploy
  * wearing a different shape.
  *
@@ -13,8 +14,8 @@
  * scatter `NEXT_PUBLIC_` reads through components.
  *
  * The one escape is `SKIP_ENV_VALIDATION=1`, and it is for a machine that does not run the site: continuous
- * integration, the production build in Actions, and a contributor's checkout with no GitHub App of its own. The alternative in both cases is a dummy private key, which is a thing shaped like a credential in a
- * public repository. `parseEnv` deliberately ignores the escape, so the rules stay under test in exactly the
+ * integration, the production build in Actions, and a contributor's checkout with no GitHub App of its own. The
+ * alternative is a dummy private key, which is a thing shaped like a credential in a public repository. `parseEnv` deliberately ignores the escape, so the rules stay under test in exactly the
  * environment that skips them.
  */
 import { createEnv } from '@t3-oss/env-nextjs'
@@ -33,16 +34,14 @@ const PEM_PRIVATE_KEY = /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/
 const DECIMAL_ID = /^\d+$/
 
 /**
- * Every variable is server-side and every one is required.
+ * Every variable is server-side, and every secret is required.
  *
- * Nothing is optional and nothing has a default, because a default here is a deployment that half works. The
- * length on `CRON_SECRET` is the one rule that is about strength rather than shape: the cron route is reachable by
- * anyone who guesses the path, so a short secret is a guessable one.
+ * None of the three has a default, because a default here is a deployment that half works. All of them are the GitHub
+ * App's, which opens the pull request of a submission.
  */
 const secrets = {
   /** Where the catalogue's snapshot sits, when it is not beside the deployment's root (ADR 0044). */
   ALTSHELF_SNAPSHOT: z.string().optional(),
-  CRON_SECRET: z.string().min(32),
   GITHUB_APP_ID: z.string().regex(DECIMAL_ID),
   GITHUB_APP_PRIVATE_KEY: z.string().regex(PEM_PRIVATE_KEY),
   GITHUB_APP_INSTALLATION_ID: z.string().regex(DECIMAL_ID)
@@ -72,7 +71,7 @@ function build(raw: Record<string, string | undefined>, skipValidation: boolean)
     // wrong under jsdom, where every server module the suite exercises would be told it is in a browser and read
     // an empty schema that accepts anything. Saying so costs the library's "server variable on the client"
     // message and nothing else: Next inlines only `NEXT_PUBLIC_` variables, so a client bundle that imported this
-    // finds all five undefined and fails on the validation instead.
+    // finds all of them undefined and fails on the validation instead.
     isServer: true,
     skipValidation,
     onValidationError: (issues) => {

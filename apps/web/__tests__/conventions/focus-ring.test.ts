@@ -12,7 +12,7 @@ const root = join(import.meta.dirname, '../../../..')
 
 const files = ['apps/web/app', 'apps/web/components', 'apps/web/modules', 'packages/ui/src'].flatMap((folder) =>
   readdirSync(join(root, folder), { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile() && entry.name.endsWith('.tsx'))
+    .filter((entry) => entry.isFile() && /\.tsx?$/.test(entry.name) && entry.name !== 'cn-tables.ts')
     .map((entry) => join(entry.parentPath, entry.name))
 )
 
@@ -46,6 +46,17 @@ describe('the focus ring', () => {
   })
 })
 
+describe('a ring that would be cut off or lie on artwork', () => {
+  it.each([
+    ['apps/web/components/storefront/sensitive.tsx', "data-slot='sensitive-reveal'"],
+    ['apps/web/components/storefront/shelf.tsx', 'const PADDLE =']
+  ])('is inside its control: %s', (file, control) => {
+    const source = readFileSync(join(root, file), 'utf8')
+
+    expect(source.slice(source.indexOf(control)).slice(0, 900)).toContain('focus-visible:ring-inset')
+  })
+})
+
 describe('forced colours', () => {
   const forced = blockIn(
     stripComments(readFileSync(join(root, 'packages/ui/src/styles/globals.css'), 'utf8')),
@@ -73,7 +84,10 @@ describe('forced colours', () => {
       "[data-slot='segmented-item'][aria-pressed='true']",
       "[data-slot='segmented-item'][aria-current='page']",
       "[data-slot='tab-bar-tab'][aria-current='page']",
-      "[data-slot='sidebar-menu-button'][data-active]"
+      "[data-slot='sidebar-menu-button'][data-active]",
+      "[data-slot='tab-bar-search'][aria-current='page']",
+      // The focus stays in the field, so this alone says which one Enter opens.
+      "[data-slot='autocomplete-item'][data-highlighted]"
     ]) {
       expect(forced).toContain(chosen)
     }

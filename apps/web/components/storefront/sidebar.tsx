@@ -6,6 +6,7 @@ import type { IconSvgElement } from '@hugeicons/react'
 import { parseAsInteger, parseAsString, useQueryStates } from 'nuqs'
 import { useDebounceCallback } from 'usehooks-ts'
 import { LogoMark } from '@altshelf/ui/brand/logo-mark'
+import { Wordmark } from '@altshelf/ui/brand/wordmark'
 import { Icon } from '@altshelf/ui/components/icon'
 import {
   Sidebar,
@@ -25,7 +26,6 @@ import { IntentLink } from '@/components/storefront/intent-link'
 import { SearchField } from '@/components/storefront/search-field'
 import type { Suggestions } from '@/components/storefront/search-suggestions'
 import { StoreMenu, type StoreMenuOption } from '@/components/storefront/store-menu'
-import { Wordmark } from '@/components/storefront/wordmark'
 import { Link, usePathname } from '@/i18n/navigation'
 import type { SegmentedOption } from '@/modules/shell/options'
 
@@ -216,9 +216,10 @@ function SidebarSearchField({ search, ...props }: SidebarSearchFieldProps) {
  * and the sidebar sits on all of them. Only the results route mounts it.
  */
 function LiveSearchForm(props: SearchFormProps) {
-  // The page goes with the query: page three of the old search is not page three of the new one.
+  // The page goes with the query: page three of the old search is not page three of the new one. The kind that was chosen
+  // over the results outlives a changed word, and goes with the last one.
   const [state, setState] = useQueryStates(
-    { q: parseAsString.withDefault(''), page: parseAsInteger.withDefault(1) },
+    { q: parseAsString.withDefault(''), page: parseAsInteger.withDefault(1), show: parseAsString },
     { history: 'push' }
   )
   const inputRef = React.useRef<HTMLInputElement>(null)
@@ -228,7 +229,10 @@ function LiveSearchForm(props: SearchFormProps) {
   // `?q=…` was never handed the shelves, and only the server can render them (2026-09-07).
   const setQuery = (value: string | null) => {
     written.current = value ?? ''
-    return setState({ q: value, page: null }, value === null ? { shallow: false } : {})
+
+    return value === null
+      ? setState({ q: null, page: null, show: null }, { shallow: false })
+      : setState({ q: value, page: null })
   }
   const search = useDebounceCallback((value: string) => void setQuery(value === '' ? null : value), SEARCH_DEBOUNCE_MS)
   const cancel = search.cancel
@@ -321,14 +325,15 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
         className={cn('gap-4.5 pt-4 pb-3.5 text-foreground', SHELL[variant], props.className)}
       >
         <SidebarHeader data-slot='sidebar-lockup' className='items-start gap-0.5 px-3.5 py-0'>
-          {/* Named explicitly: the lockup is a glyph and a name that may be two elements. */}
+          {/* Named here, once: the mark and the word are both pictures. */}
           <Link
             href={props.homeHref}
             aria-label={props.name}
             className='flex max-w-full items-center gap-2 rounded-xl px-2 py-0.5 outline-none focus-visible:ring-2 focus-visible:ring-ring any-pointer-coarse:min-h-11'
           >
             <LogoMark size={28} />
-            <Wordmark name={props.name} />
+            {/* 20px type, as approved: the outline is 0.76 of its em. */}
+            <Wordmark className='h-3.75' />
           </Link>
           {/* Under the name, past the mark. */}
           <StoreMenu

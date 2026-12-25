@@ -430,14 +430,14 @@ and the workflows in §3.6.
 | `lighthouse.yml`   | Vercel preview deployment succeeded                   | Lighthouse CI against the preview URL for `/`, `/apps`, one app page, one source page; fails on budgets                                                                                                                                                                       |
 | `registry.yml`     | pull request touching `packages/registry/registry/**` | registry lint; fetches each changed source and comments name, id, app count, kind, warnings, first ten apps, flags detected                                                                                                                                                   |
 | `discover.yml`     | weekly, manual                                        | the discovery crawler (§11)                                                                                                                                                                                                                                                   |
-| `health.yml`       | daily                                                 | opens or updates the "Sources failing for 7 days" issue (§11.3)                                                                                                                                                                                                               |
+| `health.yml`       | after every index run, manual                         | opens or updates the "Sources failing for 7 days" issue (§11.3)                                                                                                                                                                                                               |
 | `release.yml`      | push to main                                          | changesets: opens the version pull request, publishes to npm with provenance on merge                                                                                                                                                                                         |
 | `stix-sync.yml`    | every 6 hours                                         | today's `sync.yml` against `sources/stix`, commits with the App identity                                                                                                                                                                                                      |
 | `stix-links.yml`   | weekly                                                | today's `links.yml`                                                                                                                                                                                                                                                           |
 | `stix-release.yml` | manual                                                | today's `release.yml` (own-app pipeline)                                                                                                                                                                                                                                      |
 | `mirror-feeds.yml` | Vercel production deployment succeeded                | pushes `apps/web/public/feeds/stix/` to the old repository's Pages branch (§13.4)                                                                                                                                                                                             |
-| `index.yml`        | daily, and on demand                                  | runs the indexer against the published snapshot, publishes the next one, and calls `deploy.yml` for the deployment that serves it (ADR 0044)                                                                                                                                  |
-| `deploy.yml`       | push to main, after the daily index run, manual       | builds production, deploys it to Vercel finished, and waits until the site serves its catalogue (ADR 0044)                                                                                                                                                                    |
+| `index.yml`        | daily, and on demand                                  | runs the indexer against the published snapshot, publishes the next one and keeps the one before beside it, then calls `health.yml`, and `deploy.yml` when it is scheduled or asked to (ADR 0044)                                                                             |
+| `deploy.yml`       | push to main, after the daily index run, manual       | builds production, deploys it to Vercel finished, and waits until the site answers with this deployment's name and catalogue (ADR 0044)                                                                                                                                       |
 
 Previews are Vercel's Git integration: a pull request gets one for each push that changes more than documents or
 workflows. Production is built by `deploy.yml` and deployed prebuilt since 2026-12-23. The repository holds no Vercel
@@ -622,7 +622,6 @@ app/
   api/v1/sources/[slug]/route.ts     GET one, with apps
   api/v1/apps/[bundleId]/route.ts    GET canonical plus carriers
   api/v1/search/route.ts             GET ?q= filters, pagination
-  api/cron/index/route.ts            GET, `Authorization: Bearer $CRON_SECRET`
   api/health/route.ts                GET, database and last index run
   opengraph-image.tsx                per route where relevant
   manifest.ts, robots.ts, sitemap.ts
@@ -723,8 +722,9 @@ disallows `/api/`.
 
 `/api/v1/*` returns JSON validated by zod response schemas shared with the docs page at `/about#api`. Responses carry
 `Cache-Control: public, s-maxage=31536000, stale-while-revalidate=86400`, which lasts until the next deployment (ADR
-0048), and `Access-Control-Allow-Origin: *`. Rate limited per IP through `@vercel/firewall` `checkRateLimit`. No write
-endpoints.
+0048), and `Access-Control-Allow-Origin: *`. No write endpoints. Vercel's firewall limits each address before a request
+reaches the site, at 120 a minute for everything under `/api` (2026-12-24): the answer is its own, status 429 in plain
+text.
 
 ### 7.9 Single-source mode
 
@@ -923,7 +923,8 @@ stories; §19.6 adds eight and reworks nine for the App Store layout. Milestone 
 `app-row`, `available-from`, `category-chip`, `empty-state`, `feature-card`, `filter-bar`, `footer`, `health-dot`,
 `lightbox`, `nav-bar`, `news-card`, `notice-gate`, `permissions`, `report-link`, `ribbon`, `screenshots`,
 `search-field`, `section-header`, `segmented`, `sensitive`, `settings-sheet`, `shelf`, `sidebar`, `source-card`,
-`source-icon`, `source-url-chip`, `store-switch`, `tab-bar`, `text`, `theme-toggle`, `trust-badge`, `wordmark`.
+`source-icon`, `source-url-chip`, `store-switch`, `tab-bar`, `text`, `theme-toggle`, `trust-badge`, `wordmark`. The last
+has gone since: the name is drawn, by `packages/ui/src/brand/wordmark.tsx`.
 
 **Three components the first draft named do not exist**, and the reason is the same each time: the registry already had
 them. `pill` was `Button` — Luma's base is `rounded-4xl`, 26px on a 32px control, so the default variant already is the
@@ -944,8 +945,8 @@ block, `@theme`, `@theme inline`, `@layer base`, and the pointer rule. It declar
 own were removed, each onto something that already meant it: `--footer` to `bg-muted`, `--ribbon` to
 `text-muted-foreground`, `--material` to `bg-background/80` with `backdrop-blur-xl`, `--sheet-wide` to a `max-w-*` step,
 `--tint` and `--on-tint` to `--card` and `--primary`, and the two type scales to Tailwind's `text-*`. `@theme` carries
-two font families — `--font-sans` and `--font-wordmark` — because a family is what that block is for and a size, a
-shadow, an easing or a breakpoint is a scale the framework already ships.
+one font family, `--font-sans`, because a family is what that block is for and a size, a shadow, an easing or a
+breakpoint is a scale the framework already ships.
 
 **Two exceptions, both from 2026-09-04 and both in §19.5 (ADR 0040).** `--tint` and `--tint-foreground` return as the
 one pair a publisher's colour flows through, defaulting to the key colour pair; and `@theme` gains `--radius-icon`, the
@@ -1101,7 +1102,8 @@ test holds the two to one answer.
 
 The server action `submitSource` in `actions/submit-source.ts`:
 
-1. `checkRateLimit('submit', { request })`, five per hour per IP; BotID `checkBotId()`.
+1. `checkRateLimit('submit')`, five per hour per IP; BotID `checkBotId()`. A limit that cannot be asked is written to
+   the log, and the submission goes on to BotID.
 2. Normalise the URL; compute the id; reject if the id is in the registry, in `declined.json`, or referenced by an open
    pull request labelled `source` (search by `id:` in the body).
 3. Resolve DNS and refuse private and loopback ranges; fetch with a 15 s timeout, at most five redirects, 16 MB cap;
@@ -1115,8 +1117,8 @@ The server action `submitSource` in `actions/submit-source.ts`:
    reviewer checklist (trust level, flags, policy, slug).
 7. Return the pull request URL; the page shows it with the message that a reviewer checks it.
 
-Secrets: `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID`, `CRON_SECRET`, `DATABASE_URL`,
-validated at boot by `@t3-oss/env-nextjs` in `env.ts`.
+Secrets: `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`, `GITHUB_APP_INSTALLATION_ID`, `DATABASE_URL`, validated at boot by
+`@t3-oss/env-nextjs` in `env.ts`.
 
 ## 11. Discovery and health
 
@@ -1147,9 +1149,10 @@ request setting `blocked: true` with the reason "blocked upstream".
 
 ### 11.3 Health issue
 
-`health.yml` runs `pnpm indexer:health` daily: sources with `consecutive_failures` covering seven days are listed in one
-issue titled "Sources failing for 7 days", updated in place, with the last error, the last successful fetch, and a
-suggested action (wait, block, remove). Recovery removes the row from the issue.
+`health.yml` runs `pnpm indexer:health` after every index run, on the snapshot that run published: sources with
+`consecutive_failures` covering seven days are listed in one issue titled "Sources failing for 7 days", updated in
+place, with the last error, the last successful fetch, and a suggested action (wait, block, remove). Recovery removes
+the row from the issue.
 
 ## 12. Security
 
@@ -1157,7 +1160,7 @@ suggested action (wait, block, remove). Recovery removes the row from the issue.
   five redirects; 16 MB cap; 15 s timeout; a fixed User-Agent `AltShelf/<version> (+https://altshelf.app)`.
 - The GitHub App has `contents: write` and `pull_requests: write` on the one repository and nothing else. The private
   key lives only in Vercel's environment.
-- The cron route requires the bearer secret and is not linked anywhere.
+- No route starts an index run. `index.yml` does, and its token can write to this repository alone (ADR 0044).
 - Visitor text reaches pull request bodies only after Markdown escaping and inside a quote block.
 - Content Security Policy from `proxy.ts`: `default-src 'self'`, images from `https:` and `data:`, scripts `'self'` with
   a nonce, no inline event handlers; the twenty-line preference script carries the nonce.

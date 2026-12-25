@@ -34,12 +34,12 @@ export const config = {
     '/en-GB/(.*)',
     {
       source:
-        '/((?!pt-BR(?:/|$)|fr(?:/|$)|es(?:/|$)|el(?:/|$)|de(?:/|$)|en-GB(?:/|$)|api|feeds|design\\.md|brand\\.css|_next|_vercel|(?:.*/)?opengraph-image$|(?!(?:sources/[^/]+/)?apps/).*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*)',
+        '/((?!pt-BR(?:/|$)|fr(?:/|$)|es(?:/|$)|el(?:/|$)|de(?:/|$)|en-GB(?:/|$)|api|feeds|design\\.md|brand\\.css|_next|_vercel|149e9513-01fa-4fb0-aad4-566afd725d1b|(?:.*/)?opengraph-image$|(?!(?:sources/[^/]+/)?apps/).*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*)',
       has: [{ type: 'cookie', key: 'NEXT_LOCALE', value: '(?:de|el|es|fr|pt-BR)' }]
     },
     {
       source:
-        '/((?!pt-BR(?:/|$)|fr(?:/|$)|es(?:/|$)|el(?:/|$)|de(?:/|$)|en-GB(?:/|$)|api|feeds|design\\.md|brand\\.css|_next|_vercel|(?:.*/)?opengraph-image$|(?!(?:sources/[^/]+/)?apps/).*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*)',
+        '/((?!pt-BR(?:/|$)|fr(?:/|$)|es(?:/|$)|el(?:/|$)|de(?:/|$)|en-GB(?:/|$)|api|feeds|design\\.md|brand\\.css|_next|_vercel|149e9513-01fa-4fb0-aad4-566afd725d1b|(?:.*/)?opengraph-image$|(?!(?:sources/[^/]+/)?apps/).*\\.(?:ico|png|jpe?g|gif|svg|webp|avif|css|js|mjs|map|json|txt|xml|webmanifest|woff2?|ttf)$).*)',
       has: [
         {
           type: 'header',

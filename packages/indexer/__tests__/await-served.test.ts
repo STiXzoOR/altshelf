@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { awaitServed, type AwaitServedOptions } from '../src/await-served.ts'
+import { awaitServed, type AwaitServedOptions, type Health } from '../src/await-served.ts'
 
 const PUBLISHED = new Date('2026-12-23T14:21:30.000Z')
 const OLD = '2026-12-13T22:17:35.018Z'
 
 /** A site that gives these answers in turn and then repeats the last, on a clock that only sleeping moves. */
-function site(answers: (string | Error | null)[]): AwaitServedOptions {
+function site(answers: (string | Health | Error | null)[]): AwaitServedOptions {
   let clock = 0
   let asked = 0
   return {
@@ -16,13 +16,13 @@ function site(answers: (string | Error | null)[]): AwaitServedOptions {
     sleep: async (ms) => {
       clock += ms
     },
-    lastIndexedAt: async () => {
+    health: async () => {
       const answer = answers[Math.min(asked, answers.length - 1)] ?? null
       asked += 1
       if (answer instanceof Error) {
         throw answer
       }
-      return answer
+      return typeof answer === 'string' ? { lastIndexedAt: answer } : (answer ?? { lastIndexedAt: null })
     }
   }
 }
@@ -53,5 +53,28 @@ describe('waiting for the site to serve a published catalogue', () => {
 
   it('does not take a site with no catalogue for one that is up to date', async () => {
     expect((await awaitServed(site([null]))).served).toBe(false)
+  })
+
+  describe('and the deployment that carries it', () => {
+    const date = PUBLISHED.toISOString()
+
+    it('does not take the deployment before it for the new one, though both carry this catalogue', async () => {
+      const old = { lastIndexedAt: date, deployment: '100-1' }
+      const options = { ...site([old]), deployment: '101-1' }
+      expect(await awaitServed(options)).toEqual({ served: false, last: `${date}, from the deployment 100-1` })
+    })
+
+    it('ends when the new one answers', async () => {
+      const answers = [date, { lastIndexedAt: date, deployment: '100-1' }, { lastIndexedAt: date, deployment: '101-1' }]
+      expect(await awaitServed({ ...site(answers), deployment: '101-1' })).toEqual({
+        served: true,
+        last: `${date}, from the deployment 101-1`
+      })
+    })
+
+    it('still wants the catalogue: the right deployment with an old one is not enough', async () => {
+      const stale = { lastIndexedAt: OLD, deployment: '101-1' }
+      expect((await awaitServed({ ...site([stale]), deployment: '101-1' })).served).toBe(false)
+    })
   })
 })

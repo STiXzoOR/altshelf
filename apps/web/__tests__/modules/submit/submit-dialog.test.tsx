@@ -25,6 +25,7 @@ const dialog = (options: DialogOptions = {}) =>
   render(<SubmitDialog action={action} />, { pathname: '/sources', ...options })
 
 beforeEach(() => {
+  sessionStorage.clear()
   stubMatchMediaAtWidth(1280)
   action.mockReset()
   action.mockResolvedValue({ ok: true, url: 'https://github.com/STiXzoOR/altshelf/pull/1' })

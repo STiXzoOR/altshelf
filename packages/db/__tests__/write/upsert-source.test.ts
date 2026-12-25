@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { parseFeed, type ParseResult } from '@altshelf/core/parse'
 import { sources } from '../../src/repository/sources.ts'
@@ -331,6 +331,32 @@ describe('upsertSource and what the feed says of itself', () => {
       expect(source?.lastChangedAt).toEqual(facts.fetchedAt)
       expect(source?.lastFetchedAt).toEqual(later.fetchedAt)
       expect(source?.contentHash).toBe(facts.contentHash)
+    })
+  })
+
+  // The hash says "this has been written". Saved before the listings, it would say so of a write that stopped halfway,
+  // and the next run would find nothing changed and leave them missing.
+  it('writes a feed again after a write that stopped halfway', async () => {
+    await withTestDb(async (db: TestDatabase) => {
+      const first = { ...facts, etag: 'W/"one"', lastModified: 'Thu, 03 Sep 2026 00:00:00 GMT' }
+      await upsertSource(db, first, parsed([app('com.a.one', 'One')]))
+
+      const second = { ...first, contentHash: 'hash-two', etag: 'W/"two"' }
+      const feed = parsed([app('com.a.one', 'One'), app('com.a.two', 'Two')])
+      await db.run(sql`create trigger stop before insert on versions begin select raise(abort, 'stopped'); end`)
+      await expect(upsertSource(db, second, feed)).rejects.toThrow()
+
+      const halfway = (await db.select().from(sourcesTable))[0]
+      expect(halfway, 'neither feed may be answered "not modified"').toMatchObject({
+        contentHash: null,
+        etag: null,
+        lastModified: null
+      })
+
+      await db.run(sql`drop trigger stop`)
+      expect((await upsertSource(db, second, feed)).changed).toBe(true)
+      expect((await db.select().from(appsTable)).map((row) => row.bundleId)).toEqual(['com.a.one', 'com.a.two'])
+      expect((await db.select().from(sourcesTable))[0]).toMatchObject({ contentHash: 'hash-two', etag: 'W/"two"' })
     })
   })
 })

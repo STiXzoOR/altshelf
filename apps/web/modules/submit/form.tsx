@@ -19,7 +19,7 @@ import { Textarea } from '@altshelf/ui/components/textarea'
 import { IntentLink } from '@/components/storefront/intent-link'
 import { useTyping } from '@/modules/shell/typing'
 import { submitResolver } from './check.ts'
-import { forgetOffer, offeredAddress } from './prefill.ts'
+import { forgetTyped, keepTyped, prefilled, takeOffer } from './prefill.ts'
 import type { SubmitRefusal, SubmitResult } from './result.ts'
 import { REFUSALS, RELATIONSHIPS } from './rules.ts'
 import type { SubmitFormValues, SubmitInput } from './schema.ts'
@@ -97,18 +97,34 @@ export function SubmitForm(props: SubmitFormProps) {
   const hydrated = useHydrated()
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'form' })
 
-  // A link that was shared to the installed app and that AltShelf does not have (`modules/share/shared-link.tsx`).
-  const [offered] = useState(offeredAddress)
-  useEffect(forgetOffer, [])
+  // A link that was shared to the installed app and that AltShelf does not have (`modules/share/shared-link.tsx`), or
+  // what was typed here before the dialog closed, which it does at once and without a question.
+  const [opened] = useState(prefilled)
+  useEffect(takeOffer, [])
 
   const form = useForm<SubmitFormValues, unknown, SubmitInput>({
     resolver: submitResolver,
-    defaultValues: { url: offered, handle: '', notes: '' }
+    defaultValues: opened
   })
   const errors = form.formState.errors
   /** What is wrong with a field, in the reader's language. Each has one rule, so its name is enough. */
   const wrongWith = (name: FieldName) => (errors[name] === undefined ? [] : [{ message: t(REFUSALS[name]) }])
   useTyping(form.formState.isDirty)
+
+  const subscribe = form.subscribe
+  useEffect(
+    () =>
+      subscribe({
+        formState: { values: true },
+        callback: (change) => {
+          // Only a field's own change has a name. The end of a submission is told here too, after it was forgotten.
+          if (change.name !== undefined) {
+            keepTyped(change.values)
+          }
+        }
+      }),
+    [subscribe]
+  )
 
   const submit = form.handleSubmit(async (values) => {
     let result: SubmitResult
@@ -122,10 +138,12 @@ export function SubmitForm(props: SubmitFormProps) {
     }
 
     if (result.ok) {
+      forgetTyped()
       setOutcome({ kind: 'success', url: result.url })
       return
     }
     if (result.reason === 'duplicate') {
+      forgetTyped()
       setOutcome({ kind: 'duplicate', slug: result.slug })
       return
     }

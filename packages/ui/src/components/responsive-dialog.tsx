@@ -23,10 +23,12 @@ import { useDeviceClass } from '@altshelf/ui/hooks/use-device-class'
 import { OVERLAY_CLASSNAME } from '@altshelf/ui/lib/overlay'
 import {
   SHEET_BODY_CLASSNAME,
+  SHEET_BODY_GIVES_WAY_CLASSNAME,
   SHEET_CLASSNAME,
   SHEET_DESCRIPTION_CLASSNAME,
   SHEET_FOOTER_CLASSNAME,
   SHEET_GRABBER_CLASSNAME,
+  SHEET_HEAD_GIVES_WAY_CLASSNAME,
   SHEET_HEADER_CLASSNAME,
   SHEET_TITLE_CLASSNAME
 } from '@altshelf/ui/lib/sheet'
@@ -106,6 +108,8 @@ export interface ResponsiveContentProps {
 interface ResponsiveDialogProps {
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  /** Runs once it stands open, or is gone, after the way there. */
+  onOpenChangeComplete?: (open: boolean) => void
   children: React.ReactNode
 }
 
@@ -129,7 +133,10 @@ export function ResponsiveDialog(props: ResponsiveDialogProps) {
         presentation={isDrawer ? 'sheet' : 'dialog'}
         {...(props.open === undefined ? {} : { open: props.open })}
         {...(props.onOpenChange === undefined ? {} : { onOpenChange: props.onOpenChange })}
-        onOpenChangeComplete={(open) => setHeldAsDrawer(open ? isDrawer : null)}
+        onOpenChangeComplete={(open) => {
+          setHeldAsDrawer(open ? isDrawer : null)
+          props.onOpenChangeComplete?.(open)
+        }}
       >
         {props.children}
       </Dialog>
@@ -146,6 +153,8 @@ export function ResponsiveDialogTrigger(props: React.ComponentProps<typeof Dialo
 interface PhoneSheetProps extends ResponsiveContentProps {
   /** The Close's word, and with it the mark that says a finger can move the sheet. A question has neither. */
   closeLabel?: string
+  /** Where the focus goes as it opens. `content` is the surface itself, which calls no on-screen keyboard. */
+  initialFocus?: 'content'
   /** Said instead of `dialog`, for a question that must be answered. */
   role?: 'alertdialog'
 }
@@ -179,6 +188,7 @@ export function PhoneSheet(props: PhoneSheetProps) {
           )
         }
         data-side='bottom'
+        {...(props.initialFocus === undefined ? {} : { initialFocus: props.initialFocus })}
         className={cn(SHEET_CLASSNAME, props.className)}
         style={{ '--drawer-content-max-height': 'round(down, 92dvh, 1px)' } as React.CSSProperties}
       >
@@ -232,6 +242,11 @@ export function PhoneSheetDescription({ className, render, ...props }: React.Com
 interface ResponsiveDialogContentProps extends ResponsiveContentProps {
   /** The word of its Close, which every sheet has: a reader who listens has no swipe, no backdrop and no Escape. */
   closeLabel: string
+  /**
+   * Where the focus goes as a sheet opens. `content` is the surface itself, which calls no on-screen keyboard. A centred
+   * dialog does not read it: that one has no way up to wait for.
+   */
+  initialFocus?: 'content'
 }
 
 /**
@@ -267,7 +282,10 @@ export function ResponsiveDialogHeader(props: React.ComponentProps<'div'>) {
   return (
     <Header
       {...props}
-      className={cn(isDrawer ? 'pe-14 group-data-[side=bottom]/drawer-popup:text-start' : 'pe-10', props.className)}
+      className={cn(
+        isDrawer ? ['pe-14 group-data-[side=bottom]/drawer-popup:text-start', SHEET_HEAD_GIVES_WAY_CLASSNAME] : 'pe-10',
+        props.className
+      )}
     />
   )
 }
@@ -291,16 +309,48 @@ export function ResponsiveDialogDescription(props: React.ComponentProps<typeof D
   return <Description {...props} />
 }
 
-/** The scrolling middle. The drawer's own content already contains the scroll; this only bounds it. */
-export function ResponsiveDialogBody(props: React.ComponentProps<'div'>) {
+/**
+ * The scrolling middle. The drawer's own content already contains the scroll; this only bounds it.
+ *
+ * The on-screen keyboard makes it shorter after a field has taken the focus, which may then be under its edge. UI SDK
+ * scrolls a sheet to the field again and has nothing of the kind for a dialog, so a dialog's body does it here. `nearest`
+ * leaves a field that is in sight where it is, whoever brought it there.
+ */
+export function ResponsiveDialogBody(props: React.ComponentPropsWithoutRef<'div'>) {
   const isDrawer = useDialogContext().isDrawer
+  const body = React.useRef<HTMLDivElement>(null)
+
+  React.useEffect(() => {
+    const element = body.current
+
+    if (element === null || isDrawer) {
+      return
+    }
+
+    const observer = new ResizeObserver(() => {
+      const field = document.activeElement
+
+      if (field !== element && element.contains(field) && element.closest('[data-keyboard]') !== null) {
+        field?.scrollIntoView({ block: 'nearest' })
+      }
+    })
+    observer.observe(element)
+
+    return () => observer.disconnect()
+  }, [isDrawer])
 
   return (
     <div
+      ref={body}
       data-slot='responsive-dialog-body'
       {...props}
-      // The dialog's content pads itself; the drawer's header and footer leave the body's 16 to the body.
-      className={cn('min-h-0 flex-1 overflow-y-auto overscroll-contain', isDrawer && 'p-4', props.className)}
+      // The dialog's content pads itself; the drawer's header and footer leave the body's 16 to the body. A dialog scrolls
+      // to a field with 16 to spare, as UI SDK does in a sheet.
+      className={cn(
+        'min-h-0 flex-1 overflow-y-auto overscroll-contain',
+        isDrawer ? ['p-4', SHEET_BODY_GIVES_WAY_CLASSNAME] : 'scroll-py-4',
+        props.className
+      )}
     />
   )
 }

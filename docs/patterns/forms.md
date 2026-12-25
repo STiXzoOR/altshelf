@@ -74,15 +74,14 @@ Hand-wiring gets it right the first time and wrong the third.
 
 The submit flow opens a pull request containing text a stranger typed. It is Markdown-escaped and placed inside a quote
 block, never interpolated raw — otherwise a submission can forge headings, links and checkboxes in a document a
-maintainer is about to trust.
+maintainer is about to trust. The same holds for what a feed or a strange server says: `inline` puts it on one line,
+escaped, for a list item or a table cell.
 
 ### GOOD
 
 ```ts
-const quoted = escapeMarkdown(notes)
-  .split('\n')
-  .map((line) => `> ${line}`)
-  .join('\n')
+const quoted = quote(escapeMarkdown(notes))
+const row = `| ${inline(app.name)} |`
 ```
 
 ### BAD

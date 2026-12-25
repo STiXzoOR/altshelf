@@ -27,6 +27,8 @@ const repoRoot = new URL('../../../', import.meta.url).pathname
  * `vendored-components.test.ts` holds the same list and asserts the two agree.
  */
 const HAND_WRITTEN = new Set([
+  'autocomplete',
+  'close-mark',
   'icon',
   'responsive-alert-dialog',
   'responsive-dialog',

@@ -364,16 +364,6 @@
           "unit": "px"
         }
       }
-    },
-    "wordmark": {
-      "$type": "typography",
-      "$value": {
-        "fontFamily": "'Chakra Petch', system-ui, sans-serif",
-        "letterSpacing": {
-          "value": 0,
-          "unit": "px"
-        }
-      }
     }
   }
 }
