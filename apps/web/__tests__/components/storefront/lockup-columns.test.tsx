@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { axe } from 'vitest-axe'
 import { DELTA, LABEL_WORDS, MANY } from '@altshelf/constants/test-support/catalog'
 import { LockupColumns } from '@/components/storefront/lockup-columns'
@@ -12,9 +12,24 @@ import { render } from '../../helpers/render'
  */
 const hrefFor = (bundleId: string): string => `/apps/${encodeURIComponent(bundleId)}`
 
+/** A shelf that is on the screen, which is drawn whole (`lockup-strip.test.tsx` has the one that is not). */
+class SeenAtOnce {
+  readonly #tell: (entries: Pick<IntersectionObserverEntry, 'isIntersecting'>[]) => void
+  constructor(tell: (entries: Pick<IntersectionObserverEntry, 'isIntersecting'>[]) => void) {
+    this.#tell = tell
+  }
+  observe(): void {
+    this.#tell([{ isIntersecting: true }])
+  }
+  unobserve(): void {}
+  disconnect(): void {}
+}
+
 beforeEach(() => {
   stubMatchMediaAtWidth(1280)
+  vi.stubGlobal('IntersectionObserver', SeenAtOnce)
 })
+afterEach(() => vi.unstubAllGlobals())
 
 function columnsIn(container: HTMLElement): HTMLElement[] {
   return [...container.querySelectorAll('[data-slot="lockup-column"]')] as HTMLElement[]
