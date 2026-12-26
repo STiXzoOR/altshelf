@@ -17,7 +17,8 @@ import nextConfig from '../../next.config.ts'
 const web = join(import.meta.dirname, '../..')
 const PAGES = 'app/[locale]/[store]/(hub)'
 
-const pages = globSync(['app/**/page.tsx'], { cwd: web }).map((file) => {
+// Not the crawlers' copies, which are these same pages: `crawled-pages.test.ts` holds each to its own.
+const pages = globSync(['app/**/page.tsx', '!**/crawled/**'], { cwd: web }).map((file) => {
   const source = readFileSync(join(web, file), 'utf8')
 
   return {

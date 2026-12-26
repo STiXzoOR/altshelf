@@ -74,7 +74,8 @@ on a connection of its own, two requests per page after the one that filled the 
   request it is going to redirect.
 - **Mechanism: A, without the build.** A page is rendered the first time it is asked for and kept until the next
   deployment. It is not B, although B hits, because B renders a page once for every page a reader came from, and once
-  more for the document. Nothing is enumerated at build, so the build stays as long as it was.
+  more for the document. Nothing is enumerated at build, so the build stays as long as it was. A crawler is the
+  exception, because it does not navigate: it gets B (ADR 0052).
 - **B for the pages that read a query**, which cannot be kept by path: `/apps` (`q`, `sort`, `category`, `source`,
   `trust`, `flags`), `/sources` (`trust`, `page`), `/sources/<slug>/apps` (`q`, `page`). Splitting each into a kept
   front and a rendered rest was considered. The two would be different pages to the router, so clearing the search field

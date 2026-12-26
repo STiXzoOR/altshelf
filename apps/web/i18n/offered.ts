@@ -8,7 +8,9 @@ import { type Locale, routing } from './routing.ts'
  * versions, a source and a story are their publisher's words, which nobody translates: in another language they are the
  * same text between other buttons. The English address stands for all of them, and the sitemap names no other.
  */
-const OF_A_PUBLISHER = /^\/(?:apps|sources|news)\/./
+export const PUBLISHERS_FOLDERS = ['apps', 'sources', 'news'] as const
+
+const OF_A_PUBLISHER = new RegExp(`^/(?:${PUBLISHERS_FOLDERS.join('|')})/.`)
 
 /** Whether a page's words are a publisher's. */
 export const isPublishers = (path: string): boolean => OF_A_PUBLISHER.test(path)

@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import robots from '@/app/robots'
 import { GET } from '@/app/sitemap.xml/route'
 import sitemap, { generateSitemaps } from '@/app/sitemaps/sitemap'
+import { routing } from '@/i18n/routing'
 import { resetHub, stubHub } from '../helpers/hub.ts'
 
 vi.mock('@/data/hub', async () => {
@@ -182,8 +183,74 @@ describe('the address of the sitemap', () => {
 })
 
 describe('robots', () => {
-  it('disallows the API', () => {
-    expect(robots().rules).toContainEqual(expect.objectContaining({ disallow: '/api/' }))
+  /** The rules a crawler goes by: the ones that name it, or the ones for everybody. A name is compared in any case. */
+  const rulesFor = (crawler: string) => {
+    const rules = [robots().rules].flat()
+    const named = rules.find((rule) =>
+      [rule.userAgent ?? []].flat().some((name) => name.toLowerCase() === crawler.toLowerCase())
+    )
+    return named ?? rules.find((rule) => rule.userAgent === '*')
+  }
+
+  /** Whether a crawler that keeps to the rules asks for an address. `*` in a rule stands for anything. */
+  const mayRead = (crawler: string, address: string): boolean =>
+    ![rulesFor(crawler)?.disallow ?? []]
+      .flat()
+      .some((rule) => new RegExp(`^${rule.replaceAll('.', String.raw`\.`).replaceAll('*', '.*')}`).test(address))
+
+  const PUBLISHERS = [
+    '/apps/com.a',
+    '/apps/com.a/versions',
+    '/sources/stix',
+    '/sources/stix/apps/com.a',
+    '/news/stix/1'
+  ]
+  const others = routing.locales.filter((locale) => locale !== routing.defaultLocale)
+
+  it.each(['GPTBot', 'Googlebot', 'Twitterbot'])('keep the API from %s, whatever else it may read', (crawler) => {
+    expect(mayRead(crawler, '/api/v1/search')).toBe(false)
+  })
+
+  it('leave a crawler every page in English, and the site’s own words in every language', () => {
+    for (const address of [
+      ...PUBLISHERS,
+      '/',
+      '/apps',
+      '/sources',
+      '/news',
+      ...others.map((locale) => `/${locale}/apps`)
+    ]) {
+      expect(mayRead('GPTBot', address), address).toBe(true)
+    }
+    for (const locale of others) {
+      expect(mayRead('GPTBot', `/${locale}/guide`), locale).toBe(true)
+    }
+  })
+
+  it.each(others)('ask it to leave a publisher’s page in %s alone: the English one stands for it', (locale) => {
+    for (const address of PUBLISHERS) {
+      expect(mayRead('GPTBot', `/${locale}${address}`), address).toBe(false)
+    }
+  })
+
+  it('ask it to leave the share images alone, each of which is drawn for whoever asks first', () => {
+    for (const address of ['/opengraph-image', '/apps/com.a/opengraph-image', '/de/guide/opengraph-image']) {
+      expect(mayRead('PerplexityBot', address), address).toBe(false)
+    }
+  })
+
+  it.each([
+    'Googlebot',
+    'Bingbot',
+    'Applebot',
+    'Twitterbot',
+    'facebookexternalhit',
+    'Slackbot',
+    'Discordbot',
+    'redditbot'
+  ])('ask nothing of the kind of %s, which shows people the page and its picture', (crawler) => {
+    expect(mayRead(crawler, '/de/apps/com.a')).toBe(true)
+    expect(mayRead(crawler, '/de/apps/com.a/opengraph-image')).toBe(true)
   })
 
   it('points at the sitemap', () => {
