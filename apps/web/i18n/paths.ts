@@ -11,6 +11,9 @@ export function localePath(locale: string, path: string): string {
   return locale === routing.defaultLocale ? path : `/${locale}${path}`
 }
 
+/** The folder of the pages a crawler is led to (ADR 0052), which no address names. */
+export const CRAWLED = 'crawled'
+
 /**
  * The path as the reader has it, out of the one the server renders at.
  *
@@ -19,8 +22,11 @@ export function localePath(locale: string, path: string): string {
  */
 export function readerPath(path: string): string {
   const [, first, ...rest] = path.split('/')
+  if (!STORE_FILTERS.some((store) => store === first)) {
+    return path
+  }
 
-  return STORE_FILTERS.some((store) => store === first) ? `/${rest.join('/')}` : path
+  return `/${(rest[0] === CRAWLED ? rest.slice(1) : rest).join('/')}`
 }
 
 /** An address's path without its language, for the router, which adds the reader's own whatever is there already. */

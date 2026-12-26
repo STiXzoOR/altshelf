@@ -68,7 +68,7 @@ picks one itself. Each is also a render the first time a crawler asks, and a cop
   publisher's page those links are `nofollow`, which asks and does not forbid. There is no rule in `robots.txt`: a
   chat's crawler that keeps to it would have no card. **After the launch,** watch the ISR writes and the invocations of
   the addresses under `/de`, `/el`, `/es`, `/fr` and `/pt-BR` for a week. If they rise by the day and not with the
-  readers, this decision is the one to take up again.
+  readers, this decision is the one to take up again. (It was, on the day after the launch: ADR 0052.)
 - The service worker keeps the offline page of every language when it is installed, which is now six.
 - `next-intl` writes the reader's choice with a script, and Safari ends such a cookie after seven days. So the browser's
   storage has it as well, as it has the store (ADR 0048), and a visit without the cookie writes it back. The site has

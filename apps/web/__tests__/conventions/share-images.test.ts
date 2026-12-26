@@ -21,7 +21,11 @@ const REDIRECTS = ['app/[locale]/[store]/(hub)/submit/page.tsx']
 
 const read = (file: string): string => readFileSync(join(web, file), 'utf8')
 
-const pages = globSync(['app/**/page.tsx'], { cwd: web }).map((file) => ({ file, source: read(file) }))
+// Not the crawlers' copies, which are these same pages: `crawled-pages.test.ts` holds each to its own.
+const pages = globSync(['app/**/page.tsx', '!**/crawled/**'], { cwd: web }).map((file) => ({
+  file,
+  source: read(file)
+}))
 
 /** A page search engines are told to leave alone is not one to share either. */
 const isHidden = (source: string): boolean => /robots:\s*\{[^}]*index:\s*false/.test(source)

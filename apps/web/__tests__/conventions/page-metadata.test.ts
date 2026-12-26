@@ -34,7 +34,8 @@ interface PageProps {
 type PageModule = { generateMetadata?: (props: PageProps) => Promise<Metadata> }
 
 const modules = import.meta.glob<PageModule>('../../app/**/page.tsx')
-const pages = globSync(['app/**/page.tsx'], { cwd: web })
+// Not the crawlers' copies, which are these same pages: `crawled-pages.test.ts` holds each to its own.
+const pages = globSync(['app/**/page.tsx', '!**/crawled/**'], { cwd: web })
   .map((file) => file.slice(PAGES.length).replace(/\/?page\.tsx$/, ''))
   .toSorted()
 

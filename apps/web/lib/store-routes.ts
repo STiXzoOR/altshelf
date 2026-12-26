@@ -6,6 +6,7 @@
  */
 import type { NextConfig } from 'next'
 import { STORE_IDS } from '@altshelf/constants/stores'
+import { CRAWLED } from '../i18n/paths.ts'
 import { routing } from '../i18n/routing.ts'
 import { STORE_COOKIE } from '../modules/shell/store-cookie.ts'
 
@@ -60,6 +61,31 @@ function byStore(source: string, locale: string, rest: string): Rewrite[] {
   ]
 }
 
+/** What a crawler calls itself. A page read by one we do not know is kept like a reader's, and costs what that does. */
+const CRAWLER = {
+  type: 'header' as const,
+  key: 'user-agent',
+  value: '.*(?:[Bb]ot|[Cc]rawler|[Ss]pider|external(?:agent|hit)).*'
+}
+
+/** An app, its versions, a source, its news and a story: every page of a publisher's that is kept by its path. */
+const PUBLISHERS =
+  '(?:sources/[^/]+/)?apps/(?!opengraph-image$)[^/]+(?:/versions)?|sources/(?!opengraph-image$)[^/]+(?:/news)?|news/[^/]+/(?!opengraph-image$)[^/]+'
+
+/**
+ * A publisher's page for a crawler, which is rendered for it and never kept in the store we pay to write to (ADR 0052).
+ * It has no cookie to go by, so it is every store's.
+ */
+function crawled(locale: string): Rewrite {
+  const prefix = locale === routing.defaultLocale ? '' : `/${locale}`
+
+  return {
+    source: `${prefix}/:path(${PUBLISHERS})`,
+    has: [CRAWLER],
+    destination: `/${locale}/all/${CRAWLED}/:path`
+  }
+}
+
 /**
  * The start page, which goes before the files and every other page after them.
  *
@@ -74,6 +100,7 @@ export const HOME_REWRITES: readonly Rewrite[] = byStore('/', routing.defaultLoc
  * other, and it would be looked for in English.
  */
 export const STORE_REWRITES: readonly Rewrite[] = [
+  ...routing.locales.map((locale) => crawled(locale)),
   ...routing.locales.flatMap((locale) =>
     locale === routing.defaultLocale
       ? []
@@ -110,6 +137,24 @@ const UNTIL_DEPLOY = 'max-age=31536000'
  */
 const BRIEFLY = 'max-age=60'
 
+/** The two headers of a page that is rendered per request, for whoever `has` describes, or for everybody. */
+const keptByTheEdge = (source: string, has: NonNullable<Header['has']> = []): Header[] => [
+  {
+    source,
+    ...(has.length === 0 ? {} : { has }),
+    headers: [
+      { key: 'Vercel-CDN-Cache-Control', value: BRIEFLY },
+      { key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }
+    ]
+  },
+  {
+    source,
+    has: [...has, { type: 'header', key: 'user-agent', value: '.{1,1000}' }],
+    missing: [{ type: 'header', key: 'rsc' }],
+    headers: [{ key: 'Vercel-CDN-Cache-Control', value: UNTIL_DEPLOY }]
+  }
+]
+
 /**
  * How long the edge keeps a page that is rendered per request, by its full address, so `?q=delta` is rendered once.
  *
@@ -122,23 +167,10 @@ const BRIEFLY = 'max-age=60'
  */
 export const EDGE_HEADERS: readonly Header[] = routing.locales
   .map((locale) => (locale === routing.defaultLocale ? '' : `/${locale}`))
-  .flatMap((prefix) =>
-    QUERY_PAGES.flatMap((page) => [
-      {
-        source: `${prefix}${page}`,
-        headers: [
-          { key: 'Vercel-CDN-Cache-Control', value: BRIEFLY },
-          { key: 'Cache-Control', value: 'public, max-age=0, must-revalidate' }
-        ]
-      },
-      {
-        source: `${prefix}${page}`,
-        has: [{ type: 'header' as const, key: 'user-agent', value: '.{1,1000}' }],
-        missing: [{ type: 'header' as const, key: 'rsc' }],
-        headers: [{ key: 'Vercel-CDN-Cache-Control', value: UNTIL_DEPLOY }]
-      }
-    ])
-  )
+  .flatMap((prefix) => [
+    ...QUERY_PAGES.flatMap((page) => keptByTheEdge(`${prefix}${page}`)),
+    ...keptByTheEdge(`${prefix}/:path(${PUBLISHERS})`, [CRAWLER])
+  ])
 
 /**
  * The stores' own icons, which a browser keeps for a year: a new picture takes a new name (`store-icon.tsx`). Vercel would

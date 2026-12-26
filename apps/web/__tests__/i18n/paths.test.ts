@@ -24,6 +24,13 @@ describe('readerPath', () => {
     expect(readerPath('/feather')).toBe('/')
   })
 
+  it('takes out the folder of a crawler’s page too, which is no part of any address (ADR 0052)', () => {
+    expect(readerPath('/all/crawled/apps/com.a')).toBe('/apps/com.a')
+    expect(readerPath('/all/crawled/sources/stix/news')).toBe('/sources/stix/news')
+    // A source may be called that.
+    expect(readerPath('/all/sources/crawled')).toBe('/sources/crawled')
+  })
+
   it("leaves the reader's own address alone", () => {
     expect(readerPath('/')).toBe('/')
     expect(readerPath('/apps')).toBe('/apps')
