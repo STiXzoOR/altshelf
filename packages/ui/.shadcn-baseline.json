@@ -72,8 +72,7 @@
     "switch",
     "textarea",
     "toggle-group",
-    "toggle",
-    "tooltip"
+    "toggle"
   ],
   "links": {
     "docs": "https://ui.shadcn.com/docs",

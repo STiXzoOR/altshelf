@@ -10,7 +10,6 @@ import { Input } from '@altshelf/ui/components/input'
 import { Separator } from '@altshelf/ui/components/separator'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@altshelf/ui/components/sheet'
 import { Skeleton } from '@altshelf/ui/components/skeleton'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@altshelf/ui/components/tooltip'
 import { useDeviceClass } from '@altshelf/ui/hooks/use-device-class'
 import type { RenderableProps } from '@altshelf/ui/lib/slot'
 import { cn } from '@altshelf/ui/lib/utils'
@@ -448,15 +447,12 @@ function SidebarMenuButton({
   isActive = false,
   variant = 'default',
   size = 'default',
-  tooltip,
   className,
   ...props
 }: RenderableProps<'button'> & {
   isActive?: boolean
-  tooltip?: string | React.ComponentProps<typeof TooltipContent>
 } & VariantProps<typeof sidebarMenuButtonVariants>) {
-  const { isMobile, state } = useSidebar()
-  const comp = renderElement(
+  return renderElement(
     'button',
     mergeProps(
       {
@@ -468,24 +464,7 @@ function SidebarMenuButton({
       },
       props
     ),
-    !tooltip ? render : <TooltipTrigger {...(render === undefined ? {} : { render })} />
-  )
-
-  if (!tooltip) {
-    return comp
-  }
-
-  if (typeof tooltip === 'string') {
-    tooltip = {
-      children: tooltip
-    }
-  }
-
-  return (
-    <Tooltip disabled={state !== 'collapsed' || isMobile}>
-      {comp}
-      <TooltipContent side='right' align='center' {...tooltip} />
-    </Tooltip>
+    render
   )
 }
 

@@ -11,7 +11,6 @@ import {
   DropdownMenuTrigger
 } from '@altshelf/ui/components/dropdown-menu'
 import { Popover, PopoverContent, PopoverTrigger } from '@altshelf/ui/components/popover'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@altshelf/ui/components/tooltip'
 
 /**
  * How near the screen's edge a popup may come: 5px, as it was on Base UI, where UI SDK's own default is 8.
@@ -25,7 +24,6 @@ const OFFSET = 4
 /** Named, because a table of literals would give its empty row an `undefined` that the components refuse. */
 interface Margins {
   collisionPadding?: number
-  arrowPadding?: number
 }
 
 beforeEach(() => {
@@ -98,24 +96,4 @@ it('a submenu keeps 5px from the edge, above it and below, since it opens to the
   await userEvent.keyboard('{ArrowRight}')
 
   await waitFor(() => expect(room('dropdown-menu-sub-content')).toBe(`${SCREEN - 5 * 2}px`))
-})
-
-it.each<[string, Margins, number, number]>([
-  ['5px from the edge, and its arrow 5px from its corner', {}, 5, 5],
-  ['what it is told to, and so does its arrow', { collisionPadding: 20, arrowPadding: 12 }, 20, 12]
-])('a tooltip keeps %s', async (_margin, props, padding, arrow) => {
-  render(
-    <Tooltip delay={0}>
-      <TooltipTrigger>Settings</TooltipTrigger>
-      <TooltipContent side='bottom' {...props}>
-        words
-      </TooltipContent>
-    </Tooltip>
-  )
-
-  await userEvent.hover(screen.getByRole('button', { name: 'Settings' }))
-
-  await waitFor(() => expect(room('tooltip-content')).toBe(`${SCREEN - OFFSET - padding}px`))
-  const tooltip = document.querySelector<HTMLElement>('[data-slot="tooltip-content"]')
-  expect(tooltip?.style.getPropertyValue('--arrow-offset')).toBe(`${arrow}px`)
 })
