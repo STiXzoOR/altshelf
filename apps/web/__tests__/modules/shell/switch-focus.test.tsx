@@ -30,7 +30,7 @@ function Page() {
   useReturnedFocus()
   return (
     <SidebarProvider>
-      <StoreMenu label='Store' options={useStoreOptions()} />
+      <StoreMenu label='Store' options={useStoreOptions()} failed='Couldn’t load this.' />
       <Settings trigger={<SidebarSettingsRow label='Settings' />} />
       <StorePill />
     </SidebarProvider>
@@ -52,7 +52,6 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
-  Reflect.deleteProperty(Element.prototype, 'scrollIntoView')
   Reflect.deleteProperty(Element.prototype, 'checkVisibility')
 })
 
@@ -89,8 +88,7 @@ describe('the focus after a store switch', () => {
       )
     }
     // The page that comes starts at its top, and what was pressed stood under a list.
-    const shown = vi.fn<(this: Element, options?: boolean | ScrollIntoViewOptions) => void>()
-    Element.prototype.scrollIntoView = shown
+    const shown = vi.spyOn(Element.prototype, 'scrollIntoView')
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 2000, 100, 30))
     const first = render(<Apps left={[pal, every]} />)
     await user.click(screen.getByRole('button', { name: 'Switch to AltStore PAL' }))

@@ -23,7 +23,6 @@ catalog:
   '@playwright/test': 1.66.1
   # The service worker (redesign spec §7.4). The two move together: the first bundles the second into the worker.
   '@serwist/turbopack': 9.6.0
-  '@size-limit/file': 14.3.0
   '@storybook/addon-a11y': 11.1.0
   '@storybook/addon-docs': 11.1.0
   '@storybook/addon-themes': 11.1.0
@@ -98,7 +97,6 @@ catalog:
   shadcn: 4.24.1
   # Draws the launch screens and measures pictures in tests. The version Next brings, so there is one copy.
   sharp: 0.35.6
-  size-limit: 14.3.0
   storybook: 11.1.0
   tailwindcss: 4.3.5
   tinyglobby: 0.2.17

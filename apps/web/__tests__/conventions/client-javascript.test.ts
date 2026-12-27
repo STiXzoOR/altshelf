@@ -3,7 +3,7 @@ import { dirname, join, relative } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * What no reader should download. `pnpm size-limit` says that the JavaScript has grown and not why, and it needs a
+ * What no reader should download. `pnpm size:copies` says that the JavaScript has grown and not why, and it needs a
  * build. This follows the imports from every client module and names the file that brought a library in.
  *
  * - zod: the server parses every submission; the form's few rules are written out in `modules/submit/check.ts`.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { copiesOf, firstLoadsOf, tooManyCopies } from '../../scripts/client-size.ts'
+import { copiesOf, firstLoadsOf, startsWith, tooManyCopies, wholeChunksOf } from '../../scripts/client-size.ts'
 
 const CHROME = '[project]/apps/web/components/shell/hub-chrome.tsx'
 const ICON = '[project]/packages/ui/src/components/icon.tsx'
@@ -22,6 +22,7 @@ describe('the copies of a module among the client chunks', () => {
       part('/apps', chunk('a'), CHROME, 100),
       part('/games', chunk('a'), CHROME, 100),
       part('/games', chunk('b'), CHROME, 110),
+      part('/games', chunk('b'), LIBRARY, 20),
       part('/apps', chunk('a'), ICON, 40)
     ])
 
@@ -79,6 +80,36 @@ describe('the copies of a module among the client chunks', () => {
   })
 })
 
+/**
+ * The bundler sets the pieces of a large file beside it, and a browser that has some of them fetches the others in its
+ * place. Nobody is sent the file and its pieces.
+ */
+describe('a file and the pieces it was made of', () => {
+  const parts = [
+    part('/apps', chunk('whole'), CHROME, 100),
+    part('/apps', chunk('whole'), ICON, 40),
+    part('/apps', chunk('piece'), CHROME, 100),
+    part('/news', chunk('other'), ICON, 40),
+    part('/news', chunk('other'), LIBRARY, 40)
+  ]
+
+  it('counts as one: what is all in a larger file is a piece of it', () => {
+    expect(wholeChunksOf(parts).toSorted()).toEqual(['other.js', 'whole.js'])
+  })
+
+  it('keeps one of two files with the same modules', () => {
+    const twins = [part('/apps', chunk('a'), CHROME, 100), part('/news', chunk('b'), CHROME, 100)]
+
+    expect(wholeChunksOf(twins).toSorted()).toEqual(['a.js', 'b.js'])
+  })
+
+  it('is no copy of what is in it', () => {
+    expect(copiesOf(parts).map((copy) => [copy.module, copy.chunks])).toEqual([
+      ['packages/ui/src/components/icon.tsx', ['other.js', 'whole.js']]
+    ])
+  })
+})
+
 describe('the guard', () => {
   const inChunks = (module: string, count: number) =>
     Array.from({ length: count }, (_, index) => part('/apps', chunk(`c${index}`), module, 1500))
@@ -104,6 +135,14 @@ describe('the guard', () => {
 })
 
 describe('the first load of a route', () => {
+  it('is in its manifest, where a file with pieces is a list that begins with the file', () => {
+    const one = '/_next/static/chunks/one.js'
+    const two = ['/_next/static/chunks/two.js', ['static/chunks/two-a.js', 'static/chunks/two-b.js'], [7, 8]]
+    const manifest = { clientModules: { a: { chunks: [one, two] }, b: { chunks: [one] } } }
+
+    expect(startsWith(manifest)).toEqual(['.next/static/chunks/one.js', '.next/static/chunks/two.js'])
+  })
+
   it('is what its chunks weigh, each once, without the styles', () => {
     const weights: Record<string, number> = { '.next/a.js': 1000, '.next/b.js': 500 }
     const stats = [

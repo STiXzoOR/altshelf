@@ -21,6 +21,7 @@ const meta: Meta<typeof StoreMenu> = {
   args: {
     label: 'Store',
     connective: 'for',
+    failed: 'Couldn’t load this. Check your connection.',
     options: [
       { value: 'all', label: 'Every store', inPhrase: 'every store', icon: Layers01Icon },
       { value: 'pal', label: 'AltStore PAL', icon: Store01Icon },

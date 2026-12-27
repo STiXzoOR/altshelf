@@ -24,6 +24,9 @@ because a value nobody writes is a value nobody is tempted to read. ADR 0032 car
 is 256px — close enough to look right, wrong enough to fail parity. `SIDEBAR_WIDTH_MOBILE` and `SIDEBAR_WIDTH_ICON` are
 untouched.
 
+A row has no `tooltip`. The registry's says a row's name while the sidebar is collapsed to its icons, which this one
+never is, and every page carried the code for it (2026-12-27).
+
 The registry's shortcut, Ctrl or Cmd and B, is gone with its listener: the sidebar here never collapses, and the
 listener took the browser's own shortcut away on every page (Firefox opens its bookmarks with it).
 

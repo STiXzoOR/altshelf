@@ -112,7 +112,7 @@ Everything in `CLAUDE.md` binds this work. The ones a designer is most likely to
   Chromium and WebKit.
 - `docs/patterns/storefront-review.md`: every storefront component is reviewed at all three sizes and in both schemes.
 - iOS Safari is the primary browser. Anything that only works in Chromium is an enhancement, never the design.
-- Performance budgets stay: `pnpm size-limit` and the Lighthouse budgets of milestone 5's acceptance.
+- Performance budgets stay: `pnpm size:copies` and the Lighthouse budgets of milestone 5's acceptance.
 - No absolute local path, home directory or machine name in anything committed.
 - Convention tests in `apps/web/__tests__/conventions/` pin today's design system. `stylesheet.test.ts` pins:
   - the exact list of `@utility` names;

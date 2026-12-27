@@ -44,7 +44,6 @@ committed file is a leak.
 | `toast`         | on UI SDK (ADR 0049) and not Base UI; a capsule of thick glass at the top of the screen; `ToastProvider` is the region alone                                                                 |
 | `toggle-group`  | on UI SDK (ADR 0049)                                                                                                                                                                         |
 | `toggle`        | on UI SDK (ADR 0049); the focus ring                                                                                                                                                         |
-| `tooltip`       | on UI SDK (ADR 0049); no portal, positioner or provider; rendered into the body                                                                                                              |
 
 ## The focus ring
 
