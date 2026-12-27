@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 import { DEVICE_CLASSES, type DeviceScreen } from './support/device-classes'
 import { deviceQueries } from './support/stylesheet'
 
@@ -14,6 +14,17 @@ const SCHEMES = ['light', 'dark'] as const
 const SIDEBAR = '[data-slot="storefront-sidebar"]'
 const PHONE_BAR = '[data-slot="tab-bar"][data-placement="bottom"]'
 const TABLET_BAR = '[data-slot="tab-bar"][data-placement="top"]'
+
+/**
+ * The tab bar that stays. The layout's takes the place of the page's once the page is idle, and what is found in the first
+ * and measured then may be gone in between.
+ */
+async function lastingBar(page: Page, bar: string = PHONE_BAR): Promise<Locator> {
+  const lasting = page.locator(`${bar}:not([data-slot$="-chrome"] *)`)
+  await lasting.waitFor()
+
+  return lasting
+}
 const CHROMES = { phone: PHONE_BAR, tablet: TABLET_BAR, desktop: SIDEBAR }
 const DRAWER = '[data-slot="drawer-popup"]'
 const DIALOG = '[data-slot="dialog-content"]'
@@ -80,14 +91,14 @@ for (const screen of DEVICE_CLASSES) {
 
       const title = await page.getByRole('heading', { level: 1 }).boundingBox()
       if (screen.is === 'tablet') {
-        const bar = await page.locator(TABLET_BAR).boundingBox()
+        const bar = await (await lastingBar(page, TABLET_BAR)).boundingBox()
         expect(title!.y).toBeGreaterThanOrEqual(bar!.y + bar!.height)
       }
       expect(title!.y).toBeGreaterThanOrEqual(0)
 
       if (screen.is === 'phone') {
         await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-        const bar = await page.locator(PHONE_BAR).boundingBox()
+        const bar = await (await lastingBar(page)).boundingBox()
         const last = await page
           .locator('main > :last-child')
           .evaluate((element) => element.getBoundingClientRect().bottom)
@@ -106,8 +117,7 @@ test.describe('on a 320px phone', () => {
 
   test('the tab bar and the store switcher fit German at 320 px', async ({ page }) => {
     await page.goto('/de')
-    const bar = page.locator(PHONE_BAR)
-    await expect(bar).toBeVisible()
+    const bar = await lastingBar(page)
 
     const labels = await bar.locator('[data-slot="tab-bar-tab"]').evaluateAll((tabs) =>
       tabs.map((tab) => {
@@ -147,6 +157,7 @@ test.describe('in the other languages, on a 320px phone', () => {
   for (const language of ['el', 'es', 'fr', 'pt-BR']) {
     test(`the tab bar and the title fit in ${language}`, async ({ page }) => {
       await page.goto(`/${language}`)
+      await lastingBar(page)
       const words = await page.locator(`${PHONE_BAR} [data-slot="tab-bar-label"], main h1`).evaluateAll((elements) =>
         elements.map((element) => {
           const range = document.createRange()
@@ -209,15 +220,13 @@ test.describe('with much larger text', () => {
 
   test('the tab bar keeps its size and its words, and the page still clears it', async ({ page }) => {
     await page.goto('/de')
-    const bar = page.locator(PHONE_BAR)
-    // The layout's bar takes the place of the page's once the page is idle, and one that has just gone has no box.
-    await expect.poll(() => bar.boundingBox()).not.toBeNull()
+    const bar = await lastingBar(page)
     const before = await bar.boundingBox()
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '28px'
     })
 
-    await expect.poll(() => bar.boundingBox()).toEqual(before)
+    expect(await bar.boundingBox()).toEqual(before)
     const fits = await bar.locator('[data-slot="tab-bar-tab"]').evaluateAll((tabs) =>
       tabs.map((tab) => {
         const words = document.createRange()
@@ -236,7 +245,7 @@ test.describe('with much larger text', () => {
 test('nothing the tab bar paints is cut by the foot of the screen', async ({ page }) => {
   await settle(page, 390)
   await page.goto('/')
-  const bar = page.locator(PHONE_BAR)
+  const bar = await lastingBar(page)
   const room = await bar.evaluate((nav) => window.innerHeight - nav.getBoundingClientRect().bottom)
 
   for (const slot of ['tab-bar-tabs', 'tab-bar-search']) {
