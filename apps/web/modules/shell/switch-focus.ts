@@ -85,8 +85,7 @@ function returnFocus(): void {
 /**
  * Puts the reader back on the page a store switch brings. For the chrome, which every page has one of.
  *
- * In its first frame and not at once: a phone learns its width after it mounts, and a responsive dialog's trigger is made
- * again when it does.
+ * In its first frame and not at once: a phone learns its width after it mounts, and draws what only a phone has then.
  */
 export function useReturnedFocus(): void {
   React.useEffect(() => {

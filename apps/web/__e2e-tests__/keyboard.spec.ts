@@ -34,12 +34,19 @@ const zoomIn = (page: Page, scale: number) =>
     viewport.dispatchEvent(new Event('resize'))
   }, scale)
 
-/** Where it stands, to the pixel, once two looks a tenth of a second apart agree. */
+/** Where it stands, to the pixel, once nothing moves it and two looks a tenth of a second apart agree. */
 async function restingBox(element: Locator) {
   const look = () =>
-    element.evaluate((node) => {
+    element.evaluate(async (node) => {
+      // A busy machine can go a tenth of a second without a frame, and what is about to move then looks at rest.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const surface = node.closest('[role="dialog"]') ?? node
       const rect = node.getBoundingClientRect()
       return {
+        // By the clock: a sheet also has one that goes with its scrolling, and that one is never over.
+        isMoving: surface
+          .getAnimations()
+          .some((animation) => animation.playState === 'running' && animation.timeline === document.timeline),
         top: Math.round(rect.top),
         bottom: Math.round(rect.bottom),
         left: Math.round(rect.left),
@@ -52,7 +59,7 @@ async function restingBox(element: Locator) {
     // Apart at the first try too: what has just been told to move has not begun to.
     await element.page().waitForTimeout(100)
     box = await look()
-    expect(box).toEqual(before)
+    expect(box).toEqual({ ...before, isMoving: false })
   }).toPass({ intervals: [0] })
   return box
 }

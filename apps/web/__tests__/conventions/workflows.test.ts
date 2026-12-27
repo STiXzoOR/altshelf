@@ -420,6 +420,23 @@ esac
     }
   })
 
+  it('lets the build see the file, which Turborepo hides unless it is told of it', () => {
+    // From the first end-to-end run until 2026-12-27 the site under test was built with no catalogue, and said nothing.
+    const turbo: { tasks: Record<string, { env?: string[] }> } = JSON.parse(
+      readFileSync(join(root, 'turbo.json'), 'utf8').replaceAll(/^\s*\/\/.*$/gm, '')
+    )
+    expect(turbo.tasks['@altshelf/web#build']?.env).toContain('ALTSHELF_SNAPSHOT')
+  })
+
+  it('looks at the machine before a browser test does, in every browser', () => {
+    // GitHub's Macs are set to less transparency, and a hundred tests of the glass took twenty minutes to say so.
+    const job = jobs().find(([name]) => name === 'e2e.yml playwright')?.[1]
+    const runs = job?.steps.map((step) => step.run ?? '') ?? []
+    const look = runs.findIndex((run) => run.includes('check-machine.ts "$BROWSER"'))
+    expect(look).toBeGreaterThan(0)
+    expect(look).toBeLessThan(runs.findIndex((run) => run.startsWith('pnpm e2e --project="$BROWSER"')))
+  })
+
   it('starts the health report once the run it judges has published, and never by the clock', () => {
     // By the clock it reported yesterday's snapshot whenever GitHub started the index run late.
     expect(Object.keys(workflow('health.yml').on as object).toSorted()).toEqual(['workflow_call', 'workflow_dispatch'])

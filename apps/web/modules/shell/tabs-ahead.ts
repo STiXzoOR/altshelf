@@ -43,10 +43,18 @@ export function useTabsAhead(): void {
   const pathname = usePathname()
   // A desktop has a sidebar in place of the bar, whose links are the router's own to fetch.
   const hasBar = useDeviceClass() !== 'desktop'
+  const last = React.useRef<string>(undefined)
 
   React.useEffect(() => {
+    const left = last.current
+    last.current = pathname
     if (!hasBar || savesData()) {
       return undefined
+    }
+    // The router still has the page that was left, and forgets that it may use it unless it is asked for: a tap back would
+    // fetch it anew. In its turn below that came too late on a slow phone. It asks the network for nothing.
+    if (left !== undefined && left !== pathname && IN_TURN.includes(left)) {
+      router.prefetch(left, { kind: 'full' })
     }
     // Anew at every page: the router fetches nothing of the one it is at, and answers from what it has for the others.
     let stop = () => {}

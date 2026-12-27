@@ -2,7 +2,8 @@ import * as React from 'react'
 import { Layers01Icon, News01Icon } from '@hugeicons/core-free-icons'
 import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { LastingTabBar, PageTabBar } from '@/modules/shell/lasting-tab-bar'
+import { SidebarPanel } from '@/components/storefront/sidebar-panel'
+import { LastingTabBar, PageTabBar, useHoldBar } from '@/modules/shell/lasting-tab-bar'
 import { render, renderOnServer } from '../../helpers/render'
 
 interface PageProps {
@@ -26,6 +27,25 @@ function Page(props: PageProps) {
   )
 }
 
+/** An iPad's page, whose bar has the sidebar's button. */
+function PadPage() {
+  return (
+    <main>
+      <PageTabBar
+        placement='top'
+        label='Tabs'
+        tabs={[{ href: '/', label: 'Today', icon: News01Icon, current: true }]}
+        search={{ href: '/search', label: 'Search', current: false }}
+        sidebarToggle={
+          <SidebarPanel label='Sidebar' toggleLabel='Show sidebar' closeLabel='Close' onInUse={useHoldBar()}>
+            <a href='/guide'>Guide</a>
+          </SidebarPanel>
+        }
+      />
+    </main>
+  )
+}
+
 /** The router: another page is another tree under the same layout. */
 const siteAt = (current: '/' | '/apps') => (
   <LastingTabBar>
@@ -39,6 +59,8 @@ const idle = () => {
     vi.advanceTimersByTime(2000)
   })
 }
+/** The same, and what a panel waits for on its way out. */
+const settle = () => act(() => vi.advanceTimersByTimeAsync(2000))
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -107,6 +129,56 @@ describe('the tab bar that outlives the page', () => {
     fireEvent.click(own)
     idle()
     expect(screen.getByRole('navigation')).not.toBe(own)
+  })
+
+  it('does not change hands while its sidebar is open, which would close on the reader', async () => {
+    render(
+      <LastingTabBar>
+        <PadPage />
+      </LastingTabBar>,
+      { device: 'tablet' }
+    )
+    const own = screen.getByRole('navigation')
+    fireEvent.click(screen.getByRole('button', { name: 'Show sidebar' }))
+    idle()
+    expect(screen.getByRole('dialog', { name: 'Sidebar' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await settle()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await settle()
+    expect(own).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Show sidebar' })).toHaveFocus()
+  })
+
+  it('is free again when the page goes with its sidebar open', () => {
+    const view = render(
+      <LastingTabBar>
+        <PadPage key='one' />
+      </LastingTabBar>,
+      { device: 'tablet' }
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Show sidebar' }))
+    view.rerender(
+      <LastingTabBar>
+        <PadPage key='two' />
+      </LastingTabBar>
+    )
+    const own = screen.getByRole('navigation')
+    idle()
+
+    expect(own).not.toBeInTheDocument()
+    expect(screen.getByRole('main')).not.toContainElement(screen.getByRole('navigation'))
+  })
+
+  it('takes the focus along, for a reader at a keyboard', () => {
+    render(siteAt('/'), { device: 'phone' })
+    const own = screen.getByRole('link', { name: 'Apps' })
+    act(() => own.focus())
+    idle()
+
+    expect(own).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Apps' })).toHaveFocus()
   })
 
   it('is the page’s own where no layout keeps one', () => {

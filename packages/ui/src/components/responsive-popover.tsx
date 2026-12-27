@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { matchesSheet } from '@ui-sdk/core'
 import {
   createPopoverController,
   Popover as PopoverPrimitive,
@@ -14,7 +15,7 @@ export { createPopoverController }
 
 /**
  * One panel, two shells: a popover beside what opened it, and on a phone a sheet at its foot. Underneath it is one UI SDK
- * popover, told how to present itself, so the caller writes one tree and never branches.
+ * popover, which presents itself as either, so the caller writes one tree and never branches.
  *
  * A page with a hundred rows has one of these. Its rows are triggers that share a `controller`, each with a `payload`, and
  * the content is written from the payload:
@@ -71,10 +72,12 @@ export function ResponsivePopover(props: ResponsivePopoverProps) {
         <PopoverPrimitive
           container={body ?? null}
           {...options}
-          presentation={isSheet ? 'sheet' : 'popover'}
+          // UI SDK's `auto` is a touch screen up to 640 wide. What else is a phone here, on its side above all, is told so.
+          presentation={isSheet ? 'sheet' : 'auto'}
           onOpenChange={(open) => {
             if (open) {
-              setOpenedAsSheet(isSheet)
+              // As UI SDK decides it, in the same press.
+              setOpenedAsSheet(isSheet || matchesSheet())
             }
             onOpenChange?.(open)
           }}

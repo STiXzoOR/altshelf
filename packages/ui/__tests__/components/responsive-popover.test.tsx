@@ -130,6 +130,21 @@ describe('its shell', () => {
     expect(document.querySelector('[data-slot="drawer-popup"]')).toBeNull()
   })
 
+  it('is the same shell inside and out where a phone taps before React has the whole page', async () => {
+    stubScreen({ ...PHONE, hasTouch: true })
+    render(
+      <ResponsivePopover isAsServed>
+        <ResponsivePopoverTrigger>Get</ResponsivePopoverTrigger>
+        <ResponsivePopoverContent closeLabel='Schließen'>{words}</ResponsivePopoverContent>
+      </ResponsivePopover>
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Get' }))
+    const popup = await screen.findByRole('dialog', { name: 'Choose a store' })
+
+    expect(popup).toHaveAttribute('data-presentation', 'sheet')
+    expect(popup).toHaveAttribute('data-slot', 'drawer-popup')
+  })
+
   it('is as wide as a phone as a sheet, whatever width the popover is given', async () => {
     stubScreen(PHONE)
     render(

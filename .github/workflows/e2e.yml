@@ -10,9 +10,15 @@ permissions:
   contents: read
 jobs:
   playwright:
-    runs-on: ubuntu-latest
+    # The site is made for Apple's devices, and Linux has neither their font nor scrollbars that take no room: titles broke
+    # there that break on no iPhone. A Mac is free for a public repository, and ten times the minutes for a private one.
+    runs-on: macos-26
+    strategy:
+      fail-fast: false
+      matrix: { browser: [chromium, webkit] }
     env:
       CI: true
+      BROWSER: ${{ matrix.browser }}
       # The end-to-end run builds its own snapshot; the site reads it from here (ADR 0044).
       ALTSHELF_SNAPSHOT: ${{ github.workspace }}/catalogue.db
       # The build validates secrets a deployment has; CI has none of the GitHub App's and must not carry a dummy
@@ -24,11 +30,20 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version-file: .node-version, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @altshelf/web exec playwright install --with-deps chromium webkit
+      # GitHub's Macs are set to show no transparency and no motion, and scrollbars at all times. The site does as such a
+      # reader asks, and then has no glass to look at.
+      - name: A Mac as it comes out of the box
+        run: |
+          defaults write com.apple.universalaccess reduceTransparency -bool false
+          defaults write com.apple.universalaccess reduceMotion -bool false
+          defaults write -g AppleShowScrollBars -string WhenScrolling
+      - run: pnpm --filter @altshelf/web exec playwright install "$BROWSER"
+      - run: pnpm --filter @altshelf/web exec node __e2e-tests__/support/check-machine.ts "$BROWSER"
       - run: pnpm --filter @altshelf/db db:seed-e2e
       - run: pnpm turbo run build --filter=@altshelf/web
       - run: pnpm --filter @altshelf/web test:stories
-      - run: pnpm e2e
+        if: matrix.browser == 'chromium'
+      - run: pnpm e2e --project="$BROWSER"
       - uses: actions/upload-artifact@v6
         if: always()
-        with: { name: playwright-report, path: test-artifacts/web, if-no-files-found: ignore }
+        with: { name: 'playwright-report-${{ matrix.browser }}', path: test-artifacts/web, if-no-files-found: ignore }

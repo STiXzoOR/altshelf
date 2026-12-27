@@ -25,7 +25,9 @@
     },
     "@altshelf/web#build": {
       "dependsOn": ["^build"],
-      "env": ["ALTSHELF_DEPLOYMENT_ID", "NEXT_PUBLIC_SITE_URL"],
+      // Turborepo hides a variable that is not named here, and a build that cannot find its catalogue makes a sitemap with
+      // no apps in it and says nothing.
+      "env": ["ALTSHELF_DEPLOYMENT_ID", "ALTSHELF_SNAPSHOT", "NEXT_PUBLIC_SITE_URL"],
       // public/design.md is written by prebuild from the root DESIGN.md; it is generated, not committed.
       "outputs": [
         "public/design.md",

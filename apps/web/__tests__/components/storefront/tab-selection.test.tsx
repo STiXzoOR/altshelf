@@ -1,3 +1,4 @@
+import type * as React from 'react'
 import type { RenderResult } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { stubScreen } from '@altshelf/vitest-config/match-media'
@@ -12,12 +13,14 @@ const moves: (Keyframe[] | PropertyIndexedKeyframes | null)[] = []
 
 interface BarProps {
   current: string | undefined
+  /** In the page and not drawn, as the bar of a page that has been left is. */
+  isLeft?: boolean
 }
 
 /** The bar of a page inside this tab. Nothing is current on Search, which is beside the tabs. */
 function Bar(props: BarProps) {
   return (
-    <ul data-slot='tab-bar-tabs'>
+    <ul data-slot='tab-bar-tabs' hidden={props.isLeft === true}>
       {Object.keys(LEFT).map((href) => (
         <li key={href}>
           <a href={href}>{href === props.current ? <TabSelection /> : null}</a>
@@ -46,7 +49,9 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     return new DOMRect(LEFT[this.closest('li')?.querySelector('a')?.getAttribute('href') ?? '/'] ?? 0, 0, 80, 54)
   })
-  vi.spyOn(HTMLElement.prototype, 'getClientRects').mockReturnValue([new DOMRect()] as unknown as DOMRectList)
+  vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(function (this: HTMLElement) {
+    return (this.closest('[hidden]') === null ? [new DOMRect()] : []) as unknown as DOMRectList
+  })
   vi.spyOn(HTMLElement.prototype, 'animate').mockImplementation((frames) => {
     moves.push(frames)
     return new EventTarget() as Animation
@@ -75,6 +80,22 @@ describe('the fill behind the current tab', () => {
     goTo('/games')
 
     expect(moves).toEqual([])
+  })
+
+  it('slides once for a press that came before the layout had the bar, whose page then brings a bar of its own', () => {
+    const page = (first: React.ReactNode, second?: React.ReactNode) => (
+      <>
+        <div key='first'>{first}</div>
+        <div key='second'>{second}</div>
+      </>
+    )
+    const site = render(page(<Bar current='/' />), { device: 'phone' })
+    site.rerender(page(<Bar current='/games' />))
+    // The bar that is left says its own page again, out of sight, and the next one is there with Games lit.
+    site.rerender(page(<Bar current='/' isLeft />))
+    site.rerender(page(null, <Bar current='/games' />))
+
+    expect(moves).toEqual([{ translate: ['-160px', '0px'] }])
   })
 
   it('is at its place at once for a reader who asked for less motion', () => {

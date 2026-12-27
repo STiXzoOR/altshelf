@@ -36,3 +36,8 @@ in UI SDK and 102 KB in Base UI. The user was given both facts on 2026-12-23 and
   keep that to one package.
 - UI SDK drives a sheet with `translate` and leaves a bottom margin out of its resting place, so a floating sheet is
   lifted with `transform`.
+
+Amended 2026-12-27: UI SDK chooses. A dialog and a popover are given `presentation='auto'`, which is a sheet on a touch
+screen up to 640 pixels wide, decided as it opens and kept until it has closed. What else is a phone here (redesign
+§4.1), an iPhone on its side above all, is told `sheet`, because the pages are laid out for a phone there too. `auto` is
+also what lets UI SDK fetch the sheet's code before the first tap.

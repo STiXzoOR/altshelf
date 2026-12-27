@@ -16,10 +16,10 @@ import * as React from 'react'
 const SLIDE = { duration: 380, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }
 
 /**
- * Which place in the bar the fill has just left. Known within one change alone, which is when one fill goes and another
- * comes: after Search, which lights no tab, there is nothing to slide from.
+ * The fill that is on the screen, and its place in the bar. A page that is left brings its bar back to its own tab, out of
+ * sight, and what that bar says is no place to slide from. After Search, which lights no tab, there is none either.
  */
-let left: number | undefined
+let shown: { fill: HTMLElement; place: number } | undefined
 
 const isStill = (): boolean => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -32,22 +32,25 @@ export function TabSelection() {
   React.useLayoutEffect(() => {
     const fill = fillRef.current
     const tab = fill?.closest('li')
-    if (fill === null || tab === null || tab === undefined) {
+    if (fill === null || tab === null || tab === undefined || !isDrawn(fill)) {
       return undefined
     }
     const tabs = [...(tab.parentElement?.children ?? [])]
     const place = tabs.indexOf(tab)
-    const from = left === undefined || left === place ? undefined : tabs[left]
+    const from = shown === undefined || shown.place === place ? undefined : tabs[shown.place]
+    shown = { fill, place }
 
-    if (from !== undefined && !isStill() && isDrawn(fill)) {
+    if (from !== undefined && !isStill()) {
       const distance = from.getBoundingClientRect().left - tab.getBoundingClientRect().left
       fill.animate({ translate: [`${distance}px`, '0px'] }, SLIDE)
     }
 
     return () => {
-      left = place
+      // Unless another has taken its place within the same change.
       queueMicrotask(() => {
-        left = undefined
+        if (shown?.fill === fill) {
+          shown = undefined
+        }
       })
     }
   }, [])
