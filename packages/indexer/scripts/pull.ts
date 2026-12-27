@@ -4,9 +4,8 @@
  * A build downloads the catalogue rather than reading a database, and so does a clone: `pnpm snapshot:pull` is a
  * minute between checking out this repository and having a site with every source in it.
  *
- * A token is required while this repository is private — a release asset on a private repository answers 404 to an
- * anonymous request, which is what a build without `GH_TOKEN` sees. `gh auth token` provides one locally; Actions
- * has `github.token`; a deployment needs one in its environment until the repository is public.
+ * It needs no token, because the repository is public. GitHub answers an address without one sixty times an hour, which
+ * is enough for a person and may not be for a build that shares its address with others, so one that is there is used.
  */
 import { writeFileSync } from 'node:fs'
 import { isAbsolute } from 'node:path'

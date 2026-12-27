@@ -38,29 +38,33 @@ jobs:
           echo "slugs=${slugs}" >> "$GITHUB_OUTPUT"
           echo "Changed sources: ${slugs:-none}"
 
+      # The slugs are file names out of the pull request, so the script gets them as a variable and never as its own text.
       - name: Lint the registry
         id: lint
         continue-on-error: true
-        run: |
-          set -uo pipefail
-          {
-            echo 'summary<<REGISTRY_LINT_EOF'
-            if [ -n '${{ steps.changed.outputs.slugs }}' ]; then
-              pnpm registry:lint --fetch --only '${{ steps.changed.outputs.slugs }}'
-            else
-              pnpm registry:lint
-            fi
-            echo 'REGISTRY_LINT_EOF'
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Comment the summary on the pull request
-        uses: actions/github-script@v9
         env:
-          SUMMARY: ${{ steps.lint.outputs.summary }}
+          SLUGS: ${{ steps.changed.outputs.slugs }}
+        run: |
+          # A finding ends the lint with an error, and what it found has to be written down all the same.
+          set +e
+          if [ -n "$SLUGS" ]; then
+            pnpm registry:lint --fetch --only "$SLUGS" > "$RUNNER_TEMP/registry.md"
+          else
+            pnpm registry:lint > "$RUNNER_TEMP/registry.md"
+          fi
+          status=$?
+          cat "$RUNNER_TEMP/registry.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+
+      # A pull request from a copy of the repository has a token that cannot comment. Its findings are in the summary.
+      - name: Comment the summary on the pull request
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/github-script@v9
         with:
           script: |
             const marker = '<!-- registry-lint -->'
-            const body = `${marker}\n### Registry\n\n${process.env.SUMMARY}`
+            const summary = require('node:fs').readFileSync(`${process.env.RUNNER_TEMP}/registry.md`, 'utf8')
+            const body = `${marker}\n### Registry\n\n${summary}`
             const { owner, repo } = context.repo
             const issue_number = context.issue.number
             const existing = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number })
@@ -68,8 +72,8 @@ jobs:
             if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body })
             else await github.rest.issues.createComment({ owner, repo, issue_number, body })
 
-      # The comment is posted either way. The job fails only on a malformed entry, never because a third party's
-      # server happened to be down — that is a warning in the comment and the health issue's problem.
+      # The findings are written down either way. The job fails only on a malformed entry, never because a third party's
+      # server happened to be down — that is a warning and the health issue's problem.
       - name: Fail when the lint found something that must be fixed
         if: steps.lint.outcome != 'success'
         run: exit 1

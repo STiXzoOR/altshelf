@@ -17,8 +17,8 @@ component to look at.
 
 `packages/ui/.shadcn-baseline.json` records the project and preset state the components were installed under;
 `pnpm ui:baseline` refreshes it. It is a generated file and must not contain absolute local paths — the refresh script
-strips the `resolvedPaths` block for exactly that reason, because this repository is destined to be public and a home
-directory in a committed file is a leak.
+strips the `resolvedPaths` block for exactly that reason, because this repository is public and a home directory in a
+committed file is a leak.
 
 ## The ledger
 

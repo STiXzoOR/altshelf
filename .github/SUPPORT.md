@@ -2,7 +2,7 @@
 
 ## Questions about AltShelf
 
-Open a discussion, or an issue using one of the forms if you have found a bug or want to propose something.
+Open an issue with one of the forms, whether you have found a bug or want to propose something.
 
 ## Adding or reporting a source
 

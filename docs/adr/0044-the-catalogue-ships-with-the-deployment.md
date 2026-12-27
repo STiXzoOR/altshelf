@@ -104,6 +104,8 @@ While this repository is private the snapshot's release is private with it, so a
 environment to download one — verified on 2026-09-08: an anonymous request for the asset answers 404, an authenticated
 one returns the file. When the repository becomes public that requirement goes away on its own.
 
+Amended 2026-12-27: it is public, and `pnpm snapshot:pull` needs no token. A build still uses the one it has.
+
 Feed size is now a deployment concern. Thirteen megabytes is nothing against Vercel's 250 MB function limit, but a
 catalogue ten times this size would need the snapshot split per route or moved behind a query service. The number is
 recorded here so the next person knows what was measured rather than guessed.

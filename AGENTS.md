@@ -49,7 +49,7 @@ already be chosen.
 - Fetching a third-party feed from the browser, or anywhere but the indexer's fetcher.
 - Hand-editing the token frontmatter of `DESIGN.md` instead of running `pnpm design:sync`.
 - Putting a bundle identifier, a file name, a hash or a build number on screen.
-- Committing an absolute local path, a home directory or a machine name. This repository is destined to be public.
+- Committing an absolute local path, a home directory or a machine name. This repository is public.
 
 ## Commands
 

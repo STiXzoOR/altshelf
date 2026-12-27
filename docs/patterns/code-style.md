@@ -334,7 +334,7 @@ Each of these is caught by lint, types, a conventions test or review.
 - **An anonymous `{ … }` in a parameter or return type.** See §4.
 - **A brace-less `if`, `else`, `for` or `while`.** See §6.
 - **A bundle identifier, file name, hash or build number on screen.** Nothing technical is shown to a visitor.
-- **An absolute local path, a home directory or a machine name in a commit.** This repository is destined to be public.
+- **An absolute local path, a home directory or a machine name in a commit.** This repository is public.
 
 ## 12. Types are checked by `tsrs`
 

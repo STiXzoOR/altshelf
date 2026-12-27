@@ -18,10 +18,6 @@ jobs:
     env:
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
       TURBO_TEAM: ${{ vars.TURBO_TEAM }}
-      # The hub's pages read the catalogue, and with Cache Components a `use cache` read is filled at build —
-      # inside a `Suspense` boundary as much as outside one. A deployment builds with a database configured, so a
-      # build without one is not a cheaper build, it is a different one that fails on the first hub page. This is
-      # the same container `e2e.yml` uses, for the same reason.
       # The catalogue is a file the tests create for themselves (ADR 0044); there is no database to reach.
       # The build validates secrets a deployment has; CI has none of the GitHub App's and must not carry a dummy
       # private key.
@@ -35,7 +31,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint:check
       - run: pnpm format:check
-      # The real migrations, so the build reads the schema a deployment reads rather than a hand-written stand-in.
       - run: pnpm turbo run typecheck test build build-storybook
       - run: pnpm exec knip
       # §8.1 requires registry drift to be reported on any pull request that touches the vendored components.
@@ -82,7 +77,9 @@ jobs:
           fi
           exit "$status"
       - name: Comment the token changes on the pull request
-        if: github.event_name == 'pull_request' && steps.design-diff.outputs.report != ''
+        # A pull request from a copy of the repository has a token that cannot comment.
+        if: >-
+          steps.design-diff.outputs.report != '' && github.event.pull_request.head.repo.full_name == github.repository
         uses: actions/github-script@v9
         env:
           REPORT: ${{ steps.design-diff.outputs.report }}
