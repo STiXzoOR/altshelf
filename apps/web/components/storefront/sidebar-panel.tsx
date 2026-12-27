@@ -25,6 +25,8 @@ interface SidebarPanelProps {
   toggleLabel: string
   /** The word of its Close. */
   closeLabel: string
+  /** Hears whether the panel is in the page, from its opening until it has left. */
+  onInUse?: ((isInUse: boolean) => void) | undefined
   /** The sidebar, in its `panel` variant. Mounted only while the panel is open. */
   children: React.ReactNode
 }
@@ -40,14 +42,30 @@ const PANEL = cn(
 
 export function SidebarPanel(props: SidebarPanelProps) {
   const [open, setOpen] = React.useState(false)
+  // To the end of its way out.
+  const [isThere, setIsThere] = React.useState(false)
   const pathname = usePathname()
+  const onInUse = props.onInUse
+
+  if (open && !isThere) {
+    setIsThere(true)
+  }
 
   React.useEffect(() => {
     setOpen(false)
   }, [pathname])
 
+  React.useLayoutEffect(() => {
+    if (!isThere) {
+      return undefined
+    }
+    onInUse?.(true)
+
+    return () => onInUse?.(false)
+  }, [isThere, onInUse])
+
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
+    <Sheet open={open} onOpenChange={setOpen} onOpenChangeComplete={setIsThere}>
       <SheetTrigger
         data-slot='sidebar-panel-toggle'
         aria-label={props.toggleLabel}

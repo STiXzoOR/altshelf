@@ -420,6 +420,14 @@ esac
     }
   })
 
+  it('lets the build see the file, which Turborepo hides unless it is told of it', () => {
+    // From the first end-to-end run until 2026-12-27 the site under test was built with no catalogue, and said nothing.
+    const turbo: { tasks: Record<string, { env?: string[] }> } = JSON.parse(
+      readFileSync(join(root, 'turbo.json'), 'utf8').replaceAll(/^\s*\/\/.*$/gm, '')
+    )
+    expect(turbo.tasks['@altshelf/web#build']?.env).toContain('ALTSHELF_SNAPSHOT')
+  })
+
   it('starts the health report once the run it judges has published, and never by the clock', () => {
     // By the clock it reported yesterday's snapshot whenever GitHub started the index run late.
     expect(Object.keys(workflow('health.yml').on as object).toSorted()).toEqual(['workflow_call', 'workflow_dispatch'])

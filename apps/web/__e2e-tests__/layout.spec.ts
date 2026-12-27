@@ -357,6 +357,10 @@ for (const width of [1180, 1440, 1920, 2560]) {
       const strips = await page.getByRole('main').evaluate((main) => {
         const room = main.getBoundingClientRect()
         const isShort = (box: DOMRect): boolean => box.left > room.left + 1 || box.right < room.right - 1
+        // `100vw` counts a scrollbar that takes its own room, as on Linux and Windows: on a wide screen a shelf then goes
+        // half of it past the page on either side, where the body clips it and nothing of a card is.
+        const spill = (window.innerWidth - document.documentElement.clientWidth) / 2
+        const off = (by: number): number => (Math.abs(by) <= spill + 0.5 ? 0 : Math.round(by))
 
         return [...main.querySelectorAll('[data-slot="shelf-list"]')].map((strip) => {
           const clips: Element[] = []
@@ -372,8 +376,8 @@ for (const width of [1180, 1440, 1920, 2560]) {
           const box = strip.getBoundingClientRect()
 
           return {
-            left: Math.round(box.left - room.left),
-            right: Math.round(box.right - room.right),
+            left: off(box.left - room.left),
+            right: off(box.right - room.right),
             clips: clips.length
           }
         })
@@ -484,11 +488,13 @@ test.describe('above the page, on a phone', () => {
   })
 
   test('the colour follows a reader from page to page, and stays with none of them', async ({ page }) => {
+    // A tab that was left stays in the page with its colour switched off (`page-top.tsx`).
+    const colour = page.locator('style[data-slot="page-top"]:not([media="not all"])')
     await page.goto('/games')
-    await expect(page.locator('style[data-slot="page-top"]')).toHaveCount(1)
+    await expect(colour).toHaveCount(1)
     await page.locator(PHONE_BAR).getByRole('link', { name: 'Sources' }).tap()
     await expect(page).toHaveURL(/\/sources$/)
 
-    await expect(page.locator('style[data-slot="page-top"]')).toHaveCount(0)
+    await expect(colour).toHaveCount(0)
   })
 })

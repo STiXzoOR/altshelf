@@ -56,7 +56,9 @@ test('Add opens and closes on a phone', async ({ page }) => {
     .poll(() =>
       sheet.evaluate((element) => {
         const box = element.getBoundingClientRect()
-        return [box.left, window.innerWidth - box.right, window.innerHeight - box.bottom].map(Math.round)
+        // Beside a scrollbar where it takes its own room, as on Linux. A phone's does not.
+        const width = document.documentElement.clientWidth
+        return [box.left, width - box.right, window.innerHeight - box.bottom].map(Math.round)
       })
     )
     .toEqual([8, 8, 8])

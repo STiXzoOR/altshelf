@@ -11,9 +11,12 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
 })
 
+/** The switcher the reader sees. A tab that was left keeps its own in the page, hidden (ADR 0051). */
+const SWITCHER = '[data-slot="store-menu-trigger"]:visible'
+
 /** Opens the sidebar's "AltShelf for <store>" menu and picks a store. */
 async function chooseStore(page: Page, store: string): Promise<void> {
-  await page.locator('[data-slot="store-menu-trigger"]').click()
+  await page.locator(SWITCHER).click()
   await page.getByRole('menuitemradio', { name: store, exact: true }).click()
 }
 
@@ -59,7 +62,7 @@ test('a store chosen from the settings leaves no sheet behind, and the page it a
   await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Store: Every store' }).click()
   await page.getByRole('dialog', { name: 'Get opens' }).getByText('AltStore Classic', { exact: true }).click()
 
-  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('Classic')
+  await expect(page.locator(SWITCHER)).toContainText('Classic')
   await expect(page.getByRole('dialog')).toHaveCount(0)
   // Nothing inert, nothing locked: the page takes a press.
   await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: 'Sources' }).click()
@@ -138,7 +141,7 @@ test('a store chosen in one tab is the other tab’s as well', async ({ page, co
   await chooseStore(other, 'SideStore')
 
   await expect(page.locator('[data-slot="hero"]').getByText('Not available on SideStore')).toBeVisible()
-  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('SideStore')
+  await expect(page.locator(SWITCHER)).toContainText('SideStore')
 })
 
 test('a store chosen in another tab leaves a form as it was filled in', async ({ page, context }) => {
@@ -152,7 +155,7 @@ test('a store chosen in another tab leaves a form as it was filled in', async ({
   await chooseStore(other, 'SideStore')
 
   // It says the store at once, and has asked for nothing.
-  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('SideStore')
+  await expect(page.locator(SWITCHER)).toContainText('SideStore')
   await page.waitForTimeout(1000)
   await expect(address).toHaveValue('https://apps.example/half-writ')
 
@@ -212,7 +215,7 @@ test.describe('the focus after a store switch', () => {
     await expect(clip).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeFocused()
 
-    const switcher = page.locator('[data-slot="store-menu-trigger"]')
+    const switcher = page.locator(SWITCHER)
     await switcher.focus()
     await page.keyboard.press('Enter')
     await page.getByRole('menuitemradio', { name: 'PAL' }).press('Enter')
@@ -267,7 +270,7 @@ test('the store choice survives a reload, because it is a cookie', async ({ page
   // The cookie chose the page, so the first paint is already the store's: the row is never briefly there.
   await expect(page.locator('a[href$="/apps/com.rileytestut.Delta"]')).toBeVisible()
   await expect(page.locator('a[href$="/apps/com.rileytestut.Clip"]')).toHaveCount(0)
-  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('Classic')
+  await expect(page.locator(SWITCHER)).toContainText('Classic')
 })
 
 test('a store switch reaches the next page', async ({ page }) => {
@@ -281,7 +284,7 @@ test('a store switch reaches the next page', async ({ page }) => {
   await prefetched
 
   await chooseStore(page, 'PAL')
-  await expect(page.locator('[data-slot="store-menu-trigger"]')).toContainText('PAL')
+  await expect(page.locator(SWITCHER)).toContainText('PAL')
   await games.click()
 
   // Delta is a game for every store but PAL.

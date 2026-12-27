@@ -14,7 +14,7 @@ import { useSuggestions } from '@/modules/hub/use-suggestions'
 import { useCategoryGroup } from '@/modules/hub/visible-categories'
 import { CONTENT_CLEARANCE } from '@/modules/shell/clearance'
 import { KeepPage } from '@/modules/shell/kept-pages'
-import { PageTabBar } from '@/modules/shell/lasting-tab-bar'
+import { PageTabBar, useHoldBar } from '@/modules/shell/lasting-tab-bar'
 import { Main } from '@/modules/shell/main'
 import { Settings } from '@/modules/shell/settings'
 import { useReturnedFocus } from '@/modules/shell/switch-focus'
@@ -65,6 +65,7 @@ export function HubChrome(props: HubChromeProps) {
   const locale = useLocale()
   const pathname = usePathname()
   const stores = useStoreOptions()
+  const holdBar = useHoldBar()
   useReturnedFocus()
 
   // The App Store's footer rows (§20.5): every locale this deployment serves, as the same page in that language,
@@ -121,7 +122,12 @@ export function HubChrome(props: HubChromeProps) {
             search={search}
             label={nav('tabs')}
             sidebarToggle={
-              <SidebarPanel label={nav('sidebar')} toggleLabel={nav('sidebarShow')} closeLabel={preferences('close')}>
+              <SidebarPanel
+                label={nav('sidebar')}
+                toggleLabel={nav('sidebarShow')}
+                closeLabel={preferences('close')}
+                onInUse={holdBar}
+              >
                 <StorefrontSidebar {...sidebar} variant='panel' />
               </SidebarPanel>
             }
