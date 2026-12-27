@@ -21,8 +21,6 @@ pull request's text, for a submission.
 The `exports` map: the fetcher, the indexing run, and the health report. `test/msw` shares handlers that serve the
 fixture corpus by URL, so other workspaces can exercise the real data path without the network.
 
-Source lands in milestone 3 (spec section 11).
-
 ## When to use
 
 Anything about fetching, scheduling, backoff, deduplication, canonical selection across sources, or health.

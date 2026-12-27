@@ -175,8 +175,8 @@ export async function recomputeCatalog(db: Db, bundleIds: readonly string[]): Pr
     })
   }
 
-  // One statement per batch rather than one per row: a recompute of the whole catalogue is six thousand rows, and
-  // six thousand round trips to a pooled Postgres is minutes where a few hundred multi-row upserts are seconds.
+  // One statement per batch rather than one per row: a recompute of the whole catalogue is thousands of
+  // rows.
   for (let start = 0; start < rows.length; start += BATCH) {
     await db
       .insert(catalogTable)

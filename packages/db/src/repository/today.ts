@@ -57,11 +57,11 @@ export interface PicksCandidate {
   isOwnChoice: boolean
 }
 
-export interface TodayOptions {
+interface TodayOptions {
   scope?: StoreScope
 }
 
-export interface CardOptions extends TodayOptions {
+interface CardOptions extends TodayOptions {
   /** The apps that already stand on another card, by bundle id. */
   except?: readonly string[]
 }

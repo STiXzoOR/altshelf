@@ -158,7 +158,7 @@ export function isPublicAddress(address: string): boolean {
   return false
 }
 
-export class RefusedAddressError extends Error {
+class RefusedAddressError extends Error {
   readonly address: string
 
   constructor(address: string) {

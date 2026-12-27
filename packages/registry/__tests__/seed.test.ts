@@ -1,9 +1,9 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { normalizeSourceId } from '@altshelf/core/source-id'
 import { seedFromTable, type SeedResult } from '../scripts/seed-from-table.ts'
 import { loadDeclined } from '../src/declined.ts'
-import { isDeclined } from '../src/declined-schema.ts'
 import { lintRegistry } from '../src/lint.ts'
 import { loadRegistry } from '../src/load.ts'
 import type { Flag } from '../src/schema.ts'
@@ -154,8 +154,8 @@ describe('the seed', () => {
 // here may depend on how many there are or on a judgement a reviewer is free to change.
 describe('the registry', () => {
   it('records the refused HTTP-only source in the declined list, so the crawler stops proposing it', async () => {
-    const declined = await loadDeclined()
-    expect(isDeclined(declined, 'http://blissquake.net/AltStore/source')).toBe(true)
+    const declined = (await loadDeclined()).map((entry) => entry.id)
+    expect(declined).toContain(normalizeSourceId('http://blissquake.net/AltStore/source'))
   })
 
   it('passes its own lint without touching the network', async () => {

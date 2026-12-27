@@ -27,7 +27,7 @@ const page = {
 beforeEach(() => stubMatchMediaAtWidth(390))
 afterEach(() => resetHub())
 
-/** The store pill at the title's end (the plan's amendment 39), on the pages whose apps the store decides. */
+/** The store pill at the title's end, on the pages whose apps the store decides. */
 describe('the store pill in a page’s title', () => {
   it.each([
     ['Apps', () => Apps(page)],

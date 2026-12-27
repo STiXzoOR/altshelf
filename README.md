@@ -82,11 +82,11 @@ You need Node 24 and pnpm 12.
 git clone https://github.com/STiXzoOR/altshelf.git
 cd altshelf
 pnpm install
-ALTSHELF_SNAPSHOT="$PWD/apps/web/catalogue.db" pnpm snapshot:build --limit 20
+ALTSHELF_SNAPSHOT="$PWD/apps/web/catalogue.db" pnpm snapshot:pull
 SKIP_ENV_VALIDATION=1 pnpm dev
 ```
 
-The fourth line reads twenty sources into a file, so that the site has something to show. The last one serves it at
+The fourth line downloads the catalogue the site shows, which is one file. The last one serves it at
 `http://localhost:3000`, without the secrets that only the submit form needs. [CONTRIBUTING.md](CONTRIBUTING.md) has the
 rest of the setup.
 

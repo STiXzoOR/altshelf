@@ -36,8 +36,8 @@ export async function GET(): Promise<Response> {
       { headers: HEADERS }
     )
   } catch {
-    // The reason is a connection string or a database that is down, and neither is something a caller can act
-    // on — the status code is what a monitor reads anyway.
+    // The reason is a catalogue that is missing or cannot be read, which no caller can act on. The status code is what a
+    // monitor reads anyway.
     return Response.json({ database: 'unreachable', lastIndexedAt: null }, { status: 503, headers: HEADERS })
   }
 }

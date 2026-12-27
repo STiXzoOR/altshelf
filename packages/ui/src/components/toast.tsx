@@ -190,7 +190,7 @@ function ToastProvider({
       aria-label={label}
       // It says "Loading" of an action that takes its time, in English. No toast here has one.
       pendingAnnouncement=''
-      className='pointer-events-none toast-corner not-has-data-[slot=toast]:hidden w-max max-w-[calc(100vw-var(--spacing)*4)] [&>ol]:flex [&>ol]:flex-col [&>ol]:items-center [&>ol]:gap-2'
+      className='pointer-events-none toast-corner not-has-data-[slot=toast]:hidden w-max max-w-[calc(100%-var(--spacing)*4)] [&>ol]:flex [&>ol]:flex-col [&>ol]:items-center [&>ol]:gap-2'
     >
       {(item) => (
         <Toast>

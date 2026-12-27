@@ -301,7 +301,7 @@ describe('the materials', () => {
   }
 
   /**
-   * The bars and the sidebar (the plan's amendment 38). A page of any brightness scrolls behind them, so every word on
+   * The bars and the sidebar. A page of any brightness scrolls behind them, so every word on
    * one reaches 4.5:1 and every glyph 3:1 with black and with white behind the glass. The sidebar's panel on an iPad
    * is the same sidebar in thick glass.
    */
@@ -342,7 +342,7 @@ describe('the materials', () => {
     }
   }
 
-  // The two shades the design lays over artwork (the plan's amendment 35): a card's stops at 62 % black, and a header's
+  // The two shades the design lays over artwork: a card's stops at 62 % black, and a header's
   // foot at 72. White art is the worst there is, and clear glass brings the rest of the dark itself.
   for (const shade of [0.62, 0.72]) {
     it(`white words on clear glass reach AA over white art under a ${shade * 100} % shade`, () => {
@@ -357,7 +357,7 @@ describe('the materials', () => {
 })
 
 /**
- * White words on a card's own wash, over the worst picture a publisher can send: a white one (the plan's amendment 35).
+ * White words on a card's own wash, over the worst picture a publisher can send: a white one.
  * The wash darkens it, the publisher's colour shows through, and the shade rises from the card's foot to 62 % black.
  */
 describe('a card over white art', () => {
@@ -484,7 +484,7 @@ describe('a card lit by white art', () => {
 })
 
 /**
- * A source's spotlight (the plan's amendment 35). Its picture stands beside its words and never under them, so the worst
+ * A source's spotlight. Its picture stands beside its words and never under them, so the worst
  * they can lie on is the lightest colour a publisher is allowed, white included, under the shade the component names.
  */
 describe('a spotlight on the lightest colours', () => {
@@ -513,7 +513,7 @@ describe('a spotlight on the lightest colours', () => {
 })
 
 /**
- * A product header over the worst icon a publisher can send, a white one (the plan's amendment 35). The numbers are read
+ * A product header over the worst icon a publisher can send, a white one. The numbers are read
  * from the component, so a thinner shade fails here.
  */
 describe('a header over white art', () => {

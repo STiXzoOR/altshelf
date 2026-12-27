@@ -3,10 +3,10 @@
 **Diverges:** the backdrop's position, stacking and scrim colour come from `OVERLAY_CLASSNAME` in `lib/overlay.ts`
 rather than being typed inline.
 
-**Why:** §8.2 requires one scrim across `dialog`, `alert-dialog`, `drawer` and `sheet`, so that a dialog opened after a
-drawer does not read as a different product. The registry types `bg-black/30` out four times, which is the shape that
-drifts: one copy gets adjusted, the other three do not, and the difference only shows when two overlays appear in
-sequence. A conventions test pins it.
+**Why:** §8.2 requires one scrim across `dialog` and `sheet`, so that a dialog opened after a drawer does not read as a
+different product. The registry types `bg-black/30` out four times, which is the shape that drifts: one copy gets
+adjusted, the other three do not, and the difference only shows when two overlays appear in sequence. A conventions test
+pins it.
 
 Only the scrim is shared. The backdrop keeps its own 150 ms opacity transition, appended after the constant, because
 flattening motion into the constant would trade a real affordance for a tidier value.

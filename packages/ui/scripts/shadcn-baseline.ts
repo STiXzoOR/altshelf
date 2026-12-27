@@ -2,7 +2,7 @@
  * Refreshes `.shadcn-baseline.json`, the snapshot `pnpm ui:diff` compares the vendored components against.
  *
  * `shadcn info --json` includes a `resolvedPaths` block of absolute paths from whichever machine ran it. This
- * repository is destined to be public, and a committed home directory is a leak, so the block is stripped on every
+ * repository is public, and a committed home directory is a leak, so the block is stripped on every
  * refresh rather than by hand afterwards — a manual step is one that eventually does not happen.
  */
 import { execFile } from 'node:child_process'

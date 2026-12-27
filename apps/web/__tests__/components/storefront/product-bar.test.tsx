@@ -6,7 +6,7 @@ import { AppIcon } from '@/components/storefront/app-icon'
 import { ProductBar } from '@/components/storefront/product-bar'
 import { render } from '../../helpers/render'
 
-/** The bar a phone's product page has once its header has scrolled away (the plan's amendment 25). */
+/** The bar a phone's product page has once its header has scrolled away. */
 function renderBar() {
   const view = render(
     <ProductBar

@@ -47,7 +47,7 @@ jobs:
       # because it brings five hundred packages that no other job has a use for.
       - name: Build
         env:
-          # Reads the snapshot's release, which is private while the repository is.
+          # Reads the snapshot's release. It could without, but an address that names nobody is answered less often.
           GH_TOKEN: ${{ github.token }}
           # The secrets are on Vercel, where the site runs. `/api/health` checks them there, and the last step asks it.
           SKIP_ENV_VALIDATION: 1

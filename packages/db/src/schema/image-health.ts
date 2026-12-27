@@ -11,6 +11,3 @@ export const imageHealthTable = sqliteTable('image_health', {
   width: integer('width'),
   height: integer('height')
 })
-
-export type ImageHealthRow = typeof imageHealthTable.$inferSelect
-export type ImageHealthInsert = typeof imageHealthTable.$inferInsert

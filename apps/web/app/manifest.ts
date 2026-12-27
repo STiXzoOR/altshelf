@@ -11,7 +11,7 @@ const shortcut = (name: string, url: string, picture: string) => ({
 /**
  * What a device saves when a reader installs the site.
  *
- * The icons are generated from the cabinet mark by `scripts/brand-assets.ts` (milestone 4e, Task 10). The maskable one
+ * The icons are generated from the cabinet mark by `scripts/brand-assets.ts`. The maskable one
  * reaches every edge, because a launcher cuts it to its own shape.
  *
  * iOS reads the names, `start_url`, `scope`, `id`, `display`, `icons` and `theme_color`, and nothing else here (MDN's

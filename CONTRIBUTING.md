@@ -14,12 +14,12 @@ You need Node 24 (see `.node-version`) and pnpm 12.
 git clone git@github.com:STiXzoOR/altshelf.git
 cd altshelf
 pnpm install
-ALTSHELF_SNAPSHOT="$PWD/apps/web/catalogue.db" pnpm snapshot:build --limit 20
+ALTSHELF_SNAPSHOT="$PWD/apps/web/catalogue.db" pnpm snapshot:pull
 SKIP_ENV_VALIDATION=1 pnpm dev
 ```
 
-The second line reads twenty feeds into a catalogue of your own, and the third starts the site without the secrets that
-only the submit form needs. It is then at `http://localhost:3000`. Two other things you will want:
+The fourth line downloads the catalogue that the site itself shows, and the last starts the site without the secrets
+that only the submit form needs. It is then at `http://localhost:3000`. Two other things you will want:
 
 ```bash
 pnpm storybook   # the component gallery, at http://localhost:6006
@@ -33,9 +33,8 @@ breaking the one page that needed it. They go in `apps/web/.env.local`, which is
 
 - The catalogue is a file, not a connection (ADR 0044). Both commands below write it to `ALTSHELF_SNAPSHOT` and stop
   without one, so first run `export ALTSHELF_SNAPSHOT="$PWD/apps/web/catalogue.db"` at the repository's root. Then
-  `GH_TOKEN=$(gh auth token) pnpm snapshot:pull` downloads the one the indexer published, or `pnpm snapshot:build` makes
-  your own from the feeds, and `--limit 20` keeps that to a minute. Nothing else is needed to see the site with real
-  data.
+  `pnpm snapshot:pull` downloads the one the indexer published, or `pnpm snapshot:build` makes your own from the feeds,
+  and `--limit 20` keeps that to a minute. Nothing else is needed to see the site with real data.
 - `ALTSHELF_SNAPSHOT` in `apps/web/.env.local` — where the site reads that file, if it is not `apps/web/catalogue.db`.
 - `GITHUB_APP_ID` — the submit form opens its pull request as a GitHub App. The App's settings page gives the id.
 - `GITHUB_APP_INSTALLATION_ID` — from that App's installation on the repository, the last part of the installation's
@@ -129,9 +128,9 @@ catalogues the variance the corpus exists to cover.
 pnpm --filter @altshelf/core test
 ```
 
-The corpus lands with the parser in milestone 2. When adding support for a new variant, add the real body to the corpus
-rather than writing a plausible one, write the failing test first, and snapshot the warnings — a change in warnings is a
-change in behaviour. `docs/patterns/feeds.md` has the procedure.
+When adding support for a new variant, add the real body to the corpus rather than writing a plausible one, write the
+failing test first, and snapshot the warnings — a change in warnings is a change in behaviour. `docs/patterns/feeds.md`
+has the procedure.
 
 ## Reporting something
 

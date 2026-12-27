@@ -9,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle
 } from '@altshelf/ui/components/dialog'
-import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@altshelf/ui/components/drawer'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -121,23 +120,6 @@ export const ASheet: Story = {
           </SheetHeader>
         </SheetContent>
       </Sheet>
-    </ColourfulPage>
-  )
-}
-
-export const ADrawer: Story = {
-  globals: { viewport: { value: 'phone' } },
-  render: () => (
-    <ColourfulPage>
-      <Drawer defaultOpen showSwipeHandle>
-        <DrawerContent>
-          <DrawerHeader>
-            <DrawerTitle>Words on glass</DrawerTitle>
-            <DrawerDescription>{SECONDARY}</DrawerDescription>
-          </DrawerHeader>
-          <p className='p-4'>Its content.</p>
-        </DrawerContent>
-      </Drawer>
     </ColourfulPage>
   )
 }

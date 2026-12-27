@@ -24,7 +24,6 @@ const HAND_WRITTEN = [
   'autocomplete.tsx',
   'close-mark.tsx',
   'icon.tsx',
-  'responsive-alert-dialog.tsx',
   'responsive-dialog.tsx',
   'responsive-popover-content.tsx',
   'responsive-popover.tsx'

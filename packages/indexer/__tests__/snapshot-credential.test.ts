@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest'
 import { type MintToken, snapshotCredential } from '../src/snapshot-credential.ts'
 
 /**
- * A private repository's release answers 404 to an anonymous request (ADR 0044, verified 2026-09-08), so the
- * download authenticates. What matters is that it never needs a secret of its own: a deployment already carries
- * the App's credentials for the submit flow.
+ * The download works without a token since the repository is public, and uses one where there is one (ADR 0044). What
+ * matters is that it never needs a secret of its own: a deployment already carries the App's credentials for the submit
+ * flow.
  */
 const APP = {
   GITHUB_APP_ID: '4830527',

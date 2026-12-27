@@ -868,6 +868,7 @@ describe('a pasted article', () => {
 })
 
 describe('any character a reader can type', () => {
+  // Every character six ways, through both searches: under a second alone, and eight on a busy machine of GitHub's.
   it('is safe in the index and in the typo pass, alone, doubled, and beside a word', async () => {
     await withTestDb(async (db) => {
       await givenSource(db, 'a.example')
@@ -889,7 +890,7 @@ describe('any character a reader can type', () => {
         }
       }
     })
-  })
+  }, 30_000)
 
   it.each(['"', '*', '\0', '"" **', ' \0 '])('finds nothing for %j, which holds no word', async (query) => {
     await withTestDb(async (db) => {

@@ -4,7 +4,7 @@
  * The order is the security property. Rate limit and bot check first, so an abusive client costs one function
  * invocation; the shared schema next, so nothing malformed goes further; then every duplicate check — registry,
  * declined list, open pull requests — before a single socket opens, so resubmitting something already refused
- * costs a stranger's server nothing (the plan's Decision 4). Only then the fetch, through the indexer's fetcher and
+ * costs a stranger's server nothing. Only then the fetch, through the indexer's fetcher and
  * its refusals, the parse, the entry and the pull request.
  *
  * Everything with a side effect arrives as a dependency: the action wires the real ones, a test wires spies and an

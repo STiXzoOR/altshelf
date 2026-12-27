@@ -13,7 +13,7 @@ import { type RegistryEntry, registryEntrySchema } from './schema.ts'
 /** The folder the site and the indexer read. Overridden only by tests and the seed generator. */
 export const SOURCES_DIR = join(import.meta.dirname, '../registry/sources')
 
-export class RegistryFileError extends Error {
+class RegistryFileError extends Error {
   readonly file: string
 
   constructor(file: string, detail: string) {

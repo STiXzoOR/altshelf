@@ -4,7 +4,7 @@
 
 ## Why
 
-<!-- The spec section, ADR, milestone or issue this implements. Link it. -->
+<!-- The spec section, ADR, roadmap entry or issue this implements. Link it. -->
 
 ## Checklist
 
@@ -14,7 +14,6 @@
 - [ ] Stories are added or updated, if this changes a component
 - [ ] `pnpm design:sync` was run and its output committed, if this changes a design token
 - [ ] A drift entry is recorded in `docs/ui-drift/`, if a shadcn component diverges from upstream on purpose
-- [ ] Visual-regression baselines are updated in this same commit, if the rendering changed
 - [ ] No absolute local path, home directory or machine name is in the diff
 
 ## Notes for the reviewer

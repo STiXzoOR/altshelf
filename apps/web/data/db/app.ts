@@ -13,7 +13,7 @@ import { versions } from '@altshelf/db/repository/versions'
 import type { StoreFilter } from '@/modules/shell/preferences'
 import { handle } from '../database.ts'
 import { type AppDetail, toAppDetail, toListing, toVersionView, type VersionView } from '../types.ts'
-import { isEmulator } from './hub.ts'
+import { isEmulator } from './hub/apps.ts'
 import { scopeOf } from './store-scope.ts'
 
 /** A source's listings — the ones the reader's store can install (ADR 0043) — by name. */

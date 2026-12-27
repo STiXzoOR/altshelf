@@ -5,7 +5,7 @@ import { sourcesTable } from '@altshelf/db/schema/sources'
 import { artworkIn } from '../../../scripts/sync-image-hosts.ts'
 import { BUNDLE_ID, seedApp, seedSource, withCatalogDb } from '../../helpers/catalog-db.ts'
 
-/** Which pictures count when `images:sync` ranks their hosts (amendment 41 of the redesign plan). */
+/** Which pictures count when `images:sync` ranks their hosts. */
 describe('the artwork of a catalogue', () => {
   it('is every app’s icon and first three screenshots, and every source’s icon, header and news', async () => {
     await withCatalogDb(async (db) => {

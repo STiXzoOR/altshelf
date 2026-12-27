@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { sourcesTable } from '@altshelf/db/schema/sources'
 import { explainSearch, seedManyApps, type TestDatabase } from '@altshelf/db/test'
-import { searchOf } from '@/data/db/hub'
+import { searchOf } from '@/data/db/hub/search'
 import { withCatalogDb } from '../../helpers/catalog-db.ts'
 
 vi.mock('@/data/database', async (importOriginal) => {
@@ -16,14 +16,12 @@ vi.mock('@/data/database', async (importOriginal) => {
  * over the catalogue is fast on a thousand rows and unusable on a hundred thousand, and nothing else in the suite
  * would notice the difference.
  *
- * Two hundred thousand rows rather than twenty: at twenty the planner picks a sequential scan and is right to —
- * the whole table fits in a few hundred pages — so a test asserting the index there would be asserting that
- * Postgres is wrong. Two hundred thousand is where the index wins on its own, which is the property that has to
- * survive.
+ * Two hundred thousand rows, because with a few the planner may scan the table and be right to. At this many the index
+ * wins on its own, which is the property that has to survive.
  */
 const HOW_MANY = 200_000
 
-/** The budget §16 sets for production, asserted here against PGlite as a regression guard rather than a measurement. */
+/** The budget §16 sets for production, asserted here as a regression guard rather than a measurement. */
 const BUDGET_MS = 300
 
 async function seedApps(db: TestDatabase, count: number): Promise<void> {

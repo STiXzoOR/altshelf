@@ -293,7 +293,7 @@ describe('the front’s title', () => {
       const accessory = main.getByRole('button', { name: 'Store: PAL' }).closest('[data-slot="page-title-accessory"]')
 
       expect(accessory?.parentElement).toContainElement(main.getByRole('heading', { level: 1, name: 'Today' }))
-      // One pill and one sheet (amendment 39): no circle for the settings beside it, and no chip on a line below.
+      // One pill and one sheet: no circle for the settings beside it, and no chip on a line below.
       expect(main.getAllByRole('button', { name: /^Store:|settings/i })).toHaveLength(1)
       document.cookie = 'altshelf-store=; path=/; max-age=0'
     })

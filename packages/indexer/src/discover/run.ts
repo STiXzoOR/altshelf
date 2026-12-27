@@ -2,7 +2,7 @@
  * One discovery run: every input, one pull request (spec §11.1, §11.2).
  *
  * The run proposes and never writes. It builds registry entries and hands them to the App as a pull request that a
- * human merges (ADR 0001, and the plan's Decision 2 for blocked lists), which is also why a dry run is a first-class
+ * human merges (ADR 0001), which is also why a dry run is a first-class
  * mode: a crawler that cannot be run without writing is a crawler nobody runs.
  *
  * Candidates are dropped before any fetch when the registry, the declined list or an open pull request already

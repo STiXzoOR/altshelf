@@ -1,25 +1,9 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "exclude": ["catalog"],
-  "ignore": ["**/__e2e-tests-snapshots__/**", "lint/__tests__/fixtures/**", "apps/web/public/**"],
-  "ignoreDependencies": [
-    "oxlint-tsgolint",
-    "eslint-plugin-simple-import-sort",
-    "eslint-plugin-turbo",
-    "babel-plugin-react-compiler",
-    "@size-limit/file",
-    "tw-animate-css",
-    "@tailwindcss/postcss",
-    "shadcn",
-    "@storybook/react",
-    "vite",
-    "postcss-load-config",
-    "next"
-  ],
+  "ignore": ["lint/__tests__/fixtures/**", "apps/web/public/**"],
+  "ignoreDependencies": ["@tailwindcss/postcss", "postcss-load-config"],
   "workspaces": {
-    ".": {
-      "entry": ["lint/altshelf-style.mjs", "commitlint.config.mjs"]
-    },
     "apps/web": {
       "entry": [
         "app/**/*.{ts,tsx}",
@@ -27,13 +11,11 @@
         "hooks/*.ts",
         "stories/**/*.tsx",
         ".storybook/*.{ts,tsx}",
-        "__e2e-tests__/**/*.ts",
-        "playwright.config.ts",
-        "vitest.config.mts"
+        "__e2e-tests__/**/*.ts"
       ]
     },
     "packages/ui": {
-      "entry": ["src/**/*.{ts,tsx}", "stories/**/*.tsx", "vitest.config.mts", "scripts/*.ts"]
+      "entry": ["src/**/*.{ts,tsx}", "stories/**/*.tsx", "scripts/*.ts"]
     },
     "packages/core": {
       "entry": ["src/**/*.ts", "__tests__/**/*.ts", "scripts/*.ts"]
@@ -42,22 +24,23 @@
       "entry": ["src/**/*.ts", "__tests__/**/*.ts"]
     },
     "packages/constants": {
-      "entry": ["src/**/*.ts", "__tests__/**/*.ts"]
+      "entry": ["src/**/*.ts", "__tests__/**/*.ts"],
+      "includeEntryExports": true
     },
     "packages/db": {
-      "entry": ["src/**/*.ts", "__tests__/**/*.ts"]
+      "entry": ["src/**/*.ts", "__tests__/**/*.ts"],
+      "includeEntryExports": true
     },
     "packages/indexer": {
-      "entry": ["src/**/*.ts", "__tests__/**/*.ts"]
+      "entry": ["src/**/*.ts", "__tests__/**/*.ts"],
+      "includeEntryExports": true
     },
     "packages/registry": {
-      "entry": ["src/**/*.ts", "__tests__/**/*.ts"]
+      "entry": ["src/**/*.ts", "__tests__/**/*.ts"],
+      "includeEntryExports": true
     },
     "tooling/vitest": {
       "entry": ["*.ts"]
-    },
-    "lint": {
-      "entry": ["altshelf-style.mjs", "vitest.config.mts"]
     }
   }
 }

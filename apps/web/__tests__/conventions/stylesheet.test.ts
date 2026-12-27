@@ -789,7 +789,7 @@ describe('a header’s edge', () => {
   })
 })
 
-/** The phone's product bar (the plan's amendment 25): no script runs for it. */
+/** The phone's product bar: no script runs for it. */
 describe('the product bar', () => {
   const bar = flat(utilityBlock('product-bar'))
   const frames = flat(blockAt('@keyframes product-bar'))
@@ -857,7 +857,7 @@ describe('view transitions', () => {
 })
 
 /**
- * An iPhone's own text size (the plan's amendment 37). `-apple-system-body` makes the root 17px at the default
+ * An iPhone's own text size. `-apple-system-body` makes the root 17px at the default
  * setting, so a plain rem paints 6 % larger there than the approved design, which was drawn on a root of 16. A browser
  * under test skips the block that says so, so what a rem comes to is worked out here instead.
  */

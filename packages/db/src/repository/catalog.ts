@@ -103,7 +103,7 @@ export type SearchSort = 'relevance' | 'sources' | 'recent' | 'name'
  * no text condition at all: the whole catalogue under the filters and the sort, which is what an empty query means
  * (§19.7 — the Apps tab is never empty).
  */
-export type SearchMatch = 'text' | 'fuzzy' | 'both' | 'all'
+type SearchMatch = 'text' | 'fuzzy' | 'both' | 'all'
 
 export interface SearchFilters {
   match?: SearchMatch
@@ -299,8 +299,8 @@ export const catalog = {
   /**
    * A home shelf.
    *
-   * `recent` is what has been released, so an app the feed never dated sorts last rather than first — Postgres
-   * puts nulls first in a descending order, which would fill the shelf with apps nobody has dated. `popular` has
+   * `recent` is what has been released, so an app the feed never dated sorts last rather than first, or the
+   * shelf would fill with apps nobody has dated. `popular` has
    * no download figures to read, because no feed publishes any: how many sources carry an app is the only signal
    * the catalogue actually holds, and trust breaks the tie.
    *

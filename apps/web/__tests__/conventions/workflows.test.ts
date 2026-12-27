@@ -134,6 +134,47 @@ describe('the workflow table in §3.6 is what .github/workflows holds', () => {
   })
 })
 
+/** The repository is public: anybody can open a pull request, from a copy of it that names its files as they like. */
+describe('a pull request from a stranger', () => {
+  const asked = workflowFiles().filter((file) => {
+    const on = workflow(file).on
+    return typeof on === 'object' && 'pull_request' in on
+  })
+  const steps = asked.flatMap((file) =>
+    Object.values(workflow(file).jobs).flatMap((job) => ('steps' in job ? job.steps : []))
+  )
+
+  it('is looked at by these workflows, with no access to the secrets', () => {
+    expect(asked.toSorted()).toEqual(['ci.yml', 'e2e.yml', 'registry.yml'])
+    for (const file of workflowFiles()) {
+      expect(readFileSync(join(workflowsDir, file), 'utf8'), file).not.toContain('pull_request_target')
+    }
+  })
+
+  it('writes nothing of its own into a script: what it names arrives as a variable', () => {
+    const pasted = steps.flatMap((step) =>
+      [...(step.run ?? '').matchAll(/\$\{\{\s*(.*?)\s*\}\}/g)].map((match) => match[1])
+    )
+
+    expect([...new Set(pasted)]).toEqual(['github.base_ref'])
+  })
+
+  it('gets no comment, which its token could not write, and does not fail for it', () => {
+    const comments = steps.filter((step) => step.uses?.startsWith('actions/github-script@'))
+
+    expect(comments).toHaveLength(2)
+    for (const step of comments) {
+      expect(step.if, step.name).toContain('github.event.pull_request.head.repo.full_name == github.repository')
+    }
+  })
+
+  it("reads the registry's findings in the run's summary", () => {
+    const lint = jobOf('registry.yml', 'lint').steps.find((step) => step.id === 'lint')
+
+    expect(lint?.run).toContain('GITHUB_STEP_SUMMARY')
+  })
+})
+
 describe('the release pull request', () => {
   const steps = (): Step[] => jobOf('release.yml', 'changesets').steps
   const find = (action: string): Step | undefined => steps().find((step) => step.uses?.startsWith(`${action}@`))
@@ -396,7 +437,7 @@ esac
   })
 
   it('pulls the health job its snapshot with the read-only job token, not the App', () => {
-    // The release is on a private repository, so the pull has to authenticate. The job's own token can only read
+    // GitHub answers a build that names itself more often than one that does not. The job's own token can only read
     // here, and it is what the index job downloads with. The App's key can open issues and pull requests, and a
     // step that only reads has no business holding it: the App is the identity for what the job writes.
     const health = jobOf('health.yml', 'health')

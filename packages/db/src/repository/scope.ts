@@ -19,7 +19,7 @@ export interface StoreScope {
  * `${values}` binds only the first. Building the list keeps every value parameterised, which is the part that
  * matters.
  */
-export const listOf = (values: readonly string[]) =>
+const listOf = (values: readonly string[]) =>
   sql.join(
     values.map((value) => sql`${value}`),
     sql`, `

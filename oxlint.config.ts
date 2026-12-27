@@ -224,7 +224,6 @@ const config: OxlintConfig = defineConfig({
         'packages/ui/src/components/autocomplete.tsx',
         'packages/ui/src/components/close-mark.tsx',
         'packages/ui/src/components/icon.tsx',
-        'packages/ui/src/components/responsive-alert-dialog.tsx',
         'packages/ui/src/components/responsive-dialog.tsx',
         'packages/ui/src/components/responsive-popover-content.tsx',
         'packages/ui/src/components/responsive-popover.tsx'

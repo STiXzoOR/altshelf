@@ -6,7 +6,7 @@ import { StorePill } from '@/modules/shell/store-pill'
 import { stubMatchMediaAtWidth } from '../../helpers/match-media'
 import { render } from '../../helpers/render'
 
-/** One pill, one sheet (the plan's amendment 39): the stores, the appearance, and the way to the rest of the settings. */
+/** One pill, one sheet: the stores, the appearance, and the way to the rest of the settings. */
 async function openPill() {
   const user = userEvent.setup()
   render(<StorePill />, { device: 'phone' })
@@ -46,7 +46,7 @@ describe('store-pill', () => {
     await opened.user.click(within(opened.sheet).getByRole('button', { name: 'Settings' }))
     const settings = await screen.findByRole('dialog', { name: 'Settings' })
     expect(within(settings).getByRole('heading', { name: 'Language' })).toBeInTheDocument()
-    // Opened from Settings the picker is the stores alone (amendment 39), so only the pill's has the line.
+    // Opened from Settings the picker is the stores alone, so only the pill's has the line.
     expect(within(settings).queryByRole('link', { name: 'How installing works' })).toBeNull()
     await opened.user.keyboard('{Escape}')
 

@@ -29,7 +29,7 @@ describe('shadcn baseline', () => {
     expect(info.config.resolvedPaths).toBeDefined()
   })
 
-  // This repository is destined to be public. A committed absolute path is a leak, not a style problem.
+  // This repository is public. A committed absolute path is a leak, not a style problem.
   it('keeps the committed baseline free of local paths', () => {
     const committed = baseline()
     expect(committed).not.toContain('resolvedPaths')

@@ -32,7 +32,6 @@ const FLOATING = [
   'sidebar-panel',
   'drawer-popup',
   'dialog-content',
-  'alert-dialog-content',
   'popover-content',
   'store-menu',
   'autocomplete-content'

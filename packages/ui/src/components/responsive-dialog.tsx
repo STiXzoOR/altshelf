@@ -205,8 +205,8 @@ export function PhoneSheet(props: PhoneSheetProps) {
 }
 
 /**
- * The top of a `PhoneSheet`. Like the parts below, it looks as the drawer's own does and is not that one: a page that
- * imports anything from `components/drawer` is sent UI SDK's drawer whole, beside the dialog that is already a sheet.
+ * The top of a `PhoneSheet`. The parts here are ours and not UI SDK's drawer: a page that imports anything from that is
+ * sent the whole of it, beside the dialog that is already a sheet.
  */
 export function PhoneSheetHeader({ className, ...props }: React.ComponentProps<'div'>) {
   return <div data-slot='drawer-header' className={cn(SHEET_HEADER_CLASSNAME, className)} {...props} />

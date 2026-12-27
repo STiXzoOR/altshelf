@@ -9,7 +9,6 @@
  * slash or a `www.` cannot walk a refused source back in through a different spelling.
  */
 import * as z from 'zod'
-import { normalizeSourceId } from '@altshelf/core/source-id'
 
 export const declinedSchema = z.array(
   z.strictObject({
@@ -24,9 +23,3 @@ export const declinedSchema = z.array(
 )
 
 export type Declined = z.infer<typeof declinedSchema>[number]
-
-/** Takes a URL rather than an id, because every caller has one and normalising it here is what makes the check safe. */
-export function isDeclined(declined: readonly Declined[], url: string): boolean {
-  const id = normalizeSourceId(url)
-  return declined.some((entry) => entry.id === id)
-}

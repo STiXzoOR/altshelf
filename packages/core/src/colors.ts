@@ -18,7 +18,6 @@ import {
   clampChroma,
   clampRgb,
   converter,
-  formatCss,
   modeLrgb,
   modeOklab,
   modeOklch,
@@ -188,5 +187,3 @@ export function toSrgbParts(value: string): [red: number, green: number, blue: n
   const clipped = clampRgb(toRgb({ mode: 'oklch', ...parts }))
   return [clipped.r, clipped.g, clipped.b]
 }
-
-export { formatCss }

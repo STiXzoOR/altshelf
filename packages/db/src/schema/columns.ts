@@ -12,6 +12,3 @@ export const jsonArray = <T extends string>(name: string) => text(name, { mode: 
 export const jsonDoc = <T>(name: string) => text(name, { mode: 'json' }).$type<T>()
 
 export const instant = (name: string) => integer(name, { mode: 'timestamp_ms' })
-
-/** The FTS5 table beside `catalog`, declared in SQL because Drizzle has no virtual-table builder. */
-export const CATALOG_FTS = 'catalog_fts'

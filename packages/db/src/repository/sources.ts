@@ -27,7 +27,7 @@ import { inTiers, tierOrder } from './vouched.ts'
 const visible = eq(sourcesTable.blocked, false)
 
 /** What a reviewer decided about who publishes a source, as the column's own closed set. */
-export type Trust = TrustValue
+type Trust = TrustValue
 
 /**
  * What the directory is asked for: one page of it, optionally narrowed to one trust level, and to the sources with
@@ -89,9 +89,8 @@ const directoryWhere = (filter: DirectoryFilter) => {
 /**
  * Trust as a number, in SQL.
  *
- * The column is an enum whose alphabetical order is wrong — `community` before `official` — and Postgres orders an
- * enum by its declaration order, which is right but silent. Written out so the ordering is readable here rather
- * than inferred from a migration.
+ * The column holds words whose alphabetical order is wrong: `community` before `official`. Written out, so the ordering
+ * is readable here.
  */
 export const trustOrder = sql`case ${sourcesTable.trust}
   when 'official' then 0 when 'developer' then 1 when 'community' then 2 else 3 end`

@@ -5,7 +5,6 @@
   "type": "module",
   "sideEffects": false,
   "exports": {
-    "./client": "./src/client.ts",
     "./database": "./src/database.ts",
     "./repository/apps": "./src/repository/apps.ts",
     "./repository/catalog": "./src/repository/catalog.ts",

@@ -1,5 +1,5 @@
 /**
- * What iOS shows while the installed app starts: the mark on the page's ground (redesign plan, Task 58a).
+ * What iOS shows while the installed app starts: the mark on the page's ground.
  *
  * iOS takes none of it from the manifest. It wants a picture for the exact screen, and shows a white one where there is
  * none, which in the dark is a flash. `scripts/launch-screens.ts` draws them.

@@ -49,7 +49,7 @@ already be chosen.
 - Fetching a third-party feed from the browser, or anywhere but the indexer's fetcher.
 - Hand-editing the token frontmatter of `DESIGN.md` instead of running `pnpm design:sync`.
 - Putting a bundle identifier, a file name, a hash or a build number on screen.
-- Committing an absolute local path, a home directory or a machine name. This repository is destined to be public.
+- Committing an absolute local path, a home directory or a machine name. This repository is public.
 
 ## Commands
 
@@ -69,7 +69,6 @@ already be chosen.
 | `pnpm size-limit` | The bundle guard. |
 | `pnpm lighthouse` | Lighthouse CI against a URL. |
 | `pnpm changeset` | Required for any change to `@altshelf/core` or `@altshelf/cli`. |
-| `pnpm plan:status` | Regenerate `docs/plans/PROGRESS.md` from the milestone plans. Run it after every task. |
 
 ## Workspaces
 
@@ -104,7 +103,7 @@ already be chosen.
     generated from it and is never hand-edited.
 11. Nothing technical appears on screen: no bundle identifiers, file names, JSON, hashes or build numbers.
 12. No absolute local path, home directory, machine name or reference to another local project ever enters a commit.
-13. Nothing is deferred silently. Anything left undone is recorded against a milestone.
+13. Nothing is deferred silently. Anything left undone is in `docs/ROADMAP.md` or is an issue.
 
 ## Patterns
 
@@ -125,7 +124,7 @@ Imperative rules with good and bad pairs. Read the relevant one before implement
 
 ## Reading order
 
-`docs/plans/PROGRESS.md` says what is done and what is next; the plan it points at says how. Then `CONTEXT.md` for the
-vocabulary, the spec section that owns your area, the pattern file, and `DESIGN.md` if you are touching an interface.
+`docs/ROADMAP.md` says what is still open. Then `CONTEXT.md` for the vocabulary, the spec section that owns your area,
+the pattern file, and `DESIGN.md` if you are touching an interface.
 `docs/adr/` answers "why is it like this" — one record per decision in the spec's section 0.
 `CONTRIBUTING.md` covers local setup and how to add a source or a component.

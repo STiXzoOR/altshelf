@@ -4,7 +4,7 @@
  * `next/image` will only optimise a host named in `remotePatterns`, and the alternative — `hostname: '**'` — turns
  * `/_next/image` into an image proxy anyone can point at anything and bill us for. So the allowlist is derived from
  * the pictures the site shows. It used to come from the hosts of the feeds, and a feed is rarely where its pictures
- * are: seven icons in ten went to a phone at full size (amendment 41 of the redesign plan).
+ * are: seven icons in ten went to a phone at full size.
  *
  * Next caps `remotePatterns` at fifty entries, and the artwork comes from three times as many hosts. Hosts collapse to
  * the domain they share — every `<user>.github.io` is one `**.github.io` — and the patterns are then ranked by how

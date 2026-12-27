@@ -55,13 +55,13 @@ export const GENRE_TO_CATEGORY: Readonly<Record<string, Category>> = {
   Medical: 'lifestyle'
 }
 
-export interface KeywordRule {
+interface KeywordRule {
   pattern: RegExp
   category: Category
 }
 
 /** The first match wins, so a rule that names a kind of app comes before one that names a broad subject. */
-export const KEYWORD_RULES: readonly KeywordRule[] = [
+const KEYWORD_RULES: readonly KeywordRule[] = [
   {
     pattern: /emulat|\bnes\b|\bsnes\b|game ?boy|\bgba\b|\bn64\b|\bpsp\b|playstation|nintendo|retroarch/i,
     category: 'games'

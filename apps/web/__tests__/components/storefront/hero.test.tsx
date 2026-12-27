@@ -202,7 +202,7 @@ describe('hero', () => {
   })
 
   it('paints nothing blurred around its words, and lifts the icon with a hairline and a depth of its own', () => {
-    // A copy of the icon behind it reached over the name, and an iPhone cut it to a square (the plan's amendment 40).
+    // A copy of the icon behind it reached over the name, and an iPhone cut it to a square.
     const view = render(<Hero variant='app' title='Delta' art={ART} icon={<AppIcon app={DELTA.app} size='hero' />} />)
     const content = view.container.querySelector('[data-slot="hero-content"]') as HTMLElement
 
