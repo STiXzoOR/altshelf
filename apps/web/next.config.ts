@@ -89,9 +89,9 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   /**
    * One large file for what a page starts with, and beside it the pieces it was made of. Every tab is fetched ahead, and its
-   * file has the page's frame and the shelves in it once more: the browser then asks for the pieces it lacks and not for
-   * the whole. Measured on a phone on 2026-12-27, everything a page loads, with its headers: Today 471 KB in 86 requests at
-   * the 3 KB there was before, 456 in 25 at 50 KB, 436 in 22 with the pieces. At 200 KB it is 507.
+   * file has parts the page has already: the browser then asks for the pieces it lacks and not for the whole. Measured on a
+   * phone on 2026-12-27, everything Today loads, with its headers: 471 KB in 86 requests at the 3 KB there was before, 456
+   * in 25 at 50 KB, 436 in 22 with the pieces, and 405 in 20 with `modules/shell/on-every-page.ts`. At 200 KB it is 507.
    *
    * `pnpm size:copies` says which modules are in more than one file, and what each page starts with.
    */
