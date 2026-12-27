@@ -15,7 +15,7 @@ import {
   ResponsiveDialogFooter,
   ResponsiveDialogHeader,
   ResponsiveDialogTitle,
-  useDialogContext
+  ResponsiveDialogTrigger
 } from '../../src/components/responsive-dialog'
 
 /**
@@ -112,7 +112,26 @@ describe('a screen that becomes another class', () => {
     render(<Form />, { container, hydrate: true })
 
     await waitFor(() => expect(document.querySelector('[data-slot="drawer-content"]')).toBeInTheDocument())
+    expect(screen.getByRole('dialog')).toHaveAttribute('data-presentation', 'sheet')
     expect(document.querySelector('[data-slot="dialog-content"]')).not.toBeInTheDocument()
+  })
+
+  it('leaves the button that opens it as it is, or a tap on it as the phone is recognised would be lost', async () => {
+    const turnInto = stubScreen({ width: 900 })
+    render(
+      <ResponsiveDialog>
+        <ResponsiveDialogTrigger>Settings</ResponsiveDialogTrigger>
+        <ResponsiveDialogContent closeLabel='Schließen'>
+          <ResponsiveDialogTitle>Settings</ResponsiveDialogTitle>
+        </ResponsiveDialogContent>
+      </ResponsiveDialog>
+    )
+    const button = screen.getByRole('button', { name: 'Settings' })
+    act(() => turnInto({ width: PHONE }))
+
+    expect(screen.getByRole('button', { name: 'Settings' })).toBe(button)
+    await userEvent.click(button)
+    expect(await screen.findByRole('dialog')).toHaveAttribute('data-presentation', 'sheet')
   })
 
   it('tells its caller that it stands and that it has gone, and lets go of its shell all the same', async () => {
@@ -139,6 +158,7 @@ describe('a screen that becomes another class', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add' }))
 
     await waitFor(() => expect(document.querySelector('[data-slot="drawer-content"]')).toBeInTheDocument())
+    expect(screen.getByRole('dialog')).toHaveAttribute('data-presentation', 'sheet')
   })
 })
 
@@ -218,42 +238,26 @@ describe('labelling', () => {
   })
 })
 
-describe('useDialogContext', () => {
-  function Closer() {
-    const dialog = useDialogContext()
-
-    return (
-      <button type='button' onClick={dialog.close}>
-        {dialog.isDrawer ? 'Close the drawer' : 'Close the dialog'}
-      </button>
-    )
-  }
-
-  const openWithCloser = (onOpenChange: (next: boolean) => void) =>
+describe('a Close among the answers', () => {
+  it.each([
+    ['drawer', PHONE],
+    ['dialog', DESKTOP]
+  ])('closes the %s and says which it is in', async (shell, width) => {
+    stubScreen({ width })
+    const onOpenChange = vi.fn()
     render(
       <ResponsiveDialog open onOpenChange={onOpenChange}>
         <ResponsiveDialogContent closeLabel='Schließen'>
           <ResponsiveDialogTitle>Settings</ResponsiveDialogTitle>
-          <Closer />
+          <ResponsiveDialogClose>Done</ResponsiveDialogClose>
         </ResponsiveDialogContent>
       </ResponsiveDialog>
     )
+    const close = await screen.findByRole('button', { name: 'Done' })
 
-  it('lets a child close without knowing its shell', async () => {
-    stubScreen({ width: DESKTOP })
-    const onOpenChange = vi.fn()
-    openWithCloser(onOpenChange)
-
-    await userEvent.click(screen.getByRole('button', { name: 'Close the dialog' }))
-
-    expect(onOpenChange).toHaveBeenCalledWith(false)
-  })
-
-  it('reports which shell it is in', async () => {
-    stubScreen({ width: PHONE })
-    openWithCloser(vi.fn())
-
-    expect(await screen.findByRole('button', { name: 'Close the drawer' })).toBeInTheDocument()
+    expect(close).toHaveAttribute('data-slot', `${shell}-close`)
+    await userEvent.click(close)
+    expect(onOpenChange.mock.calls[0]?.[0]).toBe(false)
   })
 })
 
