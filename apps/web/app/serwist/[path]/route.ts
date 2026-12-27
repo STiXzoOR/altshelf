@@ -1,5 +1,5 @@
 import { createSerwistRoute } from '@serwist/turbopack'
-import { OFFLINE_PATHS } from '@/lib/offline-paths'
+import { offlinePathFor } from '@/lib/offline-paths'
 
 /**
  * The service worker, at `/serwist/sw.js`.
@@ -16,7 +16,8 @@ const worker = createSerwistRoute({
   swSrc: 'app/sw.ts',
   useNativeEsbuild: true,
   globPatterns: [],
-  additionalPrecacheEntries: OFFLINE_PATHS.map((url) => ({ url, revision: process.env['ALTSHELF_REVISION'] ?? null }))
+  // For its revision alone, which the worker reads from here. The page is kept in the reader's language, not in this one.
+  additionalPrecacheEntries: [{ url: offlinePathFor('/'), revision: process.env['ALTSHELF_REVISION'] ?? null }]
 })
 
 // Next reads these three from the source, so they are written out rather than taken from the route Serwist makes.

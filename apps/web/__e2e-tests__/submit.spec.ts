@@ -67,7 +67,8 @@ for (const size of WIDTHS) {
 
         await expect(url).toHaveAttribute('aria-invalid', 'true')
         await expect(url).toBeFocused()
-        await expect(page.getByRole('alert').first()).toContainText(/HTTPS address/)
+        // In the form: UI SDK has an alert of its own on the page, for what a screen reader is told, and empties it again.
+        await expect(page.getByRole('dialog').getByRole('alert')).toContainText(/HTTPS address/)
       })
 
       test('a source the catalogue already carries is answered with its page, not an error', async ({ page }) => {

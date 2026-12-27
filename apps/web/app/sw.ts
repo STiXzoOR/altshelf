@@ -4,7 +4,7 @@
  *
  * | Cache      | Holds                                 | Strategy                                   | Bound               |
  * | ---------- | ------------------------------------- | ------------------------------------------ | ------------------- |
- * | precache   | the offline page, in every language   | with the worker's installation             | one version         |
+ * | `offline`  | the offline page, in their language   | with the worker's installation             | one version         |
  * | `pages`    | documents, all of the reader's store  | network first, a kept one after 3 seconds  | 40, 30 days         |
  * | `assets`   | scripts, styles and fonts, by name    | cache first: a name is its content        | 200, 30 days unused |
  * | `artwork`  | what `/_next/image` answers           | the kept one, and asks for the next time  | 150, 30 days unused |
@@ -53,6 +53,7 @@ import { KEPT_PICTURES } from '../lib/shell-pictures.ts'
 import { joined } from '../lib/worker/joined.ts'
 import { ASSETS_CACHE, KeptPages, PAGES_CACHE } from '../lib/worker/kept-pages.ts'
 import { addressInTheirLanguage, keepLanguage, languageAt } from '../lib/worker/language.ts'
+import { OFFLINE_CACHE, OfflinePages } from '../lib/worker/offline-pages.ts'
 import { addressOf, assetKey, deploymentOf, isAsset, isPage, mayKeep } from '../lib/worker/rules.ts'
 import { keepShared } from '../lib/worker/share.ts'
 
@@ -92,6 +93,32 @@ const keptPages = new KeptPages({
 })
 
 /**
+ * Which version of the site this worker belongs to (`lib/revision.ts`). The build writes it here, on the one entry of what
+ * would be Serwist's precache.
+ */
+const revision = (self.__SW_MANIFEST ?? []).map((entry) => (typeof entry === 'string' ? null : entry.revision))[0]
+
+const offline = new CacheFirst({
+  cacheName: OFFLINE_CACHE,
+  matchOptions: { ignoreVary: true },
+  plugins: [
+    { cacheKeyWillBeUsed: async (param) => offlinePages.keyOf(param.request.url) },
+    onlyGood,
+    // It has to be whole, too.
+    { cacheDidUpdate: async (param) => await keptPages.keepAssetsOf(param.newResponse, param.event) }
+  ]
+})
+
+const offlinePages: OfflinePages = new OfflinePages({
+  revision: revision ?? '',
+  keepPage: async (address, event) => {
+    // Both: the answer, and the moment it is in the cache.
+    const [answer] = await Promise.all(offline.handleAll({ request: new Request(address, { cache: 'reload' }), event }))
+    return answer
+  }
+})
+
+/**
  * The way to the reader's own page, where the address that was asked for only leads there. Before a page that is kept at
  * that address: it is from before they chose their language.
  */
@@ -119,7 +146,7 @@ const standsIn: SerwistPlugin = {
     }
     const url = param.request.url
 
-    return await serwist.matchPrecache(offlinePathFor(new URL(url).pathname, await languageAt(url)))
+    return await offlinePages.find(url, await languageAt(url))
   }
 }
 
@@ -214,7 +241,20 @@ const shell = new StaleWhileRevalidate({
   plugins: [{ cacheKeyWillBeUsed: async (param) => assetKey(param.request.url) }, onlyGood]
 })
 
+/** The language a reader has told, or on a first visit, where none has been told yet, that of the page they opened. */
+async function offlinePathToKeep(): Promise<string> {
+  const language = await languageAt(location.origin)
+  if (language !== undefined) {
+    return offlinePathFor('/', language)
+  }
+  const opened = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true }))[0]
+
+  return offlinePathFor(opened === undefined ? '/' : new URL(opened.url).pathname)
+}
+
 self.addEventListener('install', (event) => {
+  // A worker without it is not installed.
+  event.waitUntil(offlinePathToKeep().then((path) => offlinePages.keep(path, event)))
   const kept = KEPT_PICTURES.flatMap((path) =>
     shell.handleAll({ request: new Request(new URL(path, location.origin)), event })
   )
@@ -229,7 +269,7 @@ async function dropOldPictures(): Promise<void> {
 }
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(dropOldPictures())
+  event.waitUntil(Promise.all([dropOldPictures(), offlinePages.dropOld()]))
 })
 
 const network = new NetworkOnly({ plugins: [standsIn] })
@@ -240,18 +280,7 @@ const isKeptPage: RouteMatchCallback = (options) =>
   isPage(options.url) &&
   (options.request.destination === 'document' || options.event.type === 'message')
 
-const precached = self.__SW_MANIFEST ?? []
-
-/** Which version of the site this worker belongs to: the offline page is kept under it (`lib/revision.ts`). */
-const revision = precached.map((entry) => (typeof entry === 'string' ? undefined : entry.revision))[0]
-
 const serwist = new Serwist({
-  precacheEntries: precached,
-  precacheOptions: {
-    cleanupOutdatedCaches: true,
-    // The offline page has to be whole, too.
-    plugins: [{ cacheDidUpdate: async (param) => await keptPages.keepAssetsOf(param.newResponse, param.event) }]
-  },
   // Serwist then waits for a page to say `SKIP_WAITING`.
   skipWaiting: false,
   clientsClaim: true,
@@ -293,7 +322,9 @@ self.addEventListener('message', (event) => {
     event.waitUntil(keptPages.forget(message.page))
   }
   if (message?.type === 'LANGUAGE') {
-    event.waitUntil(keepLanguage(message.language))
+    // Of the two, the page can fail: without a network the reader has it in the language they had before.
+    const path = offlinePathFor('/', message.language)
+    event.waitUntil(Promise.allSettled([keepLanguage(message.language), offlinePages.keep(path, event)]))
   }
   if (message?.type === 'REVISION') {
     answer(revision)
