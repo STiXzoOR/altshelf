@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "forma",
+  "url": "https://raw.githubusercontent.com/Wasodi1536/forma-ios/main/altstore.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["submission"],
+  "added": "2026-11-29",
+  "addedBy": "anonymous",
+  "blocked": false
+}
