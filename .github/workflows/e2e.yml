@@ -10,7 +10,9 @@ permissions:
   contents: read
 jobs:
   playwright:
-    runs-on: ubuntu-latest
+    # The site is made for Apple's devices, and Linux has neither their font nor scrollbars that take no room: titles broke
+    # there that break on no iPhone. A Mac is free for a public repository, and ten times the minutes for a private one.
+    runs-on: macos-26
     env:
       CI: true
       # The end-to-end run builds its own snapshot; the site reads it from here (ADR 0044).
@@ -24,22 +26,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version-file: .node-version, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @altshelf/web exec playwright install --with-deps chromium webkit
-      # What fits on a line is tested for an iPhone, whose own font Linux has not. Inter is drawn after it. What Linux
-      # takes in its place is wider, and a title then breaks here that breaks on no iPhone.
-      - name: A font as wide as an iPhone's
-        run: |
-          sudo apt-get install --yes --no-install-recommends fonts-inter
-          mkdir -p ~/.config/fontconfig
-          {
-            echo '<?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd"><fontconfig>'
-            for family in system-ui -apple-system sans-serif sans; do
-              echo "<match target=\"pattern\"><test name=\"family\"><string>$family</string></test><edit name=\"family\" mode=\"prepend\" binding=\"strong\"><string>Inter</string></edit></match>"
-            done
-            echo '</fontconfig>'
-          } > ~/.config/fontconfig/fonts.conf
-          fc-cache --force
-          fc-match system-ui | tee /dev/stderr | grep --quiet Inter
+      - run: pnpm --filter @altshelf/web exec playwright install chromium webkit
       - run: pnpm --filter @altshelf/db db:seed-e2e
       - run: pnpm turbo run build --filter=@altshelf/web
       - run: pnpm --filter @altshelf/web test:stories

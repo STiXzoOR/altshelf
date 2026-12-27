@@ -210,12 +210,14 @@ test.describe('with much larger text', () => {
   test('the tab bar keeps its size and its words, and the page still clears it', async ({ page }) => {
     await page.goto('/de')
     const bar = page.locator(PHONE_BAR)
+    // The layout's bar takes the place of the page's once the page is idle, and one that has just gone has no box.
+    await expect.poll(() => bar.boundingBox()).not.toBeNull()
     const before = await bar.boundingBox()
     await page.evaluate(() => {
       document.documentElement.style.fontSize = '28px'
     })
 
-    expect(await bar.boundingBox()).toEqual(before)
+    await expect.poll(() => bar.boundingBox()).toEqual(before)
     const fits = await bar.locator('[data-slot="tab-bar-tab"]').evaluateAll((tabs) =>
       tabs.map((tab) => {
         const words = document.createRange()
@@ -357,10 +359,6 @@ for (const width of [1180, 1440, 1920, 2560]) {
       const strips = await page.getByRole('main').evaluate((main) => {
         const room = main.getBoundingClientRect()
         const isShort = (box: DOMRect): boolean => box.left > room.left + 1 || box.right < room.right - 1
-        // `100vw` counts a scrollbar that takes its own room, as on Linux and Windows: on a wide screen a shelf then goes
-        // half of it past the page on either side, where the body clips it and nothing of a card is.
-        const spill = (window.innerWidth - document.documentElement.clientWidth) / 2
-        const off = (by: number): number => (Math.abs(by) <= spill + 0.5 ? 0 : Math.round(by))
 
         return [...main.querySelectorAll('[data-slot="shelf-list"]')].map((strip) => {
           const clips: Element[] = []
@@ -376,8 +374,8 @@ for (const width of [1180, 1440, 1920, 2560]) {
           const box = strip.getBoundingClientRect()
 
           return {
-            left: off(box.left - room.left),
-            right: off(box.right - room.right),
+            left: Math.round(box.left - room.left),
+            right: Math.round(box.right - room.right),
             clips: clips.length
           }
         })

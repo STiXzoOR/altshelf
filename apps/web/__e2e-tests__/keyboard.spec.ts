@@ -34,10 +34,14 @@ const zoomIn = (page: Page, scale: number) =>
     viewport.dispatchEvent(new Event('resize'))
   }, scale)
 
-/** Where it stands, to the pixel, once two looks a tenth of a second apart agree. */
+/** Where it stands, to the pixel, once nothing moves it and two looks a tenth of a second apart agree. */
 async function restingBox(element: Locator) {
   const look = () =>
-    element.evaluate((node) => {
+    element.evaluate(async (node) => {
+      // A busy machine can go a tenth of a second without a frame, and what is about to move then looks at rest.
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+      const surface = node.closest('[role="dialog"]') ?? node
+      await Promise.allSettled(surface.getAnimations().map((animation) => animation.finished))
       const rect = node.getBoundingClientRect()
       return {
         top: Math.round(rect.top),
