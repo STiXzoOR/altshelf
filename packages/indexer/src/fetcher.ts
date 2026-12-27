@@ -24,7 +24,7 @@ export type FetchErrorReason =
   | 'http-error'
   | 'network'
 
-export interface FetchOk {
+interface FetchOk {
   status: 'ok'
   /** The URL the body actually came from, which is not the requested one when a redirect was followed. */
   url: string
@@ -36,13 +36,13 @@ export interface FetchOk {
   durationMs: number
 }
 
-export interface FetchUnchanged {
+interface FetchUnchanged {
   status: 'unchanged'
   httpStatus: number
   durationMs: number
 }
 
-export interface FetchFailed {
+interface FetchFailed {
   status: 'error'
   reason: FetchErrorReason
   message: string
@@ -70,9 +70,9 @@ export interface FetchFeedOptions {
   now?: () => number
 }
 
-export const MAX_BYTES = 16 * 1024 * 1024
-export const MAX_REDIRECTS = 5
-export const TIMEOUT_MS = 15_000
+const MAX_BYTES = 16 * 1024 * 1024
+const MAX_REDIRECTS = 5
+const TIMEOUT_MS = 15_000
 
 /** Lets go of a body we are not going to read, without waiting on the other end to agree. */
 function discard(response: Response): void {

@@ -8,7 +8,7 @@ import { blockIn, stripComments } from './helpers/css'
  * and paints a flat strip there when it finds the wrong thing at an edge of the screen: an open popover, even an empty
  * one, or a fixed element that an animation moves, itself or what is in it. Only real Safari shows it, on an iPhone or in the simulator:
  * Chromium and Playwright's WebKit draw neither the strip nor what it replaces. So this reads the stylesheet, and a
- * failure here means a flat strip there (measured 2026-12-24, Task 61a). The popover is `toast.test.tsx`'s.
+ * failure here means a flat strip there (measured 2026-12-24). The popover is `toast.test.tsx`'s.
  */
 const root = join(import.meta.dirname, '../../../..')
 const css = stripComments(readFileSync(join(root, 'packages/ui/src/styles/globals.css'), 'utf8'))

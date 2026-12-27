@@ -45,7 +45,7 @@ describe('tab-bar', () => {
   })
 
   it('says the current tab in the weight of its word and the colour of its glyph', () => {
-    // The key colour is short of AA as a word on glass, so the word stays the label colour (the plan's amendment 38).
+    // The key colour is short of AA as a word on glass, so the word stays the label colour.
     render(<TabBar placement='bottom' tabs={TABS} search={SEARCH} label='Tabs' />)
     const current = screen.getByRole('link', { name: 'Apps' })
     const other = screen.getByRole('link', { name: 'Games' })

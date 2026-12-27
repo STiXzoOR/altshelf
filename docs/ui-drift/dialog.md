@@ -7,10 +7,10 @@ The parts are UI SDK's `Dialog` (ADR 0049), named as the registry names them thr
 is no `DialogPortal`: UI SDK puts a dialog in the browser's top layer, and `Dialog` renders it into the body
 (`hooks/use-body.ts`), so it is never inside the tree of what opened it.
 
-**Why:** §8.2 requires one scrim across `dialog`, `alert-dialog`, `drawer` and `sheet`, so that a dialog opened after a
-drawer does not read as a different product. The registry types `bg-black/30` out four times, which is the shape that
-drifts: one copy gets adjusted, the other three do not, and the difference only shows when two overlays appear in
-sequence. A conventions test pins it.
+**Why:** §8.2 requires one scrim across `dialog` and `sheet`, so that a dialog opened after a drawer does not read as a
+different product. The registry types `bg-black/30` out four times, which is the shape that drifts: one copy gets
+adjusted, the other three do not, and the difference only shows when two overlays appear in sequence. A conventions test
+pins it.
 
 Only the scrim is shared. The backdrop keeps its own `isolate`, `duration-100` and enter/exit animation classes,
 appended after the constant, because flattening motion into the constant would trade a real affordance for a tidier

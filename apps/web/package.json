@@ -17,7 +17,6 @@
     "build-storybook": "storybook build",
     "brand:build": "node scripts/brand-assets.ts && node scripts/launch-screens.ts",
     "images:sync": "node scripts/sync-image-hosts.ts",
-    "plan:status": "node scripts/plan-status.ts",
     "size:copies": "next analyze --output && node scripts/client-size.ts",
     "capture": "node scripts/capture-pages.ts",
     "capture:install": "node scripts/install-screenshots.ts"

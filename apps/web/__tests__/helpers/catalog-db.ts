@@ -1,7 +1,7 @@
 /**
  * Rows for the data-layer tests, and the two seams those tests replace.
  *
- * The database is a real Postgres through `@altshelf/db/test`, not a mock: the data layer's whole job is turning
+ * The database is a real one in memory, through `@altshelf/db/test`, and not a mock: the data layer's whole job is turning
  * rows into view types, and a mocked query would assert that the mock returns what the test told it to.
  *
  * `next/cache` is mocked, because `cacheTag` refuses to run outside a `use cache` scope and Vitest does not compile

@@ -49,14 +49,12 @@
     }
   },
   "components": [
-    "alert-dialog",
     "alert",
     "badge",
     "button-group",
     "button",
     "card",
     "dialog",
-    "drawer",
     "dropdown-menu",
     "empty",
     "field",
@@ -72,7 +70,6 @@
     "skeleton",
     "spinner",
     "switch",
-    "tabs",
     "textarea",
     "toggle-group",
     "toggle",

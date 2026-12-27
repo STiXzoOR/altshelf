@@ -8,29 +8,14 @@
  *
  * `one-repository.test.ts` guards the whole `data/` tree, so this is covered by it already.
  */
-import {
-  appChangesOf,
-  canonicalAppOf,
-  categoriesOf,
-  categoryFrontOf,
-  directoryOf,
-  directoryTotalOf,
-  emulatorsOf,
-  healthOf,
-  lastIndexedAtOf,
-  newsOf,
-  searchOf,
-  shelvesOf,
-  sourceChangesOf,
-  sourceIdsOf,
-  sourceNewsChangesOf,
-  statsOf,
-  storyChangesOf,
-  storyOf,
-  todayOf,
-  topSourcesOf,
-  versionsOf
-} from './db/hub.ts'
+import { canonicalAppOf, versionsOf } from './db/hub/apps.ts'
+import { appChangesOf, sourceChangesOf, sourceIdsOf, sourceNewsChangesOf, storyChangesOf } from './db/hub/changes.ts'
+import { directoryOf, directoryTotalOf, topSourcesOf } from './db/hub/directory.ts'
+import { healthOf, lastIndexedAtOf } from './db/hub/health.ts'
+import { searchOf } from './db/hub/search.ts'
+import { categoriesOf, categoryFrontOf, emulatorsOf, shelvesOf, statsOf } from './db/hub/shelves.ts'
+import { newsOf, storyOf } from './db/hub/stories.ts'
+import { todayOf } from './db/hub/today.ts'
 import { instantOf } from './db/instant.ts'
 import type { HubRepository } from './hub-types.ts'
 

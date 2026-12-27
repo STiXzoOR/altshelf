@@ -1,14 +1,14 @@
 /**
  * The one scrim, behind every overlay in the product.
  *
- * §8.2 requires it: a dialog opened after a drawer must not read as a different product, and the registry ships
- * `bg-black/30` typed out separately in `dialog`, `alert-dialog`, `drawer` and `sheet`. Four copies of a value is
- * the shape that drifts — one gets adjusted and the other three do not, and the difference only shows when two
- * overlays are open in sequence, which is exactly when nobody is looking.
+ * §8.2 requires it: a dialog opened after a sheet must not read as a different product, and the registry ships
+ * `bg-black/30` typed out separately in each overlay. Copies of a value are the shape that drifts: one gets adjusted
+ * and the others do not, and the difference only shows when two overlays are open in sequence.
  *
  * What is shared is the scrim: where it sits and what colour it is, the `--scrim` token. It dims the page and does not
- * blur it, because the glass over it frosts for itself. What is not shared is motion. The drawer's backdrop lightens as the sheet is dragged down, which UI SDK
- * writes to its opacity, and the sheet cross-fades on its own curve; each keeps its own, appended after this.
+ * blur it, because the glass over it frosts for itself. What is not shared is motion. A phone sheet's backdrop lightens
+ * as it is dragged down, which UI SDK writes to its opacity, and `sheet` cross-fades on its own curve; each keeps its
+ * own, appended after this.
  *
  * An overlay opened from inside another draws no second scrim over the first.
  */

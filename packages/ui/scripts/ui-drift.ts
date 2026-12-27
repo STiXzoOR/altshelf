@@ -30,7 +30,6 @@ const HAND_WRITTEN = new Set([
   'autocomplete',
   'close-mark',
   'icon',
-  'responsive-alert-dialog',
   'responsive-dialog',
   'responsive-popover-content',
   'responsive-popover'

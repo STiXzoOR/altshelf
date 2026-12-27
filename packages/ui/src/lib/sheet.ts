@@ -1,13 +1,12 @@
 /**
- * The phone sheet's own look, for the two components that draw one.
+ * The phone sheet's own look, for the two components that draw one: `ResponsiveDialog` and `ResponsivePopover`.
  *
- * `Drawer` is UI SDK's drawer and `ResponsiveDialog` is its dialog presented as a sheet, and a reader must not be able
- * to tell. UI SDK places either in a full-screen viewport and drives its `translate` and its backdrop's opacity
+ * UI SDK places it in a full-screen viewport and drives its `translate` and its backdrop's opacity
  * itself, so there is no transition here, no position, and no `translate`: a class that set one would fight it. It fades
  * nothing, because the surface is glass and comes in whole.
  */
 
-/** The surface. It reads `data-side`, which the drawer writes and a dialog is given. */
+/** The surface. It reads `data-side`, which each of the two is given. */
 export const SHEET_CLASSNAME = [
   'group/drawer-popup relative mx-(--drawer-inset) flex min-h-0 w-auto flex-col rounded-5xl text-sm text-popover-foreground outline-none select-none material-glass-thick [--drawer-inset:--spacing(2)]',
   // It stands 8 over the screen's foot, and what is at its own foot pads itself by 16 at least; this is what the home

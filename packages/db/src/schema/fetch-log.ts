@@ -21,6 +21,3 @@ export const fetchLogTable = sqliteTable(
   },
   (table) => [index('fetch_log_source_at_idx').on(table.sourceId, table.at)]
 )
-
-export type FetchLogRow = typeof fetchLogTable.$inferSelect
-export type FetchLogInsert = typeof fetchLogTable.$inferInsert

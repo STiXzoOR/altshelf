@@ -40,7 +40,6 @@ const ALLOWED: Record<string, { count: number; why: string }> = {
   'apps/web/components/storefront/editorial-card.tsx': { count: 1, why: 'the icon shows once every picture is gone' },
   'apps/web/components/storefront/get-panel.tsx': { count: 2, why: 'undoes the registry’s own two on `item`' },
   'apps/web/components/storefront/offline-banner.tsx': { count: 1, why: 'the chrome cannot know the page has a bar' },
-  'packages/ui/src/components/alert-dialog.tsx': { count: 1, why: VENDORED },
   'packages/ui/src/components/alert.tsx': { count: 1, why: VENDORED },
   'packages/ui/src/components/field.tsx': { count: 3, why: VENDORED },
   'packages/ui/src/components/input-group.tsx': { count: 6, why: VENDORED },

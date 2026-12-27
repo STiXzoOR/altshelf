@@ -16,7 +16,7 @@ trust, flags, origins and whether the source is blocked. What the feed contains 
 The `exports` map: the schema, the loader and the lint. The registry files themselves are data, reviewed as data —
 the JSON schema gives editors autocompletion and the lint enforces what the schema cannot.
 
-Source lands in milestone 3 (spec section 5), seeded from the 287 rows in the source-landscape research table.
+The first entries were made from the 287 rows of the source-landscape research table, by `scripts/seed-from-table.ts`.
 
 ## When to use
 

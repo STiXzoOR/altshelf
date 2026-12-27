@@ -11,7 +11,7 @@ import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { type Declined, declinedSchema } from './declined-schema.ts'
 
-export const DECLINED_FILE = join(import.meta.dirname, '../registry/declined.json')
+const DECLINED_FILE = join(import.meta.dirname, '../registry/declined.json')
 
 export async function loadDeclined(file: string = DECLINED_FILE): Promise<Declined[]> {
   let contents: string

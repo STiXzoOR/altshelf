@@ -74,14 +74,3 @@ export function parseFeedDate(value: unknown): Date | null {
 export function toIsoInstant(date: Date): string {
   return dayjs(date).toISOString()
 }
-
-/**
- * Parses and canonicalises in one step, for the normaliser.
- *
- * Returns `null` rather than a fallback: a date that cannot be read is missing, and inventing one would put a
- * release on the wrong day rather than admitting it is unknown.
- */
-export function normalizeFeedDate(value: unknown): string | null {
-  const parsed = parseFeedDate(value)
-  return parsed === null ? null : toIsoInstant(parsed)
-}

@@ -10,7 +10,7 @@
  * registry; this owns the fetching.
  *
  * Every dependency is an argument. The database, the registry, the fetcher, the clock and the tag invalidator are
- * all passed in, which is what lets a test drive a whole run against an in-memory Postgres with no socket open.
+ * all passed in, which is what lets a test drive a whole run against a database in memory with no socket open.
  *
  * The shape is deliberately failure-tolerant. Spec §2 measured roughly a quarter of feeds offline at any moment, so
  * a run that aborted on the first error would never reach the end of the registry; every source is attempted, its
@@ -32,7 +32,7 @@ import type { AppStoreFailure, AppStoreLookup, AppStoreReport } from './app-stor
 import type { FetchFeedOptions, FetchOutcome } from './fetcher.ts'
 import { nextFetchAt } from './schedule.ts'
 
-export interface IndexEntry {
+interface IndexEntry {
   id: string
   slug: string
   url: string
@@ -77,7 +77,7 @@ export interface IndexDeps {
   lookupAppStore?: (bundleIds: readonly string[]) => Promise<AppStoreLookup>
 }
 
-export const DEFAULT_CONCURRENCY = 8
+const DEFAULT_CONCURRENCY = 8
 
 export interface IndexReport {
   attempted: number

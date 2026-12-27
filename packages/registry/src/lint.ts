@@ -18,7 +18,7 @@
 import { normalizeSourceId } from '@altshelf/core/source-id'
 import type { RegistryEntry } from './schema.ts'
 
-export type LintRule =
+type LintRule =
   | 'duplicate-slug'
   | 'duplicate-url'
   | 'duplicate-id'
@@ -26,9 +26,9 @@ export type LintRule =
   | 'unsorted-overrides'
   | 'unfetchable'
 
-export type LintSeverity = 'error' | 'warning'
+type LintSeverity = 'error' | 'warning'
 
-export interface LintProblem {
+interface LintProblem {
   rule: LintRule
   severity: LintSeverity
   /** The slugs involved. A duplicate concerns two entries and naming one of them is half a report. */
@@ -36,7 +36,7 @@ export interface LintProblem {
   message: string
 }
 
-export interface FeedCheck {
+interface FeedCheck {
   ok: boolean
   message?: string
 }

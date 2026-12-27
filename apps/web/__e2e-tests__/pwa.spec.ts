@@ -6,7 +6,7 @@ import { type StallingServer, stallingServer } from './support/stalling-server.t
  * The site without a network (redesign spec §7.4): what the service worker keeps, for whom, and what it never does.
  *
  * Chromium only: Playwright lets a test see and stop a worker's requests in no other browser. What is left for an
- * iPhone is in the plan's Task 59.
+ * iPhone is looked at by hand.
  */
 test.use({ serviceWorkers: 'allow' })
 test.skip(({ browserName }) => browserName !== 'chromium', 'Playwright drives a service worker in Chromium alone')

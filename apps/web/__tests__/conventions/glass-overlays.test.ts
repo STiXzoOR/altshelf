@@ -1,7 +1,6 @@
 import { createElement as h, type ReactNode } from 'react'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { AlertDialog, AlertDialogContent, AlertDialogTitle } from '@altshelf/ui/components/alert-dialog'
 import {
   Autocomplete,
   AutocompleteContent,
@@ -10,7 +9,6 @@ import {
   AutocompleteList
 } from '@altshelf/ui/components/autocomplete'
 import { Dialog, DialogContent, DialogTitle } from '@altshelf/ui/components/dialog'
-import { Drawer, DrawerContent, DrawerTitle } from '@altshelf/ui/components/drawer'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -22,16 +20,17 @@ import {
 } from '@altshelf/ui/components/dropdown-menu'
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@altshelf/ui/components/popover'
 import { Sheet, SheetContent, SheetTitle } from '@altshelf/ui/components/sheet'
+import { SHEET_CLASSNAME } from '@altshelf/ui/lib/sheet'
 
 /**
- * Every overlay is thick glass (redesign §4.2 and the plan's amendment 21), and glass goes out quietly: under an ancestor
+ * Every overlay is thick glass (redesign §4.2), and glass goes out quietly: under an ancestor
  * with an opacity, a filter or glass of its own it frosts nothing. So each renders at the end of the page, away from what
  * opened it, and what fades is a wrapper inside the surface and never the surface.
  */
 interface Overlay {
   /** The slot of its surface. */
   surface: string
-  /** The slot of what fades in it. A drawer and a sheet travel in from past the edge and fade nothing. */
+  /** The slot of what fades in it. A sheet travels in from past the edge and fades nothing. */
   body?: string
   /** What moves one that fades nothing. */
   travels?: RegExp
@@ -93,21 +92,10 @@ const OVERLAYS: Record<string, Overlay> = {
     body: 'dialog-body',
     tree: h(Dialog, { defaultOpen: true }, h(DialogContent, { showCloseButton: false }, h(DialogTitle, null, 'Words')))
   },
-  'alert-dialog': {
-    surface: 'alert-dialog-content',
-    body: 'alert-dialog-body',
-    tree: h(AlertDialog, { defaultOpen: true }, h(AlertDialogContent, null, h(AlertDialogTitle, null, 'Words')))
-  },
   sheet: {
     surface: 'sheet-content',
     travels: /(^| )transition-\[translate\]( |$)/,
     tree: h(Sheet, { defaultOpen: true }, h(SheetContent, null, h(SheetTitle, null, 'Words')))
-  },
-  drawer: {
-    surface: 'drawer-popup',
-    // UI SDK writes its place, and its own lift goes with its progress.
-    travels: /var\(--drawer-progress,1\)/,
-    tree: h(Drawer, { defaultOpen: true }, h(DrawerContent, null, h(DrawerTitle, null, 'Words')))
   }
 }
 
@@ -162,13 +150,14 @@ describe.each(Object.entries(OVERLAYS))('%s', (name, overlay) => {
   })
 })
 
-it('the phone sheet floats 8px in with 38px corners', async () => {
-  expect(await open(OVERLAYS.drawer!)).toHaveClass('rounded-5xl', '[--drawer-inset:--spacing(2)]')
+it('the phone sheet is thick glass and floats 8px in with 38px corners', () => {
+  expect(SHEET_CLASSNAME.split(' ')).toEqual(
+    expect.arrayContaining(['rounded-5xl', '[--drawer-inset:--spacing(2)]', 'material-glass-thick'])
+  )
 })
 
 it.each([
   ['dialog', 'rounded-4xl'],
-  ['alert-dialog', 'rounded-4xl'],
   ['popover', 'rounded-3xl'],
   ['autocomplete', 'rounded-3xl'],
   ['dropdown-menu', 'rounded-3xl'],

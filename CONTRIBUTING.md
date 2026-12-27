@@ -129,9 +129,9 @@ catalogues the variance the corpus exists to cover.
 pnpm --filter @altshelf/core test
 ```
 
-The corpus lands with the parser in milestone 2. When adding support for a new variant, add the real body to the corpus
-rather than writing a plausible one, write the failing test first, and snapshot the warnings — a change in warnings is a
-change in behaviour. `docs/patterns/feeds.md` has the procedure.
+When adding support for a new variant, add the real body to the corpus rather than writing a plausible one, write the
+failing test first, and snapshot the warnings — a change in warnings is a change in behaviour. `docs/patterns/feeds.md`
+has the procedure.
 
 ## Reporting something
 

@@ -7,26 +7,14 @@ import { newsTable } from '@altshelf/db/schema/news'
 import { type SourceInsert, sourcesTable } from '@altshelf/db/schema/sources'
 import { versionsTable } from '@altshelf/db/schema/versions'
 import { recomputeCatalog } from '@altshelf/db/write/recompute-catalog'
-import {
-  appChangesOf,
-  canonicalAppOf,
-  categoriesOf,
-  categoryFrontOf,
-  directoryOf,
-  emulatorsOf,
-  healthOf,
-  newsOf,
-  searchOf,
-  shelvesOf,
-  sourceChangesOf,
-  sourceIdsOf,
-  statsOf,
-  storyChangesOf,
-  storyOf,
-  todayOf,
-  topSourcesOf,
-  versionsOf
-} from '@/data/db/hub'
+import { canonicalAppOf, versionsOf } from '@/data/db/hub/apps'
+import { appChangesOf, sourceChangesOf, sourceIdsOf, storyChangesOf } from '@/data/db/hub/changes'
+import { directoryOf, topSourcesOf } from '@/data/db/hub/directory'
+import { healthOf } from '@/data/db/hub/health'
+import { searchOf } from '@/data/db/hub/search'
+import { categoriesOf, categoryFrontOf, emulatorsOf, shelvesOf, statsOf } from '@/data/db/hub/shelves'
+import { newsOf, storyOf } from '@/data/db/hub/stories'
+import { todayOf } from '@/data/db/hub/today'
 import { instantOf } from '@/data/db/instant'
 import type { CategoryScope } from '@/data/hub-types'
 import { toApiListing } from '@/lib/api/views'

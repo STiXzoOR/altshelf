@@ -25,7 +25,7 @@
         "@hugeicons/*"
       ]
     },
-    { "groupName": "drizzle and neon", "matchPackageNames": ["drizzle-*", "@neondatabase/*", "@electric-sql/pglite"] },
+    { "groupName": "drizzle", "matchPackageNames": ["drizzle-*"] },
     {
       "groupName": "tooling",
       "matchPackageNames": [

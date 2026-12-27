@@ -14,14 +14,14 @@
  */
 import type { sourceKind } from '@altshelf/core/kinds'
 
-export type FeedKind = ReturnType<typeof sourceKind>
+type FeedKind = ReturnType<typeof sourceKind>
 
-export interface SubmissionApp {
+interface SubmissionApp {
   name: string
   bundleId: string
 }
 
-export type Relationship = 'developer' | 'community' | 'found'
+type Relationship = 'developer' | 'community' | 'found'
 
 export interface SubmissionBodyInput {
   /** What the feed calls itself. A stranger's text. */

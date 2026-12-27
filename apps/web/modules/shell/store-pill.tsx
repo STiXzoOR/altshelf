@@ -15,7 +15,7 @@ interface StorePillProps {
 /**
  * The store pill at the end of a page's title, on a phone and an iPad, which have no sidebar on screen to switch in.
  *
- * It is their one way to everything a reader sets (the plan's amendment 39): the sheet it opens has the stores, the
+ * It is their one way to everything a reader sets: the sheet it opens has the stores, the
  * appearance, a row for the rest, and a line for a reader who has never installed an app this way.
  */
 export function StorePill(props: StorePillProps) {

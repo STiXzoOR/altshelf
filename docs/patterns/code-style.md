@@ -271,7 +271,7 @@ object of methods unless it genuinely closes over state, in which case a class s
 ### GOOD
 
 ```ts
-export function normalizeFeedDate(value: unknown): string | null {
+export function parseFeedDate(value: unknown): Date | null {
   // …
 }
 ```
@@ -280,7 +280,7 @@ export function normalizeFeedDate(value: unknown): string | null {
 
 ```ts
 export class DateUtils {
-  static normalize(value: unknown): string | null {
+  static parse(value: unknown): Date | null {
     // …
   }
 }

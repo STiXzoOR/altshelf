@@ -78,7 +78,7 @@ export interface PullRequestInput {
   amend?: boolean
 }
 
-export interface OpenedPullRequest {
+interface OpenedPullRequest {
   url: string
   number: number
 }
@@ -100,7 +100,7 @@ export interface FoundIssue {
   body: string
 }
 
-export interface UpsertedIssue {
+interface UpsertedIssue {
   number: number
 }
 

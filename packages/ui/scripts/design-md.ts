@@ -11,7 +11,7 @@
  * and the stylesheet cannot drift apart. Never hand-edit the frontmatter — run `pnpm design:sync`.
  *
  * The iOS measurements from the design pass — both type scales, the measured gutters, component anatomy — are
- * milestone 4's deliverable. This script emits only what `globals.css` actually declares. It does not invent values.
+ * in the document's own text. This script emits only what `globals.css` actually declares. It does not invent values.
  */
 import { execFile } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
@@ -57,7 +57,7 @@ const COLOR_TOKENS = [
 
 /**
  * Tailwind 4's default spacing unit. `globals.css` only multiplies it by the root's scale, so the 4-based scale is the
- * framework's. The measured gutters of the design pass are milestone 4's and are deliberately absent.
+ * framework's. The measured gutters of the design pass are deliberately absent.
  */
 const DEFAULT_SPACING_REM = 0.25
 const SPACING_STEPS = [1, 2, 3, 4, 6, 8]
@@ -179,7 +179,7 @@ export function tokensFrom(css: string): DesignTokens {
     omitted: [
       {
         section: 'components',
-        reason: 'Component anatomy and its token references land with the storefront in milestone 4.'
+        reason: 'The Components section describes them in words. They have no tokens of their own.'
       }
     ],
     colors,

@@ -90,7 +90,7 @@ describe('the source page’s sidebar', () => {
   })
 })
 
-/** Milestone 4c, Task 36 (§20.9): the source page is the product page, from the hero down to the last pixel. */
+/** §20.9: the source page is the product page, from the hero down to the last pixel. */
 describe('the source page as the product page', () => {
   const ribbonOf = (view: RenderResult) => {
     const ribbon = view.container.querySelector<HTMLElement>('[data-slot="ribbon"]')

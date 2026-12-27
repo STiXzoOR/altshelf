@@ -40,7 +40,7 @@ import type { SegmentedOption } from '@/modules/shell/options'
  * platform switcher with the store filter behind it. Under it the search field, the site's destinations with their glyphs
  * in the key colour, a source's own pages when the reader is inside one, the categories, and the settings at the foot. A
  * row is as tall as a pointer needs, and 44px wherever there is a finger, a laptop's touch screen included. The current one is a tenth of the label colour with its
- * word semibold: every word here reads on the glass over a page of any brightness (the plan's amendment 38).
+ * word semibold: every word here reads on the glass over a page of any brightness.
  *
  * It renders `collapsible="none"`, because a storefront sidebar is always there: there is no trigger to collapse
  * it and no state to remember. The provider is included here rather than left to the app because the primitive

@@ -2,17 +2,6 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger
-} from '@altshelf/ui/components/alert-dialog'
-import {
   Dialog,
   DialogClose,
   DialogContent,
@@ -20,14 +9,6 @@ import {
   DialogTitle,
   DialogTrigger
 } from '@altshelf/ui/components/dialog'
-import {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerTitle,
-  DrawerTrigger
-} from '@altshelf/ui/components/drawer'
 import {
   Sheet,
   SheetClose,
@@ -74,20 +55,6 @@ const overlays = {
           <SheetClose>Done</SheetClose>
         </SheetContent>
       </Sheet>
-    )
-  },
-  drawer: {
-    popup: 'drawer-popup',
-    overlay: 'drawer-overlay',
-    Example: (props: OverlayProps) => (
-      <Drawer {...props}>
-        <DrawerTrigger>Open</DrawerTrigger>
-        <DrawerContent>
-          <DrawerTitle>Version history</DrawerTitle>
-          <DrawerDescription>Every build.</DrawerDescription>
-          <DrawerClose>Done</DrawerClose>
-        </DrawerContent>
-      </Drawer>
     )
   }
 }
@@ -146,64 +113,5 @@ describe.each(Object.entries(overlays))('%s', (_name, overlay) => {
     await userEvent.click(within(popup).getByRole('button', { name: 'Done' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-  })
-})
-
-describe('alert dialog', () => {
-  const ask = async (onRemove = vi.fn()) => {
-    render(
-      <AlertDialog>
-        <AlertDialogTrigger>Remove</AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove this source?</AlertDialogTitle>
-            <AlertDialogDescription>Its apps go with it.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction onClick={onRemove}>Remove it</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    )
-    await userEvent.click(screen.getByRole('button', { name: 'Remove' }))
-    return screen.findByRole('alertdialog', { name: 'Remove this source?' })
-  }
-
-  it('starts on the answer that changes nothing', async () => {
-    const question = await ask()
-
-    expect(question).toHaveAttribute('data-slot', 'alert-dialog-content')
-    expect(question).toHaveAccessibleDescription('Its apps go with it.')
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Keep it' })).toHaveFocus())
-  })
-
-  it('waits for an answer: a press outside is not one', async () => {
-    await ask()
-
-    await userEvent.click(slot('alert-dialog-overlay')!)
-
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
-  })
-
-  it("takes Escape for the keyboard's Cancel, and gives the focus back", async () => {
-    await ask()
-
-    await userEvent.keyboard('{Escape}')
-
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Remove' })).toHaveFocus())
-  })
-
-  it('closes on Cancel, and leaves the action to its caller', async () => {
-    const onRemove = vi.fn()
-    await ask(onRemove)
-
-    await userEvent.click(screen.getByRole('button', { name: 'Remove it' }))
-    expect(onRemove).toHaveBeenCalledTimes(1)
-    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Keep it' }))
-
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 })

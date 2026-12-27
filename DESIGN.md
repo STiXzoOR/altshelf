@@ -4,7 +4,7 @@ name: AltShelf
 description: An App Store-style hub over every public AltStore source. Generated from packages/ui globals.css.
 omitted:
   - section: components
-    reason: Component anatomy and its token references land with the storefront in milestone 4.
+    reason: The Components section describes them in words. They have no tokens of their own.
 colors:
   background: oklch(0.9707 0.0027 286.35)
   foreground: oklch(0 0 0 / 0.88)

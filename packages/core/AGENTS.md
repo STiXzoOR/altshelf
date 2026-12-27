@@ -18,7 +18,7 @@ The `exports` map lists each module separately: parsing, schemas, source-id norm
 permissions, validation, categories and colours. The types inferred from its schemas are the types the rest of the
 monorepo uses, so a change to a schema is a change to everything.
 
-Source lands in milestone 2 (spec section 4), together with the fixture corpus of real captured feeds.
+The tests run over a corpus of real captured feeds, in `test/fixtures/feeds`.
 
 ## When to use
 

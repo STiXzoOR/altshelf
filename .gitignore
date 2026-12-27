@@ -53,7 +53,7 @@ storybook-static/
 # lefthook installs here when a contributor has core.hooksPath set
 .githooks/
 
-# marketplace CLI agent tooling (Neon, et al) — local state, not repository content
+# agent tooling: local state, not repository content
 .agents/
 .claude/
 skills-lock.json

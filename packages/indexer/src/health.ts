@@ -14,7 +14,7 @@ import type { Db } from '@altshelf/db/database'
 import { sourcesTable } from '@altshelf/db/schema/sources'
 import { intervalMinutes } from './schedule.ts'
 
-export type SuggestedAction = 'wait' | 'block' | 'remove'
+type SuggestedAction = 'wait' | 'block' | 'remove'
 
 export interface HealthRow {
   id: string

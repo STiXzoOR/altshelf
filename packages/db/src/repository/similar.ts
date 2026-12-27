@@ -26,7 +26,7 @@ const CANDIDATES = 200
  * How much of the query's three-letter runs appear in the name, which is what `word_similarity` measured: a name
  * containing the query outright scores 1, and one sharing most of its trigrams scores near it.
  */
-export function similarity(query: string, name: string): number {
+function similarity(query: string, name: string): number {
   const left = query.toLowerCase()
   const right = name.toLowerCase()
   if (left === '' || right.includes(left)) {
@@ -121,7 +121,7 @@ const lengthInIndex = (word: string): number => word.match(/[\p{L}\p{N}]/gu)?.le
  * The last word may still be on its way, so it is a beginning as well: "you" finds YouTube. Not in a bundle id, where
  * "co" would find every `com`.
  */
-export function ftsQuery(query: string): string {
+function ftsQuery(query: string): string {
   const terms = termsOf(query)
 
   return terms

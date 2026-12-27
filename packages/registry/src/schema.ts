@@ -12,10 +12,10 @@
 import * as z from 'zod'
 
 /** Spec §5.1. Rank order matters elsewhere — spec §6's canonical listing rule reads it — so keep it descending. */
-export const TRUST_VALUES = ['official', 'developer', 'community', 'unverified'] as const
+const TRUST_VALUES = ['official', 'developer', 'community', 'unverified'] as const
 
 /** Spec §5.1. Three, because these are the three the notice dialog knows how to explain to a visitor. */
-export const FLAG_VALUES = ['nsfw', 'tweaked', 'jailbreak'] as const
+const FLAG_VALUES = ['nsfw', 'tweaked', 'jailbreak'] as const
 
 /**
  * Spec §5.1, extended by ADR 0029.
