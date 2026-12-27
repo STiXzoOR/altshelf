@@ -9,8 +9,7 @@ import {
   DropdownMenuTrigger
 } from '@altshelf/ui/components/dropdown-menu'
 import { Icon } from '@altshelf/ui/components/icon'
-import type { StoreMenuProps } from '@/components/storefront/store-menu'
-import { storeMenuTrigger, StoreMenuWords } from '@/components/storefront/store-menu-words'
+import { type StoreMenuProps, storeMenuTrigger, StoreMenuWords } from '@/components/storefront/store-menu'
 import type { StoreFilter } from '@/hooks/use-store'
 
 /**

@@ -125,13 +125,16 @@ for (const device of ['phone', 'tablet'] as const) {
         await expect(toast).toBeVisible({ timeout: 2000 })
       }).toPass({ timeout: 20_000 })
       await toast.dispatchEvent('pointerenter', { pointerType: 'mouse' })
+      // It comes in from above the screen: a tap that is only tried waits until it has stopped.
+      await toast.tap({ trial: true })
+      const rest = await toast.boundingBox()
       await page.evaluate(() => {
         window.holds = true
       })
       await tab(page, 'Games').tap()
       await expect.poll(() => seen(page)).toHaveLength(1)
 
-      await expect(toast).toBeVisible()
+      expect(await toast.boundingBox()).toEqual(rest)
       expect(await slotUnder(page, '[data-slot="toast"]')).toBe(true)
     })
 

@@ -69,7 +69,7 @@ before you push. The full set:
 | `pnpm test`        | unit tests                                         |
 | `pnpm e2e`         | Playwright, Chromium and WebKit                    |
 | `pnpm exec knip`   | unused files, exports and dependencies             |
-| `pnpm size-limit`  | the bundle guard                                   |
+| `pnpm size:copies` | the bundle guard, after a build                    |
 | `pnpm size:copies` | which modules are copied from chunk to chunk       |
 
 Commits are Conventional Commits, enforced by commitlint: `type(scope): subject`, subject at most 100 characters, and

@@ -42,8 +42,6 @@
         "@storybook/*",
         "@commitlint/*",
         "@changesets/*",
-        "size-limit",
-        "@size-limit/*",
         "@lhci/cli"
       ]
     },

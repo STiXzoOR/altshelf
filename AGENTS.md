@@ -66,7 +66,7 @@ already be chosen.
 | `pnpm typecheck` | `tsrs --noEmit` per workspace, through Turborepo. The way back to `tsc` is in `docs/patterns/code-style.md` §12. |
 | `pnpm ui:add <name>` | Add a shadcn component into `packages/ui`. |
 | `pnpm ui:diff` | Report divergence from the shadcn registry. Record intentional drift in `docs/ui-drift`. |
-| `pnpm size-limit` | The bundle guard. |
+| `pnpm size:copies` | The bundle guard: what the client JavaScript weighs, and what is in it twice. Needs a build. |
 | `pnpm lighthouse` | Lighthouse CI against a URL. |
 | `pnpm changeset` | Required for any change to `@altshelf/core` or `@altshelf/cli`. |
 
