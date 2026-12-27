@@ -14,8 +14,8 @@ that is done is taken off the list: the history and the [decision records](adr) 
 - **Pictures of every page.** Tests compare words and behaviour, and nothing compares what a page looks like. Each page
   should have one picture for each class of device, in light and in dark.
 - **Budgets.** Lighthouse was off from 23 to 27 December, and the redesign went past its limit meanwhile: a page fetches
-  about 510 KB of scripts, a third of it after it has settled, and 420 is allowed. Either the scripts shrink or the
-  limit is set again with its reason. It does not measure Games and Search yet.
+  about 500 KB of scripts, four fifths of it at once, and 420 is allowed. The scripts are to shrink. It does not measure
+  Games and Search yet.
 - **Dead pictures.** The catalogue has a table for addresses of pictures that no longer answer (`image_health`), and
   nothing fills it.
 - **Sizes of screenshots.** One whose size a feed does not give is shown as a phone's until it has loaded.
