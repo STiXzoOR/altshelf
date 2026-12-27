@@ -208,8 +208,9 @@ A page the service worker holds for when there is no network. All of them are of
 address is another page for each store (ADR 0048), and choosing another store drops them. A store that comes back after
 its cookie has ended keeps them. A kept page is shown only when it is **whole**: every script and style it names is held
 too. A search is never one, because its words are in its address. A page that was never opened, and a search, is
-answered by the **offline page** instead. One that is of an older deployment is **renewed** once the network answers,
-and the reader is shown the new one or told of it. _Avoid_: cached page, which is one the edge holds for everybody.
+answered by the **offline page** instead, which is kept in the reader's language. One that is of an older deployment is
+**renewed** once the network answers, and the reader is shown the new one or told of it. _Avoid_: cached page, which is
+one the edge holds for everybody.
 
 ## Launch screen
 

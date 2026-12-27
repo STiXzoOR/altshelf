@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import sitemap from '@/app/sitemaps/sitemap'
 import { routing } from '@/i18n/routing'
-import { OFFLINE_PATHS } from '@/lib/offline-paths'
+import { offlinePathFor } from '@/lib/offline-paths'
 import { KEPT_PICTURES, STORE_PICTURES } from '@/lib/shell-pictures'
 import nextConfig from '../../next.config.ts'
 import { resetHub } from '../helpers/hub.ts'
@@ -17,10 +17,11 @@ vi.mock('@/data/hub', async () => {
  * What the service worker is told, read from what it hands Serwist. What it then does is `pwa.spec.ts`'s, in a browser.
  */
 interface Plugin {
-  handlerDidError?: (param: { request: { destination: string; url: string } }) => Promise<string | undefined>
+  handlerDidError?: (param: { request: { destination: string; url: string } }) => Promise<Response | undefined>
 }
 
 interface Options {
+  precacheEntries?: unknown
   skipWaiting: boolean
   clientsClaim: boolean
   navigationPreload: boolean
@@ -36,9 +37,6 @@ vi.mock('serwist', async (importOriginal) => ({
       given.push(options)
     }
     addEventListeners() {}
-    async matchPrecache(url: string) {
-      return url
-    }
   }
 }))
 
@@ -57,10 +55,23 @@ afterEach(() => {
 })
 
 describe('the offline page', () => {
-  it('is kept in every language, at the address that language has', () => {
-    expect(OFFLINE_PATHS).toEqual(
-      routing.locales.map((locale) => (locale === routing.defaultLocale ? '/offline' : `/${locale}/offline`))
-    )
+  it('is at the address each language has', () => {
+    for (const locale of routing.locales) {
+      expect(offlinePathFor('/', locale)).toBe(locale === routing.defaultLocale ? '/offline' : `/${locale}/offline`)
+    }
+  })
+
+  it('is not in Serwist’s precache, which has all of its list fetched, and so every language', async () => {
+    expect((await worker()).precacheEntries).toBeUndefined()
+  })
+
+  /** Every language is kept, and the reader's own was told: by its name, or not at all. */
+  const keptFor = (language?: string, put = vi.fn()) => ({
+    match: async (key: string) => {
+      const path = new URL(key, 'https://altshelf.app').pathname
+      return path === '/language' ? language && new Response(language) : new Response(path)
+    },
+    open: async () => ({ put })
   })
 
   /** From every strategy that has one to give: the pages that are kept, and the documents that never are. */
@@ -71,12 +82,13 @@ describe('the offline page', () => {
     const pages = await Promise.all(
       given.map((give) => give({ request: { destination, url: `https://altshelf.app${path}` } }))
     )
-    expect(new Set(pages).size).toBe(1)
-    return pages[0]
+    const paths = await Promise.all(pages.map((page) => page?.text()))
+    expect(new Set(paths).size).toBe(1)
+    return paths[0]
   }
 
   it('stands in for a document that cannot be had, in the language of its address', async () => {
-    vi.stubGlobal('caches', { match: async () => undefined })
+    vi.stubGlobal('caches', keptFor())
     expect(await standIn('/sources/stix/news')).toBe('/offline')
     expect(await standIn('/')).toBe('/offline')
     expect(await standIn('/de/sources/stix/news')).toBe('/de/offline')
@@ -89,14 +101,14 @@ describe('the offline page', () => {
 
   it('is in the reader’s language at an address that names none', async () => {
     const put = vi.fn()
-    vi.stubGlobal('caches', { match: async () => new Response('de'), open: async () => ({ put }) })
+    vi.stubGlobal('caches', keptFor('de', put))
     expect(await standIn('/')).toBe('/de/offline')
     expect(put).not.toHaveBeenCalled()
     // Where the link to English leads: they have just chosen it.
     expect(await standIn('/en-GB/apps')).toBe('/offline')
     expect(put).toHaveBeenCalled()
 
-    vi.stubGlobal('caches', { match: async () => new Response('en-GB') })
+    vi.stubGlobal('caches', keptFor('en-GB'))
     expect(await standIn('/')).toBe('/offline')
     expect(await standIn('/de')).toBe('/de/offline')
   })

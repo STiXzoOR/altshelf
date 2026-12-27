@@ -9,8 +9,6 @@ that is done is taken off the list: the history and the [decision records](adr) 
 ## The site as it is
 
 - **The first visit to Apps.** Its document is the largest of the site, and a slow phone takes over two seconds for it.
-- **The offline pages.** The service worker fetches the page for "no connection" in all six languages on a first visit.
-  One is enough.
 - **Pictures of every page.** Tests compare words and behaviour, and nothing compares what a page looks like. Each page
   should have one picture for each class of device, in light and in dark.
 - **Budgets.** Lighthouse does not measure Games and Search yet.

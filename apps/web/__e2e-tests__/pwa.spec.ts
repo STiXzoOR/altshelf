@@ -190,10 +190,32 @@ test('a page the router brought is kept as a page, and is there after a reload a
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
 })
 
-test('a page never opened is the offline page, in the language of its address, with a way on', async ({
+/** The offline pages the worker has, by their address. */
+const offlinePages = (page: Page): Promise<string[]> =>
+  page.evaluate(async () => {
+    const cache = await caches.open('offline')
+    return (await cache.keys()).map((request) => new URL(request.url).pathname)
+  })
+
+test('a visit has the offline page in one language, and in another once the reader has chosen it', async ({
   page,
-  context
+  baseURL
 }) => {
+  const server = await stallingServer(baseURL ?? '')
+  await page.goto(server.url)
+  await kept(page, '/')
+  await page.waitForLoadState('networkidle')
+  expect(server.asked.filter((address) => address.includes('/offline'))).toEqual(['/offline'])
+  expect(await offlinePages(page)).toEqual(['/offline'])
+
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('dialog', { name: 'Settings' }).getByRole('link', { name: 'Deutsch' }).click()
+  await expect(page).toHaveURL(/\/de$/)
+  await expect.poll(() => offlinePages(page)).toEqual(['/offline', '/de/offline'])
+  await server.close()
+})
+
+test('a page never opened is the offline page, in the reader’s language, with a way on', async ({ page, context }) => {
   await install(page)
   await open(page, '/')
   await context.setOffline(true)
@@ -206,8 +228,9 @@ test('a page never opened is the offline page, in the language of its address, w
   await page.getByRole('link', { name: 'Go to Today' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Today' })).toBeVisible()
 
+  // A link somebody sent them: German is not theirs, and was never fetched.
   await page.goto('/de/sources/stix/news')
-  await expect(page.getByRole('heading', { level: 1, name: 'Du bist offline' })).toBeVisible()
+  await expect(offline(page)).toBeVisible()
 })
 
 test.describe('a reader whose browser asks for German first', () => {
@@ -534,7 +557,7 @@ test('a first visit downloads no script and no style twice, though the worker ke
   const server = await stallingServer(baseURL ?? '')
   await page.goto(server.url)
   await kept(page, '/')
-  // What the two offline pages name is kept with them.
+  // What the offline page names is kept with it.
   await expect
     .poll(() => page.evaluate(async () => (await (await caches.open('assets')).keys()).length))
     .toBeGreaterThan(5)
