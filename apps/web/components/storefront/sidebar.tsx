@@ -67,6 +67,8 @@ interface SidebarStore {
   options: readonly StoreMenuOption[]
   /** The word between the site's name and the store's in the lockup: "for". */
   connective?: string | undefined
+  /** Said where a press cannot have the menu. */
+  failed: string
 }
 
 interface SidebarSearch {
@@ -340,6 +342,7 @@ export function StorefrontSidebar(props: StorefrontSidebarProps) {
             label={props.store.label}
             connective={props.store.connective}
             options={props.store.options}
+            failed={props.store.failed}
             className='ms-11 max-w-[calc(100%-var(--spacing)*11)]'
           />
         </SidebarHeader>

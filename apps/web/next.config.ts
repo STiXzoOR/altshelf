@@ -88,15 +88,15 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['@takumi-rs/core'],
   reactCompiler: true,
   /**
-   * Turbopack copies what is smaller than this, in bytes of minified code, into every page that uses it. Its own 20 KB
-   * made nine copies of `next/image`, and each part that loads late, as the toasts, the Get panel and the search
-   * suggestions do, makes more: at 5 KB there were still seven of the app icon. At 3 KB (2026-12-24) the whole is 22 KB
-   * smaller, for five to nine more small requests on a page and 1 to 2 KB more in its first load, which the compiled
-   * messages below more than give back. 2 KB would take 11 KB more off the whole and ask for one to three more.
-   * `pnpm size:copies` says which modules are copied, and fails when one of ours is copied too much.
+   * One large file for what a page starts with, and beside it the pieces it was made of. Every tab is fetched ahead, and its
+   * file has the page's frame and the shelves in it once more: the browser then asks for the pieces it lacks and not for
+   * the whole. Measured on a phone on 2026-12-27, everything a page loads, with its headers: Today 471 KB in 86 requests at
+   * the 3 KB there was before, 456 in 25 at 50 KB, 436 in 22 with the pieces. At 200 KB it is 507.
+   *
+   * `pnpm size:copies` says which modules are in more than one file, and what each page starts with.
    */
   experimental: {
-    turbopackChunking: { minChunkSize: 3_000 },
+    turbopackChunking: { minChunkSize: 100_000, generateComponentChunks: true, minComponentChunkSize: 4_000 },
     // How long the router shows what it has fetched before it asks again, in seconds. A page changes with a deployment and
     // not before (ADR 0048), and five minutes had a reader who came back to a tab wait for the same page (ADR 0051).
     staleTimes: { static: 60 * 60 }

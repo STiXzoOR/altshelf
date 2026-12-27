@@ -14,6 +14,24 @@ import { render } from '../../helpers/render'
  * `submit=true`, a centred dialog from `sm` and a sheet on a phone, the form inside it and its outcomes too.
  */
 const action = vi.fn<(input: SubmitInput) => Promise<SubmitResult>>()
+
+/** Counts who asks for the form, and can refuse it as a lost network does. */
+const form = vi.hoisted(() => ({ asked: 0, isLost: false }))
+
+vi.mock('@/modules/submit/load-form', async () => {
+  const actual = await vi.importActual<typeof import('@/modules/submit/form')>('@/modules/submit/form')
+
+  return {
+    loadForm: () => {
+      form.asked += 1
+      return form.isLost ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve(actual.SubmitForm)
+    }
+  }
+})
+
+const sayFailed = vi.hoisted(() => vi.fn<(message: string) => Promise<void>>())
+
+vi.mock('@/lib/say-failed', () => ({ sayFailed }))
 const user = userEvent.setup()
 
 interface DialogOptions {
@@ -27,6 +45,10 @@ const dialog = (options: DialogOptions = {}) =>
 beforeEach(() => {
   sessionStorage.clear()
   stubMatchMediaAtWidth(1280)
+  form.asked = 0
+  form.isLost = false
+  sayFailed.mockReset()
+  sayFailed.mockResolvedValue()
   action.mockReset()
   action.mockResolvedValue({ ok: true, url: 'https://github.com/STiXzoOR/altshelf/pull/1' })
 })
@@ -44,6 +66,34 @@ describe('the submit dialog', () => {
     const box = await screen.findByRole('dialog', { name: 'Submit a source' })
     expect(within(box).getByText(/Know a source AltShelf doesn’t list/)).toBeInTheDocument()
     expect(within(box).getByLabelText('Source URL')).toBeInTheDocument()
+  })
+
+  it('brings the form once the page is idle, so that a tap opens it whole', async () => {
+    dialog()
+
+    expect(form.asked).toBe(0)
+    await waitFor(() => expect(form.asked).toBe(1), { timeout: 3000 })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('brings it at once where the address opens it, and never shows an empty dialog', async () => {
+    dialog({ searchParams: 'submit=true' })
+
+    expect(form.asked).toBe(1)
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(within(await screen.findByRole('dialog')).getByLabelText('Source URL')).toBeInTheDocument()
+  })
+
+  it('says so and closes the address when the form cannot be had, and asks again the next time', async () => {
+    form.isLost = true
+    const updates: UrlUpdateEvent[] = []
+    dialog({ searchParams: 'submit=true', onUrlUpdate: (event) => updates.push(event) })
+
+    await waitFor(() => expect(sayFailed).toHaveBeenCalledWith('Couldn’t load this. Check your connection.'))
+    await waitFor(() => expect(updates.at(-1)?.searchParams.get('submit')).toBeNull())
+    // The entry that could not be shown is not one to come back to.
+    expect(updates.at(-1)?.options.history).toBe('replace')
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('takes submit out of the address when it closes, as a pushed entry, so back reopens nothing', async () => {

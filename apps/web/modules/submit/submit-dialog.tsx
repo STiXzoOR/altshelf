@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { parseAsBoolean, useQueryState } from 'nuqs'
 import {
@@ -11,7 +11,9 @@ import {
   ResponsiveDialogHeader,
   ResponsiveDialogTitle
 } from '@altshelf/ui/components/responsive-dialog'
-import { SubmitForm } from './form.tsx'
+import { sayFailed } from '@/lib/say-failed'
+import { whenIdle } from '@/lib/when-idle'
+import { loadForm } from './load-form.ts'
 import type { SubmitResult } from './result.ts'
 import type { SubmitInput } from './schema.ts'
 
@@ -22,6 +24,9 @@ import type { SubmitInput } from './schema.ts'
  * The address is the state: `?submit=true` opens it, so a link opens it and the back button closes it — the entry
  * is pushed for that. A page that was the form is a page a reader lost their place on the directory to reach; a
  * dialog keeps the directory behind it.
+ *
+ * The form comes once the directory is idle, so a tap opens it whole. Before that the dialog waits for it: an empty one
+ * would grow under the reader's finger.
  */
 interface SubmitDialogProps {
   action: (input: SubmitInput) => Promise<SubmitResult>
@@ -34,8 +39,36 @@ function Island(props: SubmitDialogProps) {
   const t = useTranslations('submit')
   const shared = useTranslations('settings')
 
-  // Open as the page comes, by its address, it is simply there: it has no way up, and UI SDK gives its field the focus.
-  const [isRaised, setIsRaised] = useState(!open)
+  const failed = useTranslations('get')('failed')
+  const [form, setForm] = useState<{ Form: Awaited<ReturnType<typeof loadForm>> }>()
+  const isHere = form !== undefined
+
+  useEffect(() => {
+    if (isHere) {
+      return undefined
+    }
+    let isWanted = true
+    const bring = async (): Promise<void> => {
+      try {
+        const Form = await loadForm()
+        if (isWanted) {
+          setForm({ Form })
+        }
+      } catch {
+        // Offline, or in a tab older than the deployment. Nobody has asked for it yet, or they are told.
+        if (isWanted && open) {
+          void setOpen(null, { history: 'replace' })
+          await sayFailed(failed)
+        }
+      }
+    }
+    const stop = open ? void bring() : whenIdle(() => void bring())
+
+    return () => {
+      isWanted = false
+      stop?.()
+    }
+  }, [isHere, open, setOpen, failed])
 
   /**
    * The first field takes the focus once the sheet stands, and not on its way up: the keyboard would come under a moving
@@ -46,31 +79,23 @@ function Island(props: SubmitDialogProps) {
   function onOpenChangeComplete(isOpen: boolean) {
     const surface = document.activeElement
 
-    if (!isOpen) {
-      setIsRaised(true)
-    } else if (open && surface?.matches('[role="dialog"]') === true) {
+    if (isOpen && open && surface?.matches('[role="dialog"]') === true) {
       surface.querySelector('input')?.focus({ preventScroll: true })
     }
   }
 
   return (
     <ResponsiveDialog
-      open={open}
+      open={open && isHere}
       onOpenChange={(next) => void setOpen(next ? true : null)}
       onOpenChangeComplete={onOpenChangeComplete}
     >
-      <ResponsiveDialogContent
-        closeLabel={shared('close')}
-        {...(isRaised ? { initialFocus: 'content' } : {})}
-        className='sm:max-w-xl'
-      >
+      <ResponsiveDialogContent closeLabel={shared('close')} initialFocus='content' className='sm:max-w-xl'>
         <ResponsiveDialogHeader>
           <ResponsiveDialogTitle>{t('title')}</ResponsiveDialogTitle>
           <ResponsiveDialogDescription>{t('lede')}</ResponsiveDialogDescription>
         </ResponsiveDialogHeader>
-        <ResponsiveDialogBody>
-          <SubmitForm action={props.action} />
-        </ResponsiveDialogBody>
+        <ResponsiveDialogBody>{form === undefined ? null : <form.Form action={props.action} />}</ResponsiveDialogBody>
       </ResponsiveDialogContent>
     </ResponsiveDialog>
   )

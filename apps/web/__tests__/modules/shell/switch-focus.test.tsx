@@ -30,7 +30,7 @@ function Page() {
   useReturnedFocus()
   return (
     <SidebarProvider>
-      <StoreMenu label='Store' options={useStoreOptions()} />
+      <StoreMenu label='Store' options={useStoreOptions()} failed='Couldn’t load this.' />
       <Settings trigger={<SidebarSettingsRow label='Settings' />} />
       <StorePill />
     </SidebarProvider>

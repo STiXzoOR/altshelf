@@ -61,6 +61,7 @@ export function HubChrome(props: HubChromeProps) {
   const nav = useTranslations('hub')
   const preferences = useTranslations('settings')
   const guide = useTranslations('guide')
+  const get = useTranslations('get')
   const t = useTranslations('source')
   const locale = useLocale()
   const pathname = usePathname()
@@ -97,7 +98,8 @@ export function HubChrome(props: HubChromeProps) {
     store: {
       label: preferences('storeLabel'),
       connective: preferences('storeConnective'),
-      options: stores
+      options: stores,
+      failed: get('failed')
     },
     guide: { href: '/guide', label: guide('title'), icon: InformationCircleIcon, current: props.section === 'guide' },
     settings: <Settings trigger={<SidebarSettingsRow label={preferences('title')} />} />,
