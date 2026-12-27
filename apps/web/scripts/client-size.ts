@@ -33,7 +33,7 @@ const MOST_EXTRA = 5000
 
 /**
  * Every file of the site together, in bytes of gzip, the framework's too. It moves with a decision and a date in the
- * specification (§7.10), and was measured at 548 KB on 2026-12-27. The pieces beside a large file are not in it.
+ * specification (§7.10), and was measured at 534 KB on 2026-12-27. The pieces beside a large file are not in it.
  */
 const MOST_ALTOGETHER = 575_000
 

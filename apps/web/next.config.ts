@@ -90,13 +90,14 @@ const nextConfig: NextConfig = {
   /**
    * One large file for what a page starts with, and beside it the pieces it was made of. Every tab is fetched ahead, and its
    * file has parts the page has already: the browser then asks for the pieces it lacks and not for the whole. Measured on a
-   * phone on 2026-12-27, everything Today loads, with its headers: 471 KB in 86 requests at the 3 KB there was before, 456
-   * in 25 at 50 KB, 436 in 22 with the pieces, and 405 in 20 with `modules/shell/on-every-page.ts`. At 200 KB it is 507.
+   * phone on 2026-12-27, everything Today loads, with its headers: 471 KB in 86 requests at the 3 KB there was before, 436
+   * in 22 at 100 KB with the pieces, and 396 in 17 with `modules/shell/on-every-page.ts` and this size.
    *
+   * The size only pays with that file: without it, and at 200 KB, each tab brought its own copies, 507 KB of them all.
    * `pnpm size:copies` says which modules are in more than one file, and what each page starts with.
    */
   experimental: {
-    turbopackChunking: { minChunkSize: 100_000, generateComponentChunks: true, minComponentChunkSize: 4_000 },
+    turbopackChunking: { minChunkSize: 400_000, generateComponentChunks: true, minComponentChunkSize: 4_000 },
     // How long the router shows what it has fetched before it asks again, in seconds. A page changes with a deployment and
     // not before (ADR 0048), and five minutes had a reader who came back to a tab wait for the same page (ADR 0051).
     staleTimes: { static: 60 * 60 }
