@@ -44,8 +44,9 @@ const showsBoth: NonNullable<Story['play']> = async (context) => {
   await expect(region.getByRole('link', { name: 'Didn’t open? Get SideStore' })).toBeVisible()
   const box = () => region.getByText('Opening SideStore…').closest('li')!.getBoundingClientRect()
   await waitFor(() => expect(box().top).toBeGreaterThan(0))
+  // Of what a scrollbar leaves, where it takes its own room: Windows and Linux.
   await expect(box().left).toBeGreaterThanOrEqual(8)
-  await expect(box().right).toBeLessThanOrEqual(window.innerWidth - 8)
+  await expect(box().right).toBeLessThanOrEqual(document.documentElement.clientWidth - 8)
 }
 
 export const Phone: Story = { globals: { viewport: { value: 'phone' } }, play: showsBoth }
