@@ -181,16 +181,17 @@ test.describe('on a phone', () => {
     await page.waitForTimeout(800)
     const shown = page.evaluate(
       () =>
-        new Promise<number>((resolve) => {
+        new Promise<{ sinceTouch: number; sinceHeard: number }>((resolve) => {
           document.addEventListener(
             'pointerdown',
             (event) => {
+              const heard = performance.now()
               const look = () => {
                 const lit = document.querySelector('[data-placement="bottom"] a[href="/apps"] svg.text-primary')
                 if (lit === null) {
                   requestAnimationFrame(look)
                 } else {
-                  resolve(performance.now() - event.timeStamp)
+                  resolve({ sinceTouch: performance.now() - event.timeStamp, sinceHeard: performance.now() - heard })
                 }
               }
               requestAnimationFrame(look)
@@ -201,7 +202,10 @@ test.describe('on a phone', () => {
     )
     await tab(page, 'Apps').tap()
 
-    expect(await shown).toBeLessThan(100)
+    // The page's own part. How soon a touch is heard is the machine's as well, and GitHub's Macs take their time.
+    const took = await shown
+    expect(took.sinceHeard).toBeLessThan(100)
+    expect(took.sinceTouch).toBeLessThan(250)
     await expect(page).toHaveURL('/')
   })
 

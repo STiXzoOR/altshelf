@@ -77,6 +77,19 @@ describe('the tabs a reader has not opened yet', () => {
     expect(asked()).toContain('/')
   })
 
+  it('begin with the tab that was just left, at once, so that a tap straight back asks the network for nothing', () => {
+    const view = open()
+    view.rerender(siteAt('/apps'))
+    expect(asked()).toEqual(['/'])
+
+    view.rerender(siteAt('/games'))
+    expect(asked()).toEqual(['/', '/apps'])
+    // A page that is no tab has a way back of its own.
+    view.rerender(siteAt('/apps/com.rileytestut.Delta'))
+    view.rerender(siteAt('/sources'))
+    expect(asked()).toEqual(['/', '/apps', '/games'])
+  })
+
   it('are not asked for by a reader who saves data', () => {
     Object.defineProperty(navigator, 'connection', { configurable: true, value: { saveData: true } })
     open()
