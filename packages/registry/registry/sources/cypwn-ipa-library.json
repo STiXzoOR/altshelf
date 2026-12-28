@@ -4,7 +4,7 @@
   "url": "https://ipa.cypwn.xyz/cypwn.json",
   "trust": "unverified",
   "flags": ["nsfw", "tweaked"],
-  "origins": ["seed", "awesome-altstore", "ipasearch", "luh-99", "zeejb"],
+  "origins": ["seed", "awesome-altstore", "ipasearch", "luh-99", "zeejb", "github-topic"],
   "added": "2026-09-02",
   "addedBy": "seed",
   "blocked": false

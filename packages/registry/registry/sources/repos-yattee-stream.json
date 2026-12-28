@@ -4,7 +4,7 @@
   "url": "https://repos.yattee.stream/alt/apps.json",
   "trust": "unverified",
   "flags": [],
-  "origins": ["seed", "ipasearch", "sidestore-default"],
+  "origins": ["seed", "ipasearch", "sidestore-default", "github-topic"],
   "added": "2026-09-02",
   "addedBy": "seed",
   "blocked": false

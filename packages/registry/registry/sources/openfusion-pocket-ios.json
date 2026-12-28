@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "openfusion-pocket-ios",
+  "url": "https://raw.githubusercontent.com/rsigristc/OpenFusion-Pocket/HEAD/altstore.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["github-code-search"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

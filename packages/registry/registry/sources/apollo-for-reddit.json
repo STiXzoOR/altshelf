@@ -4,7 +4,7 @@
   "url": "https://raw.githubusercontent.com/Balackburn/Apollo/refs/heads/main/apps.json",
   "trust": "unverified",
   "flags": [],
-  "origins": ["seed", "altsource-viewer", "awesome-altstore"],
+  "origins": ["seed", "altsource-viewer", "awesome-altstore", "github-topic"],
   "added": "2026-09-02",
   "addedBy": "seed",
   "blocked": false

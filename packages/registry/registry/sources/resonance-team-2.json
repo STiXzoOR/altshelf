@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "resonance-team-2",
+  "url": "https://raw.githubusercontent.com/TheResonanceTeam/.default-sources/main/ResonanceTeamRepo.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["github-topic"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

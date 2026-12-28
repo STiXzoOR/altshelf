@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "oatmealdome-s-altstore-source-2",
+  "url": "https://raw.githubusercontent.com/RipeStore/repos/HEAD/oatmeal.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["github-code-search"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

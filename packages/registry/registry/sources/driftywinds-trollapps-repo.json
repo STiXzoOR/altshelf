@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "driftywinds-trollapps-repo",
+  "url": "https://raw.githubusercontent.com/driftywinds/driftywinds.github.io/HEAD/repos/trollapps.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["github-code-search"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "keipix-nightly",
+  "url": "https://raw.githubusercontent.com/hosizoraru/KeiPix/HEAD/apps_nightly.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["github-code-search"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

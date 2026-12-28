@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "expo-go-sdks-2",
+  "url": "https://raw.githubusercontent.com/Vaibhavsh0120/Expo-Go-Builds/main/apps.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["github-topic"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

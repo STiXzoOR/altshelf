@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "apps-by-sab44",
+  "url": "https://raw.githubusercontent.com/Sab44/omni-for-pyload/HEAD/ios/AltStoreSource.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["github-code-search"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

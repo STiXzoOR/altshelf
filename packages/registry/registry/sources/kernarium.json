@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "kernarium",
+  "url": "https://raw.githubusercontent.com/imxieyi/Kernarium/main/sideload/altstore-pal.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["altstore-pal-collections", "altstore-pal-trusted"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

@@ -4,7 +4,7 @@
   "url": "https://taurine.app/altstore/taurinestore.json",
   "trust": "unverified",
   "flags": ["jailbreak"],
-  "origins": ["seed", "awesome-altstore", "ipasearch"],
+  "origins": ["seed", "awesome-altstore", "ipasearch", "github-topic"],
   "added": "2026-09-02",
   "addedBy": "seed",
   "blocked": false

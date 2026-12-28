@@ -4,7 +4,7 @@
   "url": "https://raw.githubusercontent.com/AntonP29/AntonP29-Repo/refs/heads/main/repo.json",
   "trust": "unverified",
   "flags": [],
-  "origins": ["seed", "ipasearch"],
+  "origins": ["seed", "ipasearch", "github-topic"],
   "added": "2026-09-02",
   "addedBy": "seed",
   "blocked": false

@@ -4,7 +4,7 @@
   "url": "https://raw.githubusercontent.com/Omni-Development/The-Omni-Repository/refs/heads/main/app-repo.json",
   "trust": "unverified",
   "flags": ["tweaked"],
-  "origins": ["seed", "ipasearch", "luh-99"],
+  "origins": ["seed", "ipasearch", "luh-99", "github-topic"],
   "added": "2026-09-02",
   "addedBy": "seed",
   "blocked": false

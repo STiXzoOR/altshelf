@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "heymira",
+  "url": "https://heymira.live/altstore/source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["explore-directory"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "nemut-ai",
+  "url": "https://nemut.ai/source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["explore-directory"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

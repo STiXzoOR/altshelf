@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "reloc",
+  "url": "https://reloc.vki.im/s/19b64f29c1a8abba5b347a73/reloc-source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["altstore-classic-trusted"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

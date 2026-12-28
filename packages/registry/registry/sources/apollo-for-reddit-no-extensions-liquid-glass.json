@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "apollo-for-reddit-no-extensions-liquid-glass",
+  "url": "https://raw.githubusercontent.com/Balackburn/Apollo/refs/heads/main/apps_noext_glass.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["github-topic"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

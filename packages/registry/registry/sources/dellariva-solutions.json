@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "dellariva-solutions",
+  "url": "https://gist.githubusercontent.com/svdoever/2953b1af8f4d0cf69bf5074a9d2f353c/raw/altPublisher.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["explore-directory"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

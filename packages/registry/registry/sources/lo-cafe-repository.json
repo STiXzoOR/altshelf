@@ -4,7 +4,7 @@
   "url": "https://raw.githubusercontent.com/lo-cafe/winston-altstore/main/apps.json",
   "trust": "unverified",
   "flags": [],
-  "origins": ["seed", "ipasearch"],
+  "origins": ["seed", "ipasearch", "github-topic"],
   "added": "2026-09-02",
   "addedBy": "seed",
   "blocked": false
