@@ -2,7 +2,7 @@
   "$schema": "../../schema/source.schema.json",
   "slug": "jerkgram",
   "url": "https://jerkgram.app/altstore-source.json",
-  "trust": "unverified",
+  "trust": "developer",
   "flags": [],
   "origins": ["submission"],
   "added": "2026-12-28",
