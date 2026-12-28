@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "jerkgram",
+  "url": "https://jerkgram.app/altstore-source.json",
+  "trust": "developer",
+  "flags": [],
+  "origins": ["submission"],
+  "added": "2026-12-28",
+  "addedBy": "JerkgramDev",
+  "blocked": false
+}
