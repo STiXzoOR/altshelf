@@ -4,7 +4,7 @@
   "url": "https://flyinghead.github.io/flycast-builds/altstore.json",
   "trust": "unverified",
   "flags": [],
-  "origins": ["seed", "altstore-classic-trusted", "altsource-viewer", "awesome-altstore", "ipasearch"],
+  "origins": ["seed", "altstore-classic-trusted", "altsource-viewer", "awesome-altstore", "ipasearch", "github-topic"],
   "added": "2026-09-02",
   "addedBy": "seed",
   "blocked": false

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "shrubbery-s-iosvizor-source",
+  "url": "https://iosvizor-source.shrubhub.workers.dev/iosvizor.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["github-topic"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

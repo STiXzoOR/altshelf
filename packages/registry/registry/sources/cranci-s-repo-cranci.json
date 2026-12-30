@@ -4,7 +4,7 @@
   "url": "https://www.cranci.tech/PAL.json",
   "trust": "unverified",
   "flags": [],
-  "origins": ["seed", "awesome-altstore", "explore-directory"],
+  "origins": ["seed", "awesome-altstore", "explore-directory", "github-topic"],
   "added": "2026-09-02",
   "addedBy": "seed",
   "blocked": false

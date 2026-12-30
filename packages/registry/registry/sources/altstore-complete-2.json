@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "altstore-complete-2",
+  "url": "https://raw.githubusercontent.com/QuarkSources/quarksources.github.io/main/altstore-complete.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["github-topic"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

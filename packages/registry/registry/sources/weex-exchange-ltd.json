@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "weex-exchange-ltd",
+  "url": "https://www.weex.com/altstore",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["explore-directory"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

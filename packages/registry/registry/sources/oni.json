@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "oni",
+  "url": "https://raw.githubusercontent.com/D4SuCE/oni-releases/main/sidestore.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["github-topic"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

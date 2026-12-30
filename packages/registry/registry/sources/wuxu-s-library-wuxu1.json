@@ -4,7 +4,7 @@
   "url": "https://wuxu1.github.io/wuxu-complete.json",
   "trust": "unverified",
   "flags": ["jailbreak"],
-  "origins": ["seed", "idevicecentral", "ipasearch"],
+  "origins": ["seed", "idevicecentral", "ipasearch", "github-topic"],
   "added": "2026-09-02",
   "addedBy": "seed",
   "blocked": false

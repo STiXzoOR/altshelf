@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "nemut-ai-2",
+  "url": "https://raw.githubusercontent.com/satomasahiro2005/EffectDeck/HEAD/docs/altstore/source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["github-code-search"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

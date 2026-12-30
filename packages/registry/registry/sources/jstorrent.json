@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "jstorrent",
+  "url": "https://raw.githubusercontent.com/kzahel/JSTorrent/main/website/public/altstore-source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["altstore-pal-trusted", "explore-directory"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

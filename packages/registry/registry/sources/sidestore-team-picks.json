@@ -4,7 +4,7 @@
   "url": "https://community-apps.sidestore.io/sidecommunity.json",
   "trust": "unverified",
   "flags": [],
-  "origins": ["seed", "awesome-altstore", "ipasearch", "sidestore-default", "zeejb"],
+  "origins": ["seed", "awesome-altstore", "ipasearch", "sidestore-default", "zeejb", "github-topic"],
   "added": "2026-09-02",
   "addedBy": "seed",
   "blocked": false

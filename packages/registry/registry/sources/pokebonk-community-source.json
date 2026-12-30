@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "pokebonk-community-source",
+  "url": "https://raw.githubusercontent.com/JOWEND04/unofficial_pokebonk_app/HEAD/ios/apps.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["github-code-search"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

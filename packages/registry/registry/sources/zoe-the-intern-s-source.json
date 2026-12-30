@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "zoe-the-intern-s-source",
+  "url": "https://raw.githubusercontent.com/zobeez/zoes-source/refs/heads/main/pal_source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["altstore-pal-collections", "altstore-pal-trusted", "explore-directory"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

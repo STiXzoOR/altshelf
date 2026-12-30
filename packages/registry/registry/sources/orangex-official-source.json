@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "orangex-official-source",
+  "url": "https://static.orangex.com/ios/AltStore/source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["explore-directory"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "dustcloud",
+  "url": "https://raw.githubusercontent.com/dustcloudltd/altstore/main/source.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["explore-directory"],
+  "added": "2026-12-28",
+  "addedBy": "crawler",
+  "blocked": false
+}

@@ -4,7 +4,7 @@
   "url": "https://spotc-repo.yodaluca.dev/AltStore%20Repo.json",
   "trust": "unverified",
   "flags": ["tweaked"],
-  "origins": ["seed", "ipasearch"],
+  "origins": ["seed", "ipasearch", "github-topic"],
   "added": "2026-09-02",
   "addedBy": "seed",
   "blocked": false

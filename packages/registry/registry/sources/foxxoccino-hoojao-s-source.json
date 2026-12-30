@@ -4,7 +4,7 @@
   "url": "https://foxxoccino.github.io/PALSource.json",
   "trust": "unverified",
   "flags": [],
-  "origins": ["seed", "awesome-altstore", "explore-directory", "ipasearch"],
+  "origins": ["seed", "awesome-altstore", "explore-directory", "ipasearch", "github-topic"],
   "added": "2026-09-02",
   "addedBy": "seed",
   "blocked": false

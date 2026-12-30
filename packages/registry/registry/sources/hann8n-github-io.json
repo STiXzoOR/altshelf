@@ -4,7 +4,7 @@
   "url": "https://hann8n.github.io/JackCracks/MovieboxPro.json",
   "trust": "unverified",
   "flags": ["tweaked"],
-  "origins": ["seed", "awesome-altstore"],
+  "origins": ["seed", "awesome-altstore", "github-topic"],
   "added": "2026-09-02",
   "addedBy": "seed",
   "blocked": false

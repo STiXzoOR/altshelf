@@ -4,7 +4,7 @@
   "url": "https://therealfoxster.github.io/altsource/apps.json",
   "trust": "unverified",
   "flags": ["tweaked"],
-  "origins": ["seed", "altsource-viewer", "ipasearch"],
+  "origins": ["seed", "altsource-viewer", "ipasearch", "github-topic"],
   "added": "2026-09-02",
   "addedBy": "seed",
   "blocked": false
