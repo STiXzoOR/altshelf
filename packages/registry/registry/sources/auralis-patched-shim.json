@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/source.schema.json",
+  "slug": "auralis-patched-shim",
+  "url": "https://zbzxbg.github.io/Auralis-AltSource/apps-patched.json",
+  "trust": "unverified",
+  "flags": [],
+  "origins": ["submission"],
+  "added": "2027-01-02",
+  "addedBy": "zbzxbg",
+  "blocked": false
+}
